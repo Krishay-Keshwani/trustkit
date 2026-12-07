@@ -1,0 +1,162 @@
+- id: IAM-01
+  domain: Identity & Access
+  title: Multi-factor authentication enforced
+  statement: MFA is required for all workforce access to production, cloud consoles and source control, including the cloud root account.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: IAM-01.A1, description: Cloud root account has MFA, kind: automated, check: aws.iam.root_mfa, freshness_days: 7}
+    - {id: IAM-01.A2, description: Source-control org requires 2FA, kind: automated, check: github.org.2fa_required, freshness_days: 7}
+    - {id: IAM-01.M1, description: IdP MFA policy export or screenshot, kind: manual, freshness_days: 90}
+- id: IAM-02
+  domain: Identity & Access
+  title: Access approved and reviewed quarterly
+  statement: Access to in-scope systems is granted on documented approval and reviewed at least quarterly by system owners.
+  frequency: quarterly
+  owner_role: Head of Engineering
+  evidence:
+    - {id: IAM-02.M1, description: Completed quarterly access review with reviewer sign-off, kind: manual, freshness_days: 100}
+    - {id: IAM-02.M2, description: Sample of approved access requests, kind: manual, freshness_days: 90}
+- id: IAM-03
+  domain: Identity & Access
+  title: Timely deprovisioning
+  statement: Access is revoked within one business day of termination and assets are returned.
+  frequency: event
+  owner_role: People Lead
+  evidence:
+    - {id: IAM-03.M1, description: Sample of leaver checklists or tickets with revocation timestamps, kind: manual, freshness_days: 90}
+- id: IAM-04
+  domain: Identity & Access
+  title: Privileged access restricted
+  statement: Administrative access is limited to named individuals, reviewed, and the cloud root account has no access keys.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: IAM-04.A1, description: Root account has no access keys, kind: automated, check: aws.iam.no_root_access_keys, freshness_days: 7}
+    - {id: IAM-04.M1, description: Reviewed list of administrators, kind: manual, freshness_days: 100}
+- id: CHG-01
+  domain: Change Management
+  title: Peer-reviewed changes
+  statement: Production code changes require at least one approving review from someone other than the author before merge.
+  frequency: event
+  owner_role: Head of Engineering
+  evidence:
+    - {id: CHG-01.A1, description: Default branches require an approving review, kind: automated, check: github.repo.review_required, freshness_days: 7}
+    - {id: CHG-01.M1, description: Sample of merged PRs showing approval, kind: manual, freshness_days: 90}
+- id: LOG-01
+  domain: Logging & Monitoring
+  title: Audit logging enabled
+  statement: Cloud control-plane activity is logged in all regions with integrity validation.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: LOG-01.A1, description: Multi-region CloudTrail with log file validation, kind: automated, check: aws.cloudtrail.multi_region, freshness_days: 7}
+- id: MON-01
+  domain: Logging & Monitoring
+  title: Threat detection and alert triage
+  statement: Managed threat detection is enabled and alerts are triaged by an owner.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: MON-01.A1, description: GuardDuty detector exists, kind: automated, check: aws.guardduty.enabled, freshness_days: 7}
+    - {id: MON-01.M1, description: Sample of triaged alerts, kind: manual, freshness_days: 90}
+- id: VUL-01
+  domain: Vulnerability Management
+  title: Vulnerabilities remediated within SLA
+  statement: Systems are scanned at least monthly and findings are remediated within defined SLAs by severity.
+  frequency: monthly
+  owner_role: Head of Engineering
+  evidence:
+    - {id: VUL-01.M1, description: Latest scan report plus remediation tracker, kind: manual, freshness_days: 35}
+- id: CRY-01
+  domain: Cryptography
+  title: Encryption at rest
+  statement: Production databases and storage holding customer data are encrypted at rest.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: CRY-01.A1, description: All RDS instances encrypted, kind: automated, check: aws.rds.encrypted, freshness_days: 7}
+- id: NET-01
+  domain: Network Security
+  title: Public storage access blocked
+  statement: Account-level public access blocks are enabled for object storage.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+    - {id: NET-01.A1, description: S3 account public access block fully enabled, kind: automated, check: aws.s3.public_access_block, freshness_days: 7}
+- id: BCK-01
+  domain: Resilience
+  title: Backups and restore testing
+  statement: Production data is backed up on a defined schedule and restores are tested at least annually.
+  frequency: annual
+  owner_role: Head of Engineering
+  evidence:
+    - {id: BCK-01.A1, description: At least one AWS Backup plan exists, kind: automated, check: aws.backup.plans_exist, freshness_days: 7}
+    - {id: BCK-01.M1, description: Restore test record, kind: manual, freshness_days: 365}
+- id: POL-01
+  domain: Governance
+  title: Information security policy approved and communicated
+  statement: Security policies are approved by management, reviewed annually and acknowledged by personnel.
+  frequency: annual
+  owner_role: CEO
+  evidence:
+    - {id: POL-01.M1, description: Approved policy set with version and approval date, kind: manual, freshness_days: 365}
+    - {id: POL-01.M2, description: Personnel acknowledgement records, kind: manual, freshness_days: 365}
+- id: RSK-01
+  domain: Risk Management
+  title: Annual risk assessment
+  statement: Risks are identified, scored, treated and reviewed at least annually and on significant change.
+  frequency: annual
+  owner_role: CEO
+  evidence:
+    - {id: RSK-01.M1, description: Risk register with assessment date and treatment decisions, kind: manual, freshness_days: 365}
+- id: VEN-01
+  domain: Third-Party Risk
+  title: Vendor risk management
+  statement: Vendors handling customer data are tiered, assessed before onboarding and reviewed annually.
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+    - {id: VEN-01.M1, description: Vendor register with tiering and review evidence, kind: manual, freshness_days: 365}
+- id: HR-01
+  domain: People
+  title: Security awareness training
+  statement: Personnel complete security awareness training at onboarding and annually.
+  frequency: annual
+  owner_role: People Lead
+  evidence:
+    - {id: HR-01.M1, description: Training completion report, kind: manual, freshness_days: 365}
+- id: HR-02
+  domain: People
+  title: Background screening
+  statement: Personnel are screened before access in line with local law.
+  frequency: event
+  owner_role: People Lead
+  evidence:
+    - {id: HR-02.M1, description: Sample of screening records, kind: manual, freshness_days: 365}
+- id: INC-01
+  domain: Incident Management
+  title: Incident response plan and exercise
+  statement: An incident response plan exists, is tested annually and incidents are recorded and reviewed.
+  frequency: annual
+  owner_role: Head of Engineering
+  evidence:
+    - {id: INC-01.M1, description: Approved incident response plan, kind: manual, freshness_days: 365}
+    - {id: INC-01.M2, description: Tabletop exercise record with lessons learned, kind: manual, freshness_days: 365}
+- id: END-01
+  domain: Endpoint Security
+  title: Endpoint protection
+  statement: Workforce endpoints have disk encryption, screen lock and anti-malware enforced by MDM.
+  frequency: continuous
+  owner_role: Head of IT
+  evidence:
+    - {id: END-01.M1, description: MDM compliance export (encryption, screen lock, anti-malware), kind: manual, freshness_days: 35}
+- id: GOV-01
+  domain: Governance
+  title: Internal audit and management review
+  statement: Control effectiveness is evaluated by an internal audit and reviewed by management; deficiencies get corrective actions.
+  frequency: annual
+  owner_role: CEO
+  evidence:
+    - {id: GOV-01.M1, description: Internal audit report, kind: manual, freshness_days: 365}
+    - {id: GOV-01.M2, description: Management review minutes with actions, kind: manual, freshness_days: 365}

@@ -1,0 +1,12 @@
+- id: github.org.2fa_required
+  connector: github
+  title: Organization requires two-factor authentication
+  command: [gh, api, "orgs/{github.org}"]
+  expect: {select: two_factor_requirement_enabled, op: eq, value: true}
+- id: github.repo.review_required
+  connector: github
+  title: Default branch requires at least one approving review (classic protection)
+  foreach: github.repos
+  command: [gh, api, "repos/{github.org}/{item.name}/branches/{item.branch}/protection"]
+  expect: {select: required_pull_request_reviews.required_approving_review_count, op: gte, value: 1}
+  error_means_fail: true

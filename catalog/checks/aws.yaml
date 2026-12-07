@@ -1,0 +1,36 @@
+- id: aws.iam.root_mfa
+  connector: aws
+  title: Root account MFA enabled
+  command: [aws, iam, get-account-summary]
+  expect: {select: SummaryMap.AccountMFAEnabled, op: eq, value: 1}
+- id: aws.iam.no_root_access_keys
+  connector: aws
+  title: Root account has no access keys
+  command: [aws, iam, get-account-summary]
+  expect: {select: SummaryMap.AccountAccessKeysPresent, op: eq, value: 0}
+- id: aws.cloudtrail.multi_region
+  connector: aws
+  title: Multi-region CloudTrail with log file validation
+  command: [aws, cloudtrail, describe-trails, --region, "{aws.region}"]
+  expect: {select: "length(trailList[?IsMultiRegionTrail && LogFileValidationEnabled])", op: gte, value: 1}
+- id: aws.guardduty.enabled
+  connector: aws
+  title: GuardDuty detector exists in home region
+  command: [aws, guardduty, list-detectors, --region, "{aws.region}"]
+  expect: {select: length(DetectorIds), op: gte, value: 1}
+- id: aws.rds.encrypted
+  connector: aws
+  title: All RDS instances encrypted at rest
+  command: [aws, rds, describe-db-instances, --region, "{aws.region}"]
+  expect: {select: "DBInstances[?StorageEncrypted==`false`].DBInstanceIdentifier", op: empty}
+- id: aws.s3.public_access_block
+  connector: aws
+  title: S3 account-level public access block fully enabled
+  command: [aws, s3control, get-public-access-block, --account-id, "{aws.account_id}"]
+  expect: {select: "PublicAccessBlockConfiguration.[BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy, RestrictPublicBuckets]", op: all_true}
+  error_means_fail: true
+- id: aws.backup.plans_exist
+  connector: aws
+  title: At least one AWS Backup plan
+  command: [aws, backup, list-backup-plans, --region, "{aws.region}"]
+  expect: {select: length(BackupPlansList), op: gte, value: 1}
