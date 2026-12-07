@@ -1,0 +1,52 @@
+- id: sql.devices.unencrypted
+  title: All devices have disk encryption
+  requires:
+  - devices
+  query: select device_id, person_id, os from devices where encrypted = false
+- id: sql.devices.stale_checkin_14d
+  title: No device has been silent for more than 14 days
+  requires:
+  - devices
+  query: with n as (select timezone('UTC', try_cast(case when regexp_matches(cast(value as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(value as varchar) when regexp_matches(cast(value as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(value as varchar) || ' 00:00:00+00' else cast(value as varchar) || '+00' end as timestamptz)) as now from params where key = 'now') select d.device_id, d.person_id, cast(d.last_seen as varchar) as last_seen from devices d, n where timezone('UTC', try_cast(case when regexp_matches(cast(d.last_seen as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(d.last_seen as varchar) when regexp_matches(cast(d.last_seen as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(d.last_seen as varchar) || ' 00:00:00+00' else cast(d.last_seen as varchar) || '+00' end as timestamptz)) < n.now - interval 14 day
+- id: sql.devices.person_without_device_record
+  title: Every active person has a managed device record
+  requires:
+  - people
+  - devices
+  query: select p.person_id, p.department from people p where p.status = 'active' and not exists (select 1 from devices d where d.person_id = p.person_id)
+- id: sql.devices.no_screen_lock
+  title: All devices have screen lock enabled
+  requires:
+  - devices
+  query: select device_id, person_id, os from devices where screen_lock = false
+- id: sql.devices.no_antimalware
+  title: All devices have anti-malware enabled
+  requires:
+  - devices
+  query: select device_id, person_id, os from devices where antimalware = false
+- id: sql.devices.no_firewall
+  title: All devices have host firewall enabled
+  requires:
+  - devices
+  query: select device_id, person_id, os from devices where firewall = false
+- id: sql.devices.no_auto_update
+  title: All devices have automatic OS updates enabled
+  requires:
+  - devices
+  query: select device_id, person_id, os from devices where auto_update = false
+- id: sql.devices.os_end_of_life
+  title: No device runs an end-of-life OS (Windows 10 and older, macOS before 14; table dated 2026-12)
+  requires:
+  - devices
+  query: select device_id, person_id, os, os_version from (select *, try_cast(split_part(os_version, '.', 1) as integer) as major, try_cast(split_part(os_version, '.', 3) as integer) as build from devices) x where (os = 'windows' and (major < 10 or (major = 10 and build < 22000))) or (os = 'macos' and major < 14)
+- id: sql.devices.unowned
+  title: Every device is assigned to a person
+  requires:
+  - devices
+  query: select device_id, os, cast(last_seen as varchar) as last_seen from devices where person_id is null
+- id: sql.devices.leaver_device_active
+  title: Devices of terminated people stopped checking in after their end date
+  requires:
+  - devices
+  - people
+  query: select d.device_id, d.person_id, cast(d.last_seen as varchar) as last_seen, cast(p.end_date as varchar) as end_date from devices d join people p on p.person_id = d.person_id where p.status = 'terminated' and timezone('UTC', try_cast(case when regexp_matches(cast(d.last_seen as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(d.last_seen as varchar) when regexp_matches(cast(d.last_seen as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(d.last_seen as varchar) || ' 00:00:00+00' else cast(d.last_seen as varchar) || '+00' end as timestamptz)) > timezone('UTC', try_cast(case when regexp_matches(cast(p.end_date as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(p.end_date as varchar) when regexp_matches(cast(p.end_date as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(p.end_date as varchar) || ' 00:00:00+00' else cast(p.end_date as varchar) || '+00' end as timestamptz)) + interval 1 day

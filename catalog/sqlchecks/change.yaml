@@ -1,0 +1,15 @@
+- id: sql.change.self_approved
+  title: No change was approved only by its own author
+  requires:
+  - changes
+  query: select system, repo, change_id, author from changes where author is not null and list_distinct(cast(approvers as varchar[])) = [author]
+- id: sql.change.merged_without_review
+  title: No change was merged without at least one approval
+  requires:
+  - changes
+  query: select system, repo, change_id, author, cast(merged_at as varchar) as merged_at from changes where coalesce(approvals, len(cast(approvers as varchar[]))) = 0
+- id: sql.change.no_ticket_ref
+  title: Every change references a ticket
+  requires:
+  - changes
+  query: select system, repo, change_id, author from changes where ticket_ref is null or trim(ticket_ref) = ''

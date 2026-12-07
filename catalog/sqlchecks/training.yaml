@@ -1,0 +1,5 @@
+- id: sql.training.low_score
+  title: Completed training scored at least 80
+  requires:
+  - training
+  query: select person_id, module, score, cast(completed_at as varchar) as completed_at from training where score < 80

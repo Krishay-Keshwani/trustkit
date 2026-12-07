@@ -1,0 +1,3 @@
+{"department": null, "employment_type": null, "end_date": null, "location": null, "manager_id": null, "person_id": "p1", "source": "fixture", "start_date": "2026-09-01", "status": "active"}
+{"department": null, "employment_type": null, "end_date": null, "location": null, "manager_id": null, "person_id": "p2", "source": "fixture", "start_date": "2026-11-20", "status": "active"}
+{"department": null, "employment_type": null, "end_date": null, "location": null, "manager_id": null, "person_id": "p3", "source": "fixture", "start_date": "2019-01-01", "status": "active"}

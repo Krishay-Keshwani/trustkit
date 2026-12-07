@@ -1,0 +1,3 @@
+{"asset": null, "closed_at": null, "finding_id": "f1", "opened_at": "2026-12-01T00:00:00Z", "severity": "critical", "source": "fixture", "status": "open", "title": null}
+{"asset": null, "closed_at": null, "finding_id": "f2", "opened_at": "2026-07-01T00:00:00Z", "severity": "low", "source": "fixture", "status": "open", "title": null}
+{"asset": null, "closed_at": null, "finding_id": "f3", "opened_at": "2026-01-01T00:00:00Z", "severity": "critical", "source": "fixture", "status": "closed", "title": null}
