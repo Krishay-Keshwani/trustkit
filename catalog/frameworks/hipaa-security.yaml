@@ -2,7 +2,7 @@ id: hipaa-security
 name: "HIPAA Security Rule (45 CFR 164.308-164.316)"
 version: "45 CFR Part 164 Subpart C"
 source_url: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-C
-license_note: "US federal regulation (public domain). (R) = required, (A) = addressable implementation specification. Prepared from public sources; must be checked against the current eCFR text."
+license_note: "US federal regulation (public domain). (R) = required, (A) = addressable implementation specification. Prepared from public sources; must be checked against the official current eCFR text."
 category: sector
 jurisdiction: US
 verified: false
