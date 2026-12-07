@@ -1,0 +1,49 @@
+# fw-regional digitised framework (no mapping)
+id: iso20000-1-2018
+name: ISO/IEC 20000-1:2018 Service Management System
+version: '2018'
+source_url: https://www.iso.org/standard/70636.html
+license_note: "IDs with paraphrased titles only; the full text is copyright of its publisher and clients need a licensed copy. Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: clause-level requirements 4-10 with clause 8 sub-clauses."
+category: security
+jurisdiction: global
+verified: false
+requirements:
+  "4.1": Understanding the organisation and its context
+  "4.2": Needs and expectations of interested parties
+  "4.3": Scope of the service management system
+  "4.4": Service management system
+  "5.1": Leadership and commitment
+  "5.2": Service management policy
+  "5.3": "Roles, responsibilities and authorities"
+  "6.1": Actions to address risks and opportunities
+  "6.2": Service management objectives
+  "6.3": Plan the service management system
+  "7.1": Resources
+  "7.2": Competence
+  "7.3": Awareness
+  "7.4": Communication
+  "7.5": Documented information
+  "7.6": Knowledge
+  "8.1": Operational planning and control
+  "8.2": "Service portfolio (delivery, planning, parties, catalogue, assets, configuration)"
+  "8.3.2": Business relationship management
+  "8.3.3": Service level management
+  "8.3.4": Supplier management
+  "8.4.1": Budgeting and accounting for services
+  "8.4.2": Demand management
+  "8.4.3": Capacity management
+  "8.5.1": Change management
+  "8.5.2": Service design and transition
+  "8.5.3": Release and deployment management
+  "8.6.1": Incident management
+  "8.6.2": Service request management
+  "8.6.3": Problem management
+  "8.7.1": Service availability management
+  "8.7.2": Service continuity management
+  "8.7.3": Information security management
+  "9.1": "Monitoring, measurement, analysis and evaluation"
+  "9.2": Internal audit
+  "9.3": Management review
+  "9.4": Service reporting
+  "10.1": Nonconformity and corrective action
+  "10.2": Continual improvement

@@ -1,0 +1,36 @@
+# fw-regional digitised framework (no mapping)
+id: hipaa-privacy
+name: HIPAA Privacy Rule
+version: 45 CFR 164.500-534
+source_url: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-E
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: standards and implementation specifications that impose obligations on covered entities and business associates; definitions and applicability sections excluded."
+category: sector
+jurisdiction: US
+verified: false
+requirements:
+  "164.502(a)": Permitted and required uses and disclosures of PHI
+  "164.502(b)": Minimum necessary standard
+  "164.502(e)": Disclosures to business associates with satisfactory assurances
+  "164.504(e)": Business associate contract requirements
+  "164.506": "Uses and disclosures for treatment, payment and health care operations"
+  "164.508": Authorization requirements (incl. marketing and sale of PHI)
+  "164.510": Uses and disclosures requiring an opportunity to agree or object
+  "164.512": Uses and disclosures not requiring authorization or opportunity to object
+  "164.514(a)": De-identification of PHI
+  "164.514(d)": Minimum necessary policies and procedures
+  "164.514(e)": Limited data sets and data use agreements
+  "164.520": Notice of privacy practices
+  "164.522": Rights to request restrictions and confidential communications
+  "164.524": Right of access to PHI (30 days)
+  "164.526": Right to amend PHI
+  "164.528": Accounting of disclosures
+  "164.530(a)": Designate privacy official and contact person
+  "164.530(b)": Workforce training
+  "164.530(c)": "Administrative, technical and physical safeguards"
+  "164.530(d)": Complaint process
+  "164.530(e)": Sanctions
+  "164.530(f)": Mitigation of harmful effects
+  "164.530(g)": No intimidating or retaliatory acts
+  "164.530(h)": No waiver of rights as a condition of treatment
+  "164.530(i)": Policies and procedures
+  "164.530(j)": Documentation retained for six years

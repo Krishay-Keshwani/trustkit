@@ -1,0 +1,27 @@
+# fw-regional digitised framework (no mapping)
+id: bsi-c5-2020
+name: BSI Cloud Computing Compliance Criteria Catalogue (C5)
+version: C5:2020
+source_url: https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Empfehlungen-nach-Angriffszielen/Cloud-Computing/Kriterienkatalog-C5/kriterienkatalog-c5_node.html
+license_note: "IDs with paraphrased titles only; the full text is copyright of its publisher and clients need a licensed copy. Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: criteria-area level (17 areas) with paraphrased titles; individual basic and additional criteria are not enumerated."
+category: security
+jurisdiction: DE
+verified: false
+requirements:
+  "OIS": Organisation of information security
+  "SP": Security policies and instructions
+  "HR": Personnel security
+  "AM": Asset management
+  "PS": Physical security
+  "OPS": "Operations (capacity, malware, backup, logging, vulnerabilities)"
+  "IDM": Identity and access management
+  "CRY": Cryptography and key management
+  "COS": Communication security
+  "PI": Portability and interoperability
+  "DEV": "Procurement, development and modification of information systems"
+  "SSO": Control and monitoring of service providers and suppliers
+  "SIM": Security incident management
+  "BCM": Business continuity management
+  "COM": Compliance
+  "INQ": Handling investigation requests from government agencies
+  "PSS": Product safety and security

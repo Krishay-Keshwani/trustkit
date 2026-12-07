@@ -1,0 +1,30 @@
+# fw-regional digitised framework (no mapping)
+id: saudi-pdpl
+name: Saudi Arabia Personal Data Protection Law
+version: "PDPL (Royal Decree M/19, amended M/148) + Implementing and Transfer Regulations 2023"
+source_url: https://dgp.sdaia.gov.sa/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level controller obligations from the Law; Implementing Regulation details summarised; numbering to be re-checked against the amended Law."
+category: privacy
+jurisdiction: SA
+verified: false
+requirements:
+  "Art.4": Data subject rights
+  "Art.5": Consent required except where otherwise permitted
+  "Art.10": Collect directly from the data subject
+  "Art.11": Purpose and minimisation of collection
+  "Art.12": Privacy policy before collection
+  "Art.13": Notice at collection
+  "Art.14": "Accuracy, completeness and currency of data"
+  "Art.15": Limits on disclosure
+  "Art.17": Correction of personal data
+  "Art.18": Destruction when no longer needed
+  "Art.19": Security measures
+  "Art.20": Breach notification to SDAIA and data subjects
+  "Art.21": Respond to data subject requests within prescribed period
+  "Art.22": Assess impact of processing
+  "Art.23": Health data safeguards
+  "Art.24": Credit data safeguards
+  "Art.25": Marketing communications consent and opt-out
+  "Art.29": Transfer outside the Kingdom
+  "Art.31": Records of processing activities
+  "Art.32": Appointment of a person responsible for data protection

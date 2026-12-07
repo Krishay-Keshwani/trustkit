@@ -1,0 +1,23 @@
+# fw-regional digitised framework (no mapping)
+id: hipaa-breach
+name: HIPAA Breach Notification Rule
+version: 45 CFR 164.400-414
+source_url: https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164/subpart-D
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: notification obligations, timeliness, content and burden-of-proof requirements for covered entities and business associates."
+category: sector
+jurisdiction: US
+verified: false
+requirements:
+  "164.402-RA": Four-factor risk assessment to show low probability of compromise
+  "164.404(a)": Notify affected individuals following discovery of a breach
+  "164.404(b)": Notify without unreasonable delay and within 60 days of discovery
+  "164.404(c)": Content of individual notice
+  "164.404(d)": Methods of individual notice including substitute notice
+  "164.406": Notify prominent media for breaches affecting more than 500 residents of a state
+  "164.408(b)": Notify the Secretary contemporaneously for breaches of 500 or more
+  "164.408(c)": Log smaller breaches and notify the Secretary within 60 days after year end
+  "164.410(a)": Business associate notifies the covered entity of breaches
+  "164.410(b)": Business associate notification within 60 days of discovery
+  "164.410(c)": Content of business associate notification
+  "164.412": Law enforcement delay
+  "164.414(b)": Burden of proof and documentation of notifications or risk assessments

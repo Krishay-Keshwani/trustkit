@@ -1,0 +1,32 @@
+# fw-regional digitised framework (no mapping)
+id: japan-appi
+name: Japan Act on the Protection of Personal Information (APPI)
+version: "APPI (Act No. 57 of 2003, as amended 2022)"
+source_url: https://www.ppc.go.jp/en/legal/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level duties of personal information handling business operators; PPC institutional provisions excluded."
+category: privacy
+jurisdiction: JP
+verified: false
+requirements:
+  "Art.17": Specify the purpose of use
+  "Art.18": Restriction by purpose of use
+  "Art.19": Prohibition of inappropriate use
+  "Art.20": Proper acquisition (consent for special care-required information)
+  "Art.21": Notice or publication of purpose upon acquisition
+  "Art.22": Ensure accuracy and delete data no longer needed
+  "Art.23": Security control measures
+  "Art.24": Supervision of employees
+  "Art.25": Supervision of entrusted persons
+  "Art.26": Report leakage to the PPC and notify individuals
+  "Art.27": Restriction on provision to third parties (consent or opt-out)
+  "Art.28": Restriction on provision to third parties in foreign countries
+  "Art.29": Records of provision to third parties
+  "Art.30": Confirmation on receipt from third parties
+  "Art.31": Personally referable information provision
+  "Art.32": Publication of matters relating to retained personal data
+  "Art.33": Disclosure requests
+  "Art.34": Correction requests
+  "Art.35": Cessation of use and erasure requests
+  "Art.40": Complaint handling
+  "Art.41": Pseudonymously processed information handling
+  "Art.43": Anonymously processed information handling

@@ -1,0 +1,25 @@
+# fw-regional digitised framework (no mapping)
+id: us-vcdpa
+name: Virginia Consumer Data Protection Act
+version: Va. Code 59.1-575 et seq (as amended)
+source_url: https://law.lis.virginia.gov/vacodefull/title59.1/chapter53/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: controller and processor duties and consumer-right handling obligations; definitions and enforcement excluded."
+category: privacy
+jurisdiction: US-VA
+verified: false
+requirements:
+  "59.1-577(A)": "Honour consumer rights to access, correct, delete, port and opt out"
+  "59.1-577(B)": Respond within 45 days (extendable once by 45 days)
+  "59.1-577(C)": Appeal process with response within 60 days
+  "59.1-578(A)(1)": "Limit collection to what is adequate, relevant and reasonably necessary"
+  "59.1-578(A)(2)": No processing for incompatible purposes without consent
+  "59.1-578(A)(3)": "Reasonable administrative, technical and physical data security"
+  "59.1-578(A)(4)": No unlawful discrimination
+  "59.1-578(A)(5)": Consent before processing sensitive data (COPPA for known children)
+  "59.1-578(C)": Reasonably accessible privacy notice
+  "59.1-578(D)": Disclose sale and targeted advertising and how to opt out
+  "59.1-578(E)": Secure and reliable means to submit requests
+  "59.1-578.1": Heightened protections for children's data and online services
+  "59.1-579": Processor duties and contract terms
+  "59.1-580": Data protection assessments
+  "59.1-581": De-identified and pseudonymous data commitments

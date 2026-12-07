@@ -1,0 +1,40 @@
+# fw-regional digitised framework (no mapping)
+id: iso22301-2019
+name: ISO 22301:2019 Business Continuity Management Systems
+version: '2019'
+source_url: https://www.iso.org/standard/75106.html
+license_note: "IDs with paraphrased titles only; the full text is copyright of its publisher and clients need a licensed copy. Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: clause-level requirements 4-10 with selected sub-clauses of clause 8."
+category: security
+jurisdiction: global
+verified: false
+requirements:
+  "4.1": Understanding the organisation and its context
+  "4.2": Needs and expectations of interested parties including legal requirements
+  "4.3": Determining the scope of the BCMS
+  "4.4": Business continuity management system
+  "5.1": Leadership and commitment
+  "5.2": Business continuity policy
+  "5.3": "Roles, responsibilities and authorities"
+  "6.1": Actions to address risks and opportunities
+  "6.2": Business continuity objectives and planning to achieve them
+  "6.3": Planning changes to the BCMS
+  "7.1": Resources
+  "7.2": Competence
+  "7.3": Awareness
+  "7.4": Communication
+  "7.5": Documented information
+  "8.1": Operational planning and control
+  "8.2.2": Business impact analysis
+  "8.2.3": Risk assessment for disruption
+  "8.3": Business continuity strategies and solutions
+  "8.4.2": Response structure
+  "8.4.3": Warning and communication
+  "8.4.4": Business continuity plans
+  "8.4.5": Recovery
+  "8.5": Exercise programme
+  "8.6": Evaluation of business continuity documentation and capabilities
+  "9.1": "Monitoring, measurement, analysis and evaluation"
+  "9.2": Internal audit
+  "9.3": Management review
+  "10.1": Nonconformity and corrective action
+  "10.2": Continual improvement
