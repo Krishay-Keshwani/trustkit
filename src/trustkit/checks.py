@@ -12,7 +12,7 @@ from typing import Any, Callable
 import jmespath
 
 from .evidence import EvidenceStore
-from .models import Assertion, Check, Program
+from .models import Assertion, Check, Program, Systems
 from .readonly import assert_read_only
 from .redact import redact
 
@@ -67,14 +67,26 @@ def evaluate(expect: Assertion, data: Any) -> tuple[bool, Any]:
     return ok, value
 
 
+def _zone_systems(program: Program, zone: str) -> Systems:
+    if zone == "main":
+        return program.systems
+    for z in program.zones:
+        if z.id == zone:
+            return z.systems
+    raise ValueError(f"client {program.slug!r} has no zone {zone!r}")
+
+
 def run_check(check: Check, program: Program, store: EvidenceStore,
-              executor: Executor = default_executor, now: datetime | None = None) -> dict:
-    systems = program.systems.model_dump()
+              executor: Executor = default_executor, now: datetime | None = None,
+              zone: str = "main") -> dict:
+    zone_systems = _zone_systems(program, zone)
+    systems = zone_systems.model_dump()
     if systems.get(check.connector) is None:
-        raise ValueError(f"client {program.slug!r} has no '{check.connector}' system configured")
+        raise ValueError(f"client {program.slug!r} has no '{check.connector}' system configured"
+                         + ("" if zone == "main" else f" in zone {zone!r}"))
     env = dict(os.environ)
-    if check.connector == "github":
-        var = program.systems.github.token_env
+    if check.connector == "github" and zone_systems.github is not None:
+        var = zone_systems.github.token_env
         token = os.environ.get(var)
         if not token:
             raise ValueError(f"env var {var} is not set (needed for {check.id})")
@@ -107,5 +119,5 @@ def run_check(check: Check, program: Program, store: EvidenceStore,
                        "runs": runs}, indent=2, default=str)
     body = redact(body, mask_emails=program.redact_emails)
     return store.add_bytes(body.encode("utf-8"), name=f"{check.id}.json", now=now, meta={
-        "source": check.connector, "check": check.id, "result": overall,
+        "source": check.connector, "check": check.id, "result": overall, "zone": zone,
         "method": " ; ".join(" ".join(r["argv"]) for r in runs)})
