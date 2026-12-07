@@ -1,0 +1,10 @@
+id: vendor-basic
+title: Basic vendor security questionnaire
+sections:
+  - title: Access control
+    questions:
+      - {id: ac1, text: Do you enforce MFA for staff?, type: yesno, maps_to: [IAM-01]}
+      - {id: ac2, text: Describe how access is reviewed., type: text, maps_to: [IAM-02]}
+  - title: Data
+    questions:
+      - {id: d1, text: Where is data hosted?, type: choice, options: [EU, US, India, Other], maps_to: [CRY-01]}

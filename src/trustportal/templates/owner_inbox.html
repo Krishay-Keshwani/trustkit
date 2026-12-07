@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field, status %}{% block title %}My controls{% endblock %}{% block body %}
+<h1>My controls</h1>
+{% if not rows %}<p>No controls are assigned to your owner roles.</p>{% endif %}
+{% for r in rows %}<div class="card"><h2>{{ r.id }} {{ r.title }} {{ status(r.status) }}</h2>
+<p class="muted">Owner role: {{ r.owner_role }}. Frequency: {{ r.frequency }}.</p><p>{{ r.statement }}</p>
+<table><tr><th>Evidence</th><th>Description</th><th>Status</th><th>Latest</th></tr>
+{% for s in r.specs %}<tr><td>{{ s.id }}</td><td>{{ s.description }}</td><td>{{ status(s.status) }}</td><td>{{ s.evidence or '' }}</td></tr>{% endfor %}</table>
+{% set manual = r.specs | selectattr('kind', 'equalto', 'manual') | list %}
+{% if manual %}<form method="post" action="/owner/upload" enctype="multipart/form-data">{{ csrf_field(csrf) }}
+<label>Evidence for <select name="spec">{% for s in manual %}<option value="{{ s.id }}">{{ s.id }}</option>{% endfor %}</select></label>
+<input type="file" name="file" required> <input name="note" placeholder="note (optional)" maxlength="500"> <button>Upload evidence</button></form>{% endif %}
+</div>{% endfor %}{% endblock %}

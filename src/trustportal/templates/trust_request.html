@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Request access{% endblock %}{% block body %}
+<h1>Request access: {{ doc.title }}</h1>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+<div class="card"><h2>Confidentiality terms</h2><div>{{ nda | md }}</div></div>
+<form method="post" action="/request-access">{{ csrf_field(csrf) }}<input type="hidden" name="doc" value="{{ doc.id }}">
+<p><label>Name <input name="name" required maxlength="100"></label></p>
+<p><label>Company <input name="company" required maxlength="100"></label></p>
+<p><label>Work email <input type="email" name="email" required maxlength="254"></label></p>
+<p><label><input type="checkbox" name="accept" required> I have read and accept the confidentiality terms</label></p>
+<button>Submit request</button></form>{% endblock %}

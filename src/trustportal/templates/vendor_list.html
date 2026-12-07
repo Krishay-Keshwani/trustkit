@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Questionnaires{% endblock %}{% block body %}
+<h1>Questionnaires</h1><table><tr><th>Vendor</th><th>Questionnaire</th><th>Status</th></tr>
+{% for i in invites %}<tr><td>{{ i.vendor_name }}</td><td><a href="/vendor/{{ i.id }}">{{ i.title }}</a></td><td>{{ i.status }}</td></tr>{% endfor %}</table>{% endblock %}

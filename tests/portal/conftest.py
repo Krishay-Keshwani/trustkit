@@ -1,0 +1,68 @@
+import re
+from pathlib import Path
+
+import pyotp
+import pytest
+from fastapi.testclient import TestClient
+
+from trustkit.cli import main
+from trustportal.app import create_app
+from trustportal.mailer import MemoryMailer
+
+FIX = Path(__file__).resolve().parents[1] / "fixtures" / "content"
+
+
+class Env:
+    """A temp client + app + helpers. Users are synthetic (example.com)."""
+
+    def __init__(self, home: Path, monkeypatch):
+        self.home, self.slug = home, "demo-portal"
+        monkeypatch.setenv("TRUST_HOME", str(home))
+        monkeypatch.setenv("TRUST_CONTENT", str(FIX))
+        assert main(["--no-git", "client", "init", self.slug, "--name", "Demo Portal Co",
+                     "--frameworks", "soc2-2017,iso27001-2022"]) == 0
+        self.dir = home / "clients" / self.slug
+        self.mailer = MemoryMailer()
+        self.app = create_app(self.slug, mailer=self.mailer, content_dir=FIX)
+        self.portal = self.app.state.portal
+        self.totp: dict[str, str] = {}
+
+    def client(self) -> TestClient:
+        return TestClient(self.app, base_url="https://testserver", follow_redirects=False)
+
+    def csrf(self, c: TestClient, path: str = "/login") -> str:
+        r = c.get(path)
+        m = re.search(r'name="csrf" value="([^"]+)"', r.text)
+        assert m, f"no csrf on {path}: {r.status_code}"
+        return m.group(1)
+
+    def add(self, email: str, role: str, **kw):
+        return self.portal.add_user(email, role, **kw)
+
+    def login(self, email: str, c: TestClient | None = None) -> TestClient:
+        c = c or self.client()
+        tok = self.csrf(c)
+        n = len(self.mailer.sent)
+        assert c.post("/login/email", data={"email": email, "csrf": tok}).status_code == 303
+        assert len(self.mailer.sent) == n + 1, "no code mailed"
+        code = re.search(r"code is (\d{6})", self.mailer.sent[-1][2]).group(1)
+        tok = self.csrf(c, "/login/code")
+        r = c.post("/login/code", data={"code": code, "csrf": tok})
+        assert r.status_code == 303, r.text
+        if r.headers["location"] == "/login/totp":
+            tok = self.csrf(c, "/login/totp")
+            page = c.get("/login/totp").text
+            m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page)
+            if m:
+                self.totp[email] = m.group(1)
+            r = c.post("/login/totp", data={"code": pyotp.TOTP(self.totp[email]).now(), "csrf": tok})
+            assert r.status_code == 303, r.text
+        return c
+
+    def post(self, c: TestClient, path: str, data: dict | None = None, page: str = "/", **kw):
+        return c.post(path, data={"csrf": self.csrf(c, page), **(data or {})}, **kw)
+
+
+@pytest.fixture
+def env(trust_home, monkeypatch):
+    return Env(trust_home, monkeypatch)

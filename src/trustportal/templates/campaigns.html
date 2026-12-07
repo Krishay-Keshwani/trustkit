@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Access reviews{% endblock %}{% block body %}
+<h1>Access review campaigns</h1>
+<div class="card"><form method="post" action="/admin/campaigns">{{ csrf_field(csrf) }}
+<label>System <select name="system">{% for s in systems %}<option>{{ s }}</option>{% endfor %}</select></label>
+<button {% if not systems %}disabled{% endif %}>Create campaign from latest accounts snapshot</button></form>
+{% if not systems %}<p class="muted">No accounts dataset yet. Sync or import one first.</p>{% endif %}</div>
+<table><tr><th>ID</th><th>System</th><th>Status</th><th>Decided</th><th>Evidence</th></tr>
+{% for c in campaigns %}<tr><td><a href="/reviews/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.system }}</td><td>{{ c.status }}</td><td>{{ c.decided }}/{{ c.total }}</td><td>{{ c.evidence_id or '' }}</td></tr>{% endfor %}</table>
+{% endblock %}

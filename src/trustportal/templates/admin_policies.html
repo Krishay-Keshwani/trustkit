@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Policies{% endblock %}{% block body %}
+<h1>Policies and acknowledgements</h1>
+<table><tr><th>Policy</th><th>Version</th><th>Approved</th><th>Acknowledged (of {{ staff }} staff)</th><th>Evidence for</th></tr>
+{% for x in policies %}<tr><td>{{ x.title }}</td><td>{{ x.version }}</td><td>{{ 'yes' if x.approved else 'no' }}</td><td>{{ x.acks }}</td><td>{{ x.evidence_for | join(', ') }}</td></tr>{% endfor %}</table>
+<form method="post" action="/admin/policies/record-acks">{{ csrf_field(csrf) }}<button>Record acknowledgements (POL-01.M2)</button></form>
+<form method="post" action="/admin/policies/record-set">{{ csrf_field(csrf) }}<button>Record approved policy set (POL-01.M1)</button></form>
+<p class="muted">Evidence lists pseudonymous person IDs only, never email addresses.</p>{% endblock %}

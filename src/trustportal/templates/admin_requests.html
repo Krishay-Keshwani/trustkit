@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Access requests{% endblock %}{% block body %}
+<h1>Document access requests</h1>
+<table><tr><th>ID</th><th>Name</th><th>Company</th><th>Email</th><th>Document</th><th>Requested</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.name }}</td><td>{{ r.company }}</td><td>{{ r.email }}</td><td>{{ r.doc }}</td><td>{{ r.requested_at }}</td><td>{{ r.status }}{% if r.expires_at %} until {{ r.expires_at }}{% endif %}</td>
+<td>{% if r.status == 'pending' %}<form class="inline" method="post" action="/admin/requests/{{ r.id }}/approve">{{ csrf_field(csrf) }}<input name="days" value="{{ default_days }}" size="3"> days <button>Approve</button></form>
+<form class="inline" method="post" action="/admin/requests/{{ r.id }}/deny">{{ csrf_field(csrf) }}<button class="danger">Deny</button></form>{% endif %}</td></tr>{% endfor %}</table>{% endblock %}

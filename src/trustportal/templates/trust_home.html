@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Trust center{% endblock %}{% block body %}
+<h1>{{ client_name }} trust center</h1>
+<h2>Security and privacy programs</h2>
+<table><tr><th>Framework</th><th>Status</th></tr>{% for f in frameworks %}<tr><td>{{ f.name }}</td><td>{{ f.label }}</td></tr>{% endfor %}</table>
+<h2>Security documents</h2>
+{% if docs %}<ul>{% for d in docs %}<li>{{ d.title }} - {% if d.gated %}<a href="/request-access?doc={{ d.id }}">request access</a>{% else %}<a href="/docs/{{ d.id }}">download</a>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>No documents are published yet.</p>{% endif %}{% endblock %}
