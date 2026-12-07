@@ -150,7 +150,7 @@
   frequency: continuous
   owner_role: Head of IT
   evidence:
-    - {id: END-01.M1, description: MDM compliance export (encryption, screen lock, anti-malware), kind: manual, freshness_days: 35}
+    - {id: END-01.M1, description: "MDM compliance export (encryption, screen lock, anti-malware)", kind: manual, freshness_days: 35}
 - id: GOV-01
   domain: Governance
   title: Internal audit and management review
