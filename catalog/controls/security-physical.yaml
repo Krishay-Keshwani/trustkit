@@ -64,3 +64,11 @@
   owner_role: "Head of Operations"
   evidence:
     - {id: PHY-17.M1, description: "Hardcopy handling rule and shredding service record", kind: manual, freshness_days: 365}
+- id: PHY-18
+  domain: "Physical Security"
+  title: "Payment device tamper protection"
+  statement: "Card-reading devices, where used, are inventoried and inspected for tampering."
+  frequency: quarterly
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-18.M1, description: "Payment device inventory and inspection log (or n/a statement)", kind: manual, freshness_days: 100}

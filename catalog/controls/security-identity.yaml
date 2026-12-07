@@ -46,6 +46,14 @@
   owner_role: "Head of IT"
   evidence:
     - {id: IAM-15.M1, description: "Remote access (VPN or zero-trust) configuration with MFA", kind: manual, freshness_days: 180}
+- id: IAM-16
+  domain: "Identity & Access"
+  title: "Emergency access"
+  statement: "Break-glass accounts are documented, protected, monitored and reviewed after each use."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: IAM-16.M1, description: "Break-glass procedure and last-use review", kind: manual, freshness_days: 365}
 - id: IAM-17
   domain: "Identity & Access"
   title: "Source code access restricted"
