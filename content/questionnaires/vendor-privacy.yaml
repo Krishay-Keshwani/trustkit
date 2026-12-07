@@ -1,0 +1,38 @@
+id: vendor-privacy
+title: "Vendor privacy and data protection questionnaire"
+sections:
+  - title: "Roles and legal basis"
+    questions:
+      - {id: VPR-ROL-01, text: "Do you process personal data on our behalf as a processor (or service provider)?", type: yesno, maps_to: [VEN-01, POL-01]}
+      - {id: VPR-ROL-02, text: "Do you also use our personal data for your own purposes, making you a controller (or fiduciary) for it?", type: yesno, maps_to: [VEN-01]}
+      - {id: VPR-ROL-03, text: "Will you sign a data processing agreement with standard clauses covering instructions, confidentiality, security, assistance and deletion?", type: yesno, maps_to: [VEN-01]}
+      - {id: VPR-ROL-04, text: "Do you maintain records of processing activities?", type: yesno, maps_to: [POL-01, GOV-01]}
+      - {id: VPR-ROL-05, text: "Have you appointed a data protection officer or named privacy lead?", type: yesno, maps_to: [POL-01, GOV-01]}
+      - {id: VPR-ROL-06, text: "Which privacy laws do you assess your processing against?", type: choice, options: ["GDPR/UK GDPR", "India DPDP Act", "Both", "Other or none"], maps_to: [POL-01]}
+  - title: "Data inventory and minimisation"
+    questions:
+      - {id: VPR-INV-01, text: "List the categories of personal data you will process for us.", type: text, maps_to: [POL-01]}
+      - {id: VPR-INV-02, text: "Do you process special categories of data (health, biometrics, financial, children's data)?", type: yesno, maps_to: [POL-01]}
+      - {id: VPR-INV-03, text: "Is collection limited to what is needed for the contracted service?", type: yesno, maps_to: [POL-01]}
+      - {id: VPR-INV-04, text: "Do you conduct privacy impact assessments for high-risk processing?", type: yesno, maps_to: [RSK-01, POL-01]}
+      - {id: VPR-INV-05, text: "Is personal data pseudonymised or anonymised in analytics and testing where possible?", type: yesno, maps_to: [CRY-01]}
+  - title: "Individual rights"
+    questions:
+      - {id: VPR-RTS-01, text: "Can you support access, correction, erasure and portability requests within the statutory deadlines?", type: yesno, maps_to: [POL-01]}
+      - {id: VPR-RTS-02, text: "Do you forward requests received directly from our users to us promptly?", type: yesno, maps_to: [POL-01, INC-01]}
+      - {id: VPR-RTS-03, text: "Is there a documented grievance redressal process for individuals?", type: yesno, maps_to: [POL-01]}
+      - {id: VPR-RTS-04, text: "How are consent and its withdrawal recorded where you rely on consent?", type: text, maps_to: [POL-01]}
+  - title: "Transfers and subprocessors"
+    questions:
+      - {id: VPR-TRF-01, text: "In which countries is personal data stored or accessed, including by support staff?", type: text, maps_to: [VEN-01, CRY-01]}
+      - {id: VPR-TRF-02, text: "Do you use a lawful transfer mechanism for cross-border transfers where required?", type: yesno, maps_to: [VEN-01]}
+      - {id: VPR-TRF-03, text: "Do you provide an up-to-date subprocessor list and notify us of changes in advance?", type: yesno, maps_to: [VEN-01]}
+      - {id: VPR-TRF-04, text: "Do you flow equivalent data protection obligations to subprocessors by contract?", type: yesno, maps_to: [VEN-01]}
+  - title: "Security, retention and breaches"
+    questions:
+      - {id: VPR-SEC-01, text: "Are appropriate technical and organisational security measures documented and tested?", type: yesno, maps_to: [CRY-01, IAM-02]}
+      - {id: VPR-SEC-02, text: "Is access to personal data limited to staff who need it and logged?", type: yesno, maps_to: [IAM-02, LOG-01]}
+      - {id: VPR-SEC-03, text: "Is there a defined retention schedule and secure deletion at contract end?", type: yesno, maps_to: [POL-01]}
+      - {id: VPR-SEC-04, text: "Do you notify customers of a personal data breach without undue delay and within 48 hours?", type: yesno, maps_to: [INC-01]}
+      - {id: VPR-SEC-05, text: "Do all personnel complete privacy and data protection training annually?", type: yesno, maps_to: [HR-01]}
+      - {id: VPR-SEC-06, text: "Have you been subject to a regulatory investigation or fine relating to personal data in the last 5 years?", type: yesno, maps_to: [GOV-01]}

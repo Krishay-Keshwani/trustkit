@@ -1,0 +1,48 @@
+id: secure-coding-basics
+title: "Secure coding basics"
+minutes: 30
+pass_score: 80
+body_md: |
+  # Secure coding basics
+
+  Most breaches in web applications come from a short list of mistakes. This module is based on the OWASP Top 10 categories and applies to everyone who writes or reviews code at {{COMPANY}}.
+
+  ## 1. Never trust input
+  Validate all input on the server: type, length, range and format. Prefer allow-lists. **Use parameterised queries or an ORM's bound parameters; never build SQL, shell commands or LDAP filters by concatenating strings.** Encode output for its context (HTML, JavaScript, URL) to prevent cross-site scripting.
+
+  ## 2. Enforce access control on the server
+  Check authorisation on every request, for the object being accessed ("can this user see invoice 42?"), not just for the page. Deny by default. Never rely on hidden fields, client-side checks or guessable identifiers.
+
+  ## 3. Handle secrets properly
+  - No passwords, API keys or tokens in source code, tests, config in git, logs or URLs. Use the secrets manager or environment variables.
+  - If a secret is committed, treat it as exposed: **rotate it**. Deleting the commit is not enough.
+  - Enable secret scanning and push protection.
+
+  ## 4. Authentication and sessions
+  Use the platform's maintained authentication library. Hash passwords with a slow algorithm (argon2id, bcrypt, scrypt). Support MFA. Use secure, HttpOnly, SameSite cookies and expire sessions.
+
+  ## 5. Cryptography
+  Use well-known libraries and current algorithms (TLS 1.2+, AES-GCM, SHA-256 or better). Never invent your own scheme and never use MD5 or SHA-1 for security.
+
+  ## 6. Dependencies
+  Pin versions, keep them updated, and review new packages before adding them. Run dependency and container scans in CI and fix critical findings within the agreed SLA.
+
+  ## 7. Logging and errors
+  Log security events (login failures, permission denials, changes) with IDs, not personal data, passwords or tokens. Show users generic errors; keep stack traces in server logs.
+
+  ## 8. Change control
+  All production changes go through a pull request reviewed by someone other than the author, with passing automated tests. Do not bypass branch protection.
+
+  ## Review checklist
+  Input validated? Query parameterised? Authorisation checked per object? Secrets absent? Errors safe? Tests added?
+questions:
+  - {q: "What is the correct defence against SQL injection?", options: ["Escaping quotes by hand in string concatenation", "Parameterised queries or bound parameters", "Hiding the database port", "Validating input only in the browser"], answer: 1}
+  - {q: "A user changes an invoice number in the URL and sees another customer's invoice. Which flaw is this?", options: ["Insufficient logging", "Broken access control (missing object-level authorisation)", "Weak TLS configuration", "Cross-site scripting"], answer: 1}
+  - {q: "You accidentally commit an API key to a repository and then delete the commit. What must you still do?", options: ["Wait to see if it is abused", "Rotate the key because it should be treated as exposed", "Tell only your team lead after the next release", "Nothing, deleting the commit is enough"], answer: 1}
+  - {q: "Which is an appropriate way to store user passwords?", options: ["Hash with a slow algorithm such as argon2id, bcrypt or scrypt", "Store them in plain text for easy support", "Encrypt them with a key stored in the same database", "Hash them once with MD5"], answer: 0}
+  - {q: "Where should authorisation checks be enforced?", options: ["Only on the login page", "In the browser JavaScript", "On the server, for each request and each object", "Only in the mobile app"], answer: 2}
+  - {q: "What should be logged for a failed login?", options: ["Nothing, to keep logs small", "The submitted password for debugging", "User ID, time and source, but never the password", "The full request body including cookies"], answer: 2}
+  - {q: "Which statement about third-party dependencies is correct?", options: ["Scans are only needed before a major release", "Always use the newest unreviewed version automatically", "Dependencies are the vendor's problem, not ours", "Pin versions, scan for known vulnerabilities and update promptly"], answer: 3}
+  - {q: "Why does a pull request need review by someone other than its author?", options: ["It makes the pipeline faster", "It reduces the chance that mistakes or malicious changes reach production", "Authors are not allowed to merge anything", "It is only a formality"], answer: 1}
+  - {q: "Which user-facing error message is best practice?", options: ["The server's file paths", "The full stack trace", "The SQL query that failed", "A generic message, with detail only in server logs"], answer: 3}
+  - {q: "Which cryptographic approach is recommended?", options: ["Encode secrets in Base64", "Use well-reviewed libraries with current algorithms such as AES-GCM and TLS 1.2+", "Use SHA-1 for password hashing", "Design your own encryption routine"], answer: 1}
