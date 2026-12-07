@@ -1,0 +1,216 @@
+- id: OPS-10
+  domain: "Operations"
+  title: "Secure configuration baselines"
+  statement: "Systems are built from hardened configuration baselines with unnecessary services, accounts and defaults removed."
+  frequency: quarterly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-10.M1, description: "Hardening baselines and conformance report", kind: manual, freshness_days: 100}
+- id: OPS-11
+  domain: "Operations"
+  title: "Configuration management"
+  statement: "Infrastructure configuration is managed as code or recorded, and unauthorised drift is detected."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-11.M1, description: "Infrastructure-as-code repository or drift report", kind: manual, freshness_days: 90}
+- id: OPS-12
+  domain: "Operations"
+  title: "Capacity management"
+  statement: "Capacity and resource use are monitored with alerts and forecast to meet commitments."
+  frequency: monthly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-12.M1, description: "Capacity dashboard or monthly capacity review", kind: manual, freshness_days: 45}
+- id: OPS-13
+  domain: "Operations"
+  title: "Clock synchronisation"
+  statement: "System clocks synchronise to approved time sources."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-13.M1, description: "Time synchronisation configuration", kind: manual, freshness_days: 365}
+- id: OPS-14
+  domain: "Operations"
+  title: "Patch management"
+  statement: "Operating system and application patches are applied within defined timelines by severity."
+  frequency: monthly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-14.M1, description: "Patch compliance report", kind: manual, freshness_days: 45}
+- id: OPS-15
+  domain: "Operations"
+  title: "Unsupported technology"
+  statement: "End-of-life software and hardware are identified and replaced or isolated with approved risk acceptance."
+  frequency: quarterly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-15.M1, description: "End-of-life review", kind: manual, freshness_days: 100}
+- id: OPS-16
+  domain: "Operations"
+  title: "Software installation restrictions"
+  statement: "Installation of software on endpoints and servers is restricted to authorised personnel or approved catalogues."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: OPS-16.M1, description: "Installation restriction configuration", kind: manual, freshness_days: 180}
+- id: OPS-17
+  domain: "Operations"
+  title: "System maintenance"
+  statement: "Maintenance is performed by authorised personnel, logged, and remote maintenance sessions are secured."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-17.M1, description: "Maintenance log sample", kind: manual, freshness_days: 365}
+- id: OPS-18
+  domain: "Operations"
+  title: "Environment separation"
+  statement: "Development, test and production environments are separated with restricted access to production."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-18.M1, description: "Environment architecture and access configuration", kind: manual, freshness_days: 180}
+- id: OPS-19
+  domain: "Operations"
+  title: "Redundancy and high availability"
+  statement: "Critical services run on redundant infrastructure across failure domains."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: OPS-19.M1, description: "Architecture showing multi-zone redundancy", kind: manual, freshness_days: 180}
+- id: OPS-20
+  domain: "Operations"
+  title: "Audit testing planned safely"
+  statement: "Audit and assessment tests on operational systems are planned and authorised to minimise disruption."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: OPS-20.M1, description: "Assessment rules of engagement", kind: manual, freshness_days: 365}
+- id: LOG-10
+  domain: "Logging & Monitoring"
+  title: "Centralised logging and retention"
+  statement: "Security-relevant logs from applications, infrastructure and identity systems are centralised and retained for at least one year."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: LOG-10.M1, description: "Log source inventory and retention settings", kind: manual, freshness_days: 90}
+- id: LOG-11
+  domain: "Logging & Monitoring"
+  title: "Log protection"
+  statement: "Logs are protected from tampering and unauthorised access, and logging failures raise alerts."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: LOG-11.M1, description: "Log store access and immutability configuration", kind: manual, freshness_days: 180}
+- id: LOG-12
+  domain: "Logging & Monitoring"
+  title: "Security log review"
+  statement: "Security events and logs are reviewed through automated alerting and periodic review."
+  frequency: weekly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: LOG-12.M1, description: "Log review records or alert rule list", kind: manual, freshness_days: 30}
+- id: MON-10
+  domain: "Logging & Monitoring"
+  title: "Availability monitoring"
+  statement: "Service availability and performance are monitored with alerting and customer-facing status communication."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: MON-10.M1, description: "Uptime monitoring configuration and status page", kind: manual, freshness_days: 90}
+- id: MON-11
+  domain: "Logging & Monitoring"
+  title: "Integrity and intrusion detection"
+  statement: "Unauthorised changes to critical files, payment pages and network intrusions are detected and alerted."
+  frequency: continuous
+  owner_role: "Security Lead"
+  evidence:
+    - {id: MON-11.M1, description: "File integrity or intrusion detection alert configuration", kind: manual, freshness_days: 90}
+- id: VUL-10
+  domain: "Vulnerability Management"
+  title: "Penetration testing"
+  statement: "Independent penetration tests are performed at least annually and after significant change, with findings remediated."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: VUL-10.M1, description: "Penetration test report and remediation tracker", kind: manual, freshness_days: 400}
+- id: VUL-11
+  domain: "Vulnerability Management"
+  title: "Vulnerability disclosure"
+  statement: "A public vulnerability disclosure channel exists and reports are triaged."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: VUL-11.M1, description: "Vulnerability disclosure policy or security.txt", kind: manual, freshness_days: 365}
+- id: NET-10
+  domain: "Network Security"
+  title: "Firewall and security group rules"
+  statement: "Network traffic is denied by default and only approved, documented rules are permitted; rules are reviewed every six months."
+  frequency: quarterly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: NET-10.M1, description: "Firewall or security group rule review", kind: manual, freshness_days: 200}
+- id: NET-11
+  domain: "Network Security"
+  title: "Network segmentation"
+  statement: "Production, sensitive data and corporate networks are segmented with controlled flows between segments."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: NET-11.M1, description: "Network segmentation diagram and configuration", kind: manual, freshness_days: 180}
+- id: NET-12
+  domain: "Network Security"
+  title: "Web and DNS filtering"
+  statement: "Access to malicious or prohibited websites is blocked through web or DNS filtering."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: NET-12.M1, description: "Web or DNS filter policy", kind: manual, freshness_days: 180}
+- id: NET-13
+  domain: "Network Security"
+  title: "Wireless security"
+  statement: "Corporate wireless networks use strong authentication and encryption, and guest access is segregated."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: NET-13.M1, description: "Wireless configuration", kind: manual, freshness_days: 365}
+- id: NET-14
+  domain: "Network Security"
+  title: "Edge protection"
+  statement: "Internet-facing services are protected by web application firewall and denial-of-service protection."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: NET-14.M1, description: "WAF and DDoS protection configuration", kind: manual, freshness_days: 180}
+- id: NET-15
+  domain: "Network Security"
+  title: "Email security"
+  statement: "Email is protected by anti-phishing and malware filtering and domain authentication (SPF, DKIM, DMARC)."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: NET-15.M1, description: "Email security configuration and DMARC record", kind: manual, freshness_days: 180}
+- id: END-10
+  domain: "Endpoint Security"
+  title: "Mobile and personal devices"
+  statement: "Mobile and personally owned devices accessing company data are enrolled in device management and meet a security baseline."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: END-10.M1, description: "Mobile device management enrolment report", kind: manual, freshness_days: 90}
+- id: END-11
+  domain: "Endpoint Security"
+  title: "Endpoint hardening"
+  statement: "Endpoints run a host firewall, automatic updates and no unnecessary local administrator rights."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: END-11.M1, description: "Endpoint configuration profile export", kind: manual, freshness_days: 90}
+- id: END-12
+  domain: "Endpoint Security"
+  title: "Server and workload malware protection"
+  statement: "Servers and workloads run malware or runtime threat protection appropriate to the platform."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: END-12.M1, description: "Workload protection coverage report", kind: manual, freshness_days: 90}

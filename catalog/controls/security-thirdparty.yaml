@@ -1,0 +1,88 @@
+- id: VEN-10
+  domain: "Third-Party Risk"
+  title: "Supplier agreements"
+  statement: "Supplier contracts include security, confidentiality, breach notification, audit and data protection terms appropriate to risk."
+  frequency: event
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: VEN-10.M1, description: "Supplier contract or DPA sample with security clauses", kind: manual, freshness_days: 365}
+- id: VEN-11
+  domain: "Third-Party Risk"
+  title: "Supply chain risk management"
+  statement: "Supply chain risks, including critical suppliers and concentration risk, are identified and managed under a documented plan."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: VEN-11.M1, description: "Supply chain risk plan with critical supplier list", kind: manual, freshness_days: 365}
+- id: VEN-12
+  domain: "Third-Party Risk"
+  title: "Approved external and cloud services"
+  statement: "Use of external and cloud services is approved and unsanctioned services are detected and addressed."
+  frequency: quarterly
+  owner_role: "Head of IT"
+  evidence:
+    - {id: VEN-12.M1, description: "Approved services list and discovery review", kind: manual, freshness_days: 100}
+- id: VEN-13
+  domain: "Third-Party Risk"
+  title: "Supplier offboarding"
+  statement: "On supplier exit, access is removed and data is returned or deleted with confirmation."
+  frequency: event
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: VEN-13.M1, description: "Supplier exit checklist with deletion confirmation", kind: manual, freshness_days: 365}
+- id: CLD-10
+  domain: "Cloud Security"
+  title: "Shared responsibility matrix"
+  statement: "Security responsibilities between the organisation, its cloud providers and its customers are documented and communicated."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-10.M1, description: "Shared responsibility matrix", kind: manual, freshness_days: 365}
+- id: CLD-11
+  domain: "Cloud Security"
+  title: "Tenant isolation"
+  statement: "Customer data and workloads are logically isolated between tenants and isolation is tested."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-11.M1, description: "Tenant isolation design and test results", kind: manual, freshness_days: 365}
+- id: CLD-12
+  domain: "Cloud Security"
+  title: "Virtual image hardening"
+  statement: "Virtual machine and container images are built from hardened, scanned and approved base images."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-12.M1, description: "Image build pipeline with scan results", kind: manual, freshness_days: 90}
+- id: CLD-13
+  domain: "Cloud Security"
+  title: "Customer data return and deletion"
+  statement: "Customer data is returned and securely deleted on contract termination within committed timelines."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-13.M1, description: "Offboarding deletion record sample", kind: manual, freshness_days: 365}
+- id: CLD-14
+  domain: "Cloud Security"
+  title: "Customer-facing security capabilities"
+  statement: "Security features, logs and administrative procedures available to customers are documented."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-14.M1, description: "Customer security documentation", kind: manual, freshness_days: 365}
+- id: CLD-15
+  domain: "Cloud Security"
+  title: "Customer data location disclosure"
+  statement: "Geographic locations where customer data is stored and processed are disclosed to customers."
+  frequency: annual
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: CLD-15.M1, description: "Published data location list", kind: manual, freshness_days: 365}
+- id: CLD-16
+  domain: "Cloud Security"
+  title: "Data portability and interoperability"
+  statement: "Customers can export their data in documented, standard formats through secure interfaces."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CLD-16.M1, description: "Export feature documentation", kind: manual, freshness_days: 365}

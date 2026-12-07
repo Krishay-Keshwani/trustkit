@@ -1,0 +1,34 @@
+id: iso27018-2019
+name: "ISO/IEC 27018:2019 PII Protection in Public Clouds"
+version: "2019"
+source_url: https://www.iso.org/standard/76559.html
+license_note: "Clause and control IDs with short paraphrased titles only (not the official wording). Prepared from public sources; must be checked against the licensed official text. Clients must hold a licensed copy of the standard. Covers the Annex A PII-processor extended controls."
+category: privacy
+jurisdiction: global
+verified: false
+requirements:
+  "A.2.1": "Co-operate with customers on PII principal rights"
+  "A.3.1": "Process PII only for customer purposes"
+  "A.3.2": "No commercial use of PII without consent"
+  "A.5.1": "Secure erasure of temporary files"
+  "A.6.1": "Notify customers of PII disclosure requests"
+  "A.6.2": "Record PII disclosures"
+  "A.8.1": "Disclose sub-contracted PII processing"
+  "A.10.1": "Notify customers of PII breaches"
+  "A.10.2": "Retain security policy copies for a set period"
+  "A.10.3": "Return, transfer and dispose of PII"
+  "A.11.1": "Confidentiality agreements for staff with PII access"
+  "A.11.2": "Restrict creation of hardcopy material"
+  "A.11.3": "Control and log data restoration"
+  "A.11.4": "Protect media leaving the premises"
+  "A.11.5": "Avoid unencrypted portable media"
+  "A.11.6": "Encrypt PII over public networks"
+  "A.11.7": "Secure disposal of hardcopy"
+  "A.11.8": "Unique use of user IDs"
+  "A.11.9": "Records of authorised users"
+  "A.11.10": "User ID management"
+  "A.11.11": "Contract measures for PII processing"
+  "A.11.12": "Sub-contractor PII processing obligations"
+  "A.11.13": "Access to data on re-used storage space"
+  "A.12.1": "Disclose geographic location of PII"
+  "A.12.2": "Intended destination of transferred PII"
