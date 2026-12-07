@@ -1,0 +1,11 @@
+# fw-regional mapping
+framework: cert-in-directions-2022
+map:
+  REG-52: ["CI-01"]
+  REG-50: ["CI-02", "CI-03", "CI-04"]
+  ICT-57: ["CI-03"]
+  REG-53: ["CI-05", "CI-06"]
+  REG-55: ["CI-07", "CI-10"]
+  LOG-01: ["CI-08"]
+  REG-51: ["CI-08", "CI-09", "CI-10"]
+  REG-54: ["CI-11", "CI-12"]

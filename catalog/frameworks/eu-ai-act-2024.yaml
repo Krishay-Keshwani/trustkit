@@ -1,0 +1,58 @@
+# fw-regional mapped framework
+id: eu-ai-act-2024
+name: EU Artificial Intelligence Act
+version: Regulation (EU) 2024/1689
+source_url: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: articles imposing obligations on providers, deployers, importers, distributors and GPAI model providers (Art. 4, 5, 8-27, 43, 47-50, 53-55, 72-73), split to paragraph level where obligations differ by role; governance, standardisation and authority articles are excluded. Phased application dates apply."
+category: ai
+jurisdiction: EU
+verified: false
+requirements:
+  "Art.4": AI literacy
+  "Art.5": Prohibited AI practices
+  "Art.8": Compliance with the requirements for high-risk AI systems
+  "Art.9": Risk management system
+  "Art.10": Data and data governance
+  "Art.11": Technical documentation
+  "Art.12": Record-keeping (automatic logging)
+  "Art.13": Transparency and provision of information to deployers
+  "Art.14": Human oversight
+  "Art.15": "Accuracy, robustness and cybersecurity"
+  "Art.16": Obligations of providers of high-risk AI systems
+  "Art.17": Quality management system
+  "Art.18": Documentation keeping
+  "Art.19": Automatically generated logs
+  "Art.20": Corrective actions and duty of information
+  "Art.21": Cooperation with competent authorities
+  "Art.22": Authorised representatives of providers of high-risk AI systems
+  "Art.23": Obligations of importers
+  "Art.24": Obligations of distributors
+  "Art.25": Responsibilities along the AI value chain
+  "Art.26(1)": Deployer uses high-risk system in accordance with instructions for use
+  "Art.26(2)": Deployer assigns human oversight to competent and trained persons
+  "Art.26(4)": Deployer ensures input data is relevant and representative
+  "Art.26(5)": Deployer monitors operation and informs provider and authorities of risks and serious incidents
+  "Art.26(6)": Deployer keeps automatically generated logs for at least six months
+  "Art.26(7)": Deployer informs workers' representatives and affected workers
+  "Art.26(9)": Deployer uses provider information to carry out a data protection impact assessment
+  "Art.26(11)": Deployer informs natural persons subject to high-risk AI decisions
+  "Art.27": Fundamental rights impact assessment for certain deployers
+  "Art.43": Conformity assessment
+  "Art.47": EU declaration of conformity
+  "Art.48": CE marking
+  "Art.49": Registration in the EU database
+  "Art.50(1)": Inform people they are interacting with an AI system
+  "Art.50(2)": "Mark synthetic audio, image, video or text output in machine-readable form"
+  "Art.50(3)": Inform people exposed to emotion recognition or biometric categorisation
+  "Art.50(4)": Disclose deep fakes and AI-generated text published on matters of public interest
+  "Art.53(1)(a)": GPAI provider draws up and maintains model technical documentation
+  "Art.53(1)(b)": GPAI provider gives information and documentation to downstream providers
+  "Art.53(1)(c)": GPAI provider puts in place a policy to comply with Union copyright law
+  "Art.53(1)(d)": GPAI provider publishes a summary of training content
+  "Art.54": Authorised representatives of GPAI model providers
+  "Art.55(1)(a)": Systemic-risk GPAI model evaluation including adversarial testing
+  "Art.55(1)(b)": Assess and mitigate possible systemic risks at Union level
+  "Art.55(1)(c)": "Track, document and report serious incidents to the AI Office"
+  "Art.55(1)(d)": Ensure adequate cybersecurity protection for the model and infrastructure
+  "Art.72": Post-market monitoring by providers
+  "Art.73": Reporting of serious incidents
