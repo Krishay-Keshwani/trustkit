@@ -1,0 +1,15 @@
+{
+  "kind": "admin#directory#users",
+  "users": [
+    {
+      "id": "103",
+      "primaryEmail": "carol@example.com",
+      "isAdmin": false,
+      "suspended": false,
+      "archived": true,
+      "isEnrolledIn2Sv": false,
+      "isEnforcedIn2Sv": false,
+      "lastLoginTime": "1970-01-01T00:00:00.000Z"
+    }
+  ]
+}

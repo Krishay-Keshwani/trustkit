@@ -1,0 +1,36 @@
+{
+  "response": {
+    "message": "Data fetched successfully",
+    "status": 0,
+    "result": [
+      {
+        "1000001": [
+          {
+            "recordId": "1000001",
+            "EmailID": "alice@example.com",
+            "Employeestatus": "Active",
+            "Dateofjoining": "2023-04-03",
+            "Dateofexit": "",
+            "Department": "Engineering",
+            "Employee_type": "Permanent",
+            "Work_location": "Pune"
+          }
+        ]
+      },
+      {
+        "1000002": [
+          {
+            "recordId": "1000002",
+            "EmailID": "bob@example.com",
+            "Employeestatus": "Terminated",
+            "Dateofjoining": "2022-01-10",
+            "Dateofexit": "2026-10-31",
+            "Department": "Sales",
+            "Employee_type": "Permanent",
+            "Work_location": "Remote"
+          }
+        ]
+      }
+    ]
+  }
+}

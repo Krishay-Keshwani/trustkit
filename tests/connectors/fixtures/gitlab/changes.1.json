@@ -1,0 +1,24 @@
+[
+  {
+    "iid": 14,
+    "references": {
+      "full": "acme/web!14"
+    },
+    "author": {
+      "username": "alice-dev"
+    },
+    "merged_at": "2026-12-02T08:00:00.000Z",
+    "state": "merged"
+  },
+  {
+    "iid": 9,
+    "references": {
+      "full": "acme/docs!9"
+    },
+    "author": {
+      "username": "bob-dev"
+    },
+    "merged_at": "2026-11-18T08:00:00.000Z",
+    "state": "merged"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "members": [
+    {
+      "id": "U2",
+      "name": "bob",
+      "deleted": true,
+      "is_bot": false,
+      "is_admin": false,
+      "is_owner": false,
+      "has_2fa": false,
+      "profile": {
+        "email": "bob@example.com"
+      }
+    }
+  ],
+  "response_metadata": {
+    "next_cursor": ""
+  }
+}

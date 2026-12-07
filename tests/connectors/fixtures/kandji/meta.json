@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "subdomain": "acme"
+  },
+  "expect": {
+    "devices": {
+      "os": [
+        "macos",
+        null
+      ]
+    }
+  }
+}

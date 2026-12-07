@@ -1,0 +1,53 @@
+{
+  "totalCount": 2,
+  "results": [
+    {
+      "id": "11",
+      "general": {
+        "name": "alice-mbp",
+        "lastContactTime": "2026-12-07T08:30:00.000Z"
+      },
+      "operatingSystem": {
+        "name": "macOS",
+        "version": "14.5"
+      },
+      "diskEncryption": {
+        "bootPartitionEncryptionDetails": {
+          "partitionName": "Macintosh HD",
+          "partitionFileVault2State": "ENCRYPTED"
+        }
+      },
+      "security": {
+        "firewallEnabled": true,
+        "sipStatus": "ENABLED"
+      },
+      "userAndLocation": {
+        "email": "alice@example.com"
+      }
+    },
+    {
+      "id": "12",
+      "general": {
+        "name": "bob-mbp",
+        "lastContactTime": "2026-10-01T08:30:00.000Z"
+      },
+      "operatingSystem": {
+        "name": "macOS",
+        "version": "13.6"
+      },
+      "diskEncryption": {
+        "bootPartitionEncryptionDetails": {
+          "partitionName": "Macintosh HD",
+          "partitionFileVault2State": "UNENCRYPTED"
+        }
+      },
+      "security": {
+        "firewallEnabled": false,
+        "sipStatus": "ENABLED"
+      },
+      "userAndLocation": {
+        "email": "bob@example.com"
+      }
+    }
+  ]
+}

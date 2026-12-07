@@ -1,0 +1,33 @@
+# Use a READ-ONLY REST API key (Authorization: Token token=<key>). Offset paged (limit<=100, offset/more): only the first 100 incidents are read
+#   -> core_change_request 'offset pagination'. resolved_at is approximated by last_status_change_at for resolved incidents.
+# Severity: priority P1..P5 when priorities are enabled, else urgency (high->high, low->low). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: pagerduty
+title: PagerDuty (incidents)
+category: ticketing
+base_url: https://api.pagerduty.com
+allowed_host_suffix: .pagerduty.com
+auth:
+  type: header
+  header: Authorization
+  prefix: Token token=
+settings_required: []
+datasets:
+- name: incidents
+  request:
+    path: /incidents
+    params:
+      date_range: all
+      limit: '100'
+      sort_by: created_at:desc
+  records: incidents
+  fields:
+    incident_id: id
+    title: title
+    status: status
+    severity: contains(['P4', 'P5'], priority.summary) && 'low' || priority.summary == 'P1' && 'critical' || priority.summary == 'P2' && 'high' || priority.summary == 'P3' && 'medium' || urgency == 'high' && 'high' || 'low'
+    detected_at: created_at
+    resolved_at: status == 'resolved' && last_status_change_at || `null`
+  constants:
+    reported_to_regulator_at: null
+    person_id: null
+docs_url: https://developer.pagerduty.com/api-reference/9d0b4b12e36f9-list-incidents

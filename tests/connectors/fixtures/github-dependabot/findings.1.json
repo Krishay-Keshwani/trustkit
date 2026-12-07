@@ -1,0 +1,32 @@
+[
+  {
+    "number": 3,
+    "state": "open",
+    "created_at": "2026-11-05T09:00:00Z",
+    "fixed_at": null,
+    "dismissed_at": null,
+    "html_url": "https://github.com/acme/web/security/dependabot/3",
+    "security_advisory": {
+      "severity": "critical",
+      "summary": "RCE in left-pad"
+    },
+    "repository": {
+      "full_name": "acme/web"
+    }
+  },
+  {
+    "number": 1,
+    "state": "fixed",
+    "created_at": "2026-08-05T09:00:00Z",
+    "fixed_at": "2026-08-09T09:00:00Z",
+    "dismissed_at": null,
+    "html_url": "https://github.com/acme/web/security/dependabot/1",
+    "security_advisory": {
+      "severity": "medium",
+      "summary": "XSS in lib"
+    },
+    "repository": {
+      "full_name": "acme/web"
+    }
+  }
+]

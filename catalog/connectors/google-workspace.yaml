@@ -1,0 +1,36 @@
+# Auth is an OAuth2 access token with scope admin.directory.user.readonly obtained out-of-band (domain-wide delegation JWT exchange or
+#   gcloud) -> core_change_request 'OAuth token exchange'. The token is short-lived (1h); supply it fresh via the secret env var.
+# lastLoginTime is 1970-01-01T00:00:00.000Z for users who never signed in (kept verbatim). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: google-workspace
+title: Google Workspace (Admin SDK Directory)
+category: identity
+base_url: https://admin.googleapis.com
+allowed_host_suffix: .googleapis.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /admin/directory/v1/users
+    params:
+      customer: my_customer
+      maxResults: '500'
+      projection: basic
+      orderBy: email
+  records: users
+  fields:
+    email: primaryEmail
+    status: archived && 'deprovisioned' || suspended && 'suspended' || 'active'
+    is_admin: isAdmin
+    mfa: isEnrolledIn2Sv
+    last_login: lastLoginTime
+  paginate:
+    type: cursor
+    cursor_path: nextPageToken
+    cursor_param: pageToken
+  constants:
+    system: google-workspace
+    username: null
+    person_id: null
+docs_url: https://developers.google.com/admin-sdk/directory/reference/rest/v1/users/list

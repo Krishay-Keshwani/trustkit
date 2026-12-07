@@ -1,0 +1,36 @@
+# Needs Graph application permission DeviceManagementManagedDevices.Read.All; token via client-credentials -> core_change_request
+#   'OAuth token exchange'. iOS/Android devices map to os=null (contract only has windows/macos/linux). complianceState is not a contract field.
+# screen_lock/antimalware/firewall/auto_update are not exposed by managedDevice list (would need device configuration reports). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: microsoft-intune
+title: Microsoft Intune managed devices (Graph)
+category: mdm
+base_url: https://graph.microsoft.com
+allowed_host_suffix: .microsoft.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: devices
+  request:
+    path: /v1.0/deviceManagement/managedDevices
+    params:
+      $select: id,deviceName,operatingSystem,osVersion,isEncrypted,complianceState,lastSyncDateTime,userPrincipalName
+      $top: '100'
+  records: value
+  fields:
+    device_id: id
+    email: userPrincipalName
+    os: operatingSystem == 'Windows' && 'windows' || operatingSystem == 'macOS' && 'macos' || operatingSystem == 'Linux' && 'linux' || `null`
+    os_version: osVersion
+    encrypted: isEncrypted
+    last_seen: lastSyncDateTime
+  paginate:
+    type: next_url
+    cursor_path: '"@odata.nextLink"'
+  constants:
+    screen_lock: null
+    antimalware: null
+    firewall: null
+    auto_update: null
+    person_id: null
+docs_url: https://learn.microsoft.com/en-us/graph/api/intune-devices-manageddevice-list

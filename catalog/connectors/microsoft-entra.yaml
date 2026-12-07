@@ -1,0 +1,34 @@
+# Needs Graph application permissions User.Read.All + AuditLog.Read.All (signInActivity needs Entra ID P1). The token is obtained
+#   out-of-band via client-credentials -> core_change_request 'OAuth token exchange'.
+# MFA + admin flags come from the companion connector microsoft-entra-mfa (separate source, same system name, same person_id via UPN).
+# email uses userPrincipalName (not mail) so it joins with the MFA report; it may differ from the HRIS work email. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: microsoft-entra
+title: Microsoft Entra ID users (Graph)
+category: identity
+base_url: https://graph.microsoft.com
+allowed_host_suffix: .microsoft.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /v1.0/users
+    params:
+      $select: id,userPrincipalName,accountEnabled,userType,signInActivity
+      $top: '999'
+  records: value
+  fields:
+    email: userPrincipalName
+    status: accountEnabled && 'active' || 'suspended'
+    last_login: signInActivity.lastSignInDateTime
+  paginate:
+    type: next_url
+    cursor_path: '"@odata.nextLink"'
+  constants:
+    system: microsoft-entra
+    username: null
+    is_admin: null
+    mfa: null
+    person_id: null
+docs_url: https://learn.microsoft.com/en-us/graph/api/user-list

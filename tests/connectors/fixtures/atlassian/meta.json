@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "org_id": "org1"
+  },
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "suspended",
+        "deprovisioned"
+      ]
+    }
+  }
+}

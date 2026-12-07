@@ -1,0 +1,24 @@
+{
+  "pagelen": 2,
+  "values": [
+    {
+      "type": "workspace_membership",
+      "permission": "owner",
+      "user": {
+        "nickname": "alice-dev",
+        "display_name": "Alice",
+        "uuid": "{u1}"
+      }
+    },
+    {
+      "type": "workspace_membership",
+      "permission": "member",
+      "user": {
+        "nickname": "bob-dev",
+        "display_name": "Bob",
+        "uuid": "{u2}"
+      }
+    }
+  ],
+  "next": "https://api.bitbucket.org/2.0/workspaces/acme/permissions?page=2"
+}

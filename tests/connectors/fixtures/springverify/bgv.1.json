@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "candidate_id": 33447,
+      "candidate_uuid": "636969e2-7587-4f01-bd4c-e9097c1389ca",
+      "name": "Alice",
+      "email": "alice@example.com",
+      "employee_id": "E001",
+      "overall_status": "Completed",
+      "overall_status_code": 1,
+      "completed_date": "2026-07-29T11:04:22.000Z"
+    },
+    {
+      "candidate_id": 33448,
+      "name": "Bob",
+      "email": "bob@example.com",
+      "employee_id": "E002",
+      "overall_status": "Discrepancy",
+      "overall_status_code": 5,
+      "completed_date": "2026-09-01T09:00:00.000Z"
+    },
+    {
+      "candidate_id": 33449,
+      "name": "Carol",
+      "email": "carol@example.com",
+      "employee_id": "E003",
+      "overall_status": "In progress",
+      "overall_status_code": 0,
+      "completed_date": null
+    }
+  ]
+}

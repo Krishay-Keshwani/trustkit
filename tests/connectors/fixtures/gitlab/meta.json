@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "group_id": "42"
+  },
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "suspended"
+      ],
+      "is_admin": [
+        true,
+        false
+      ]
+    },
+    "repos": {
+      "visibility": [
+        "private",
+        "public"
+      ]
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "data": {
+    "issues": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "c10"
+      },
+      "nodes": [
+        {
+          "identifier": "ENG-80",
+          "title": "Queue lag",
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "completedAt": null,
+          "priority": 3,
+          "state": {
+            "name": "In Progress",
+            "type": "started"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "username": "alice-dev",
+    "state": "active",
+    "access_level": 50
+  },
+  {
+    "id": 2,
+    "username": "bob-dev",
+    "state": "blocked",
+    "access_level": 30
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "settings": {},
+  "expect": {
+    "people": {
+      "status": [
+        "active",
+        "terminated"
+      ],
+      "end_date": [
+        null,
+        "2026-10-31"
+      ]
+    }
+  }
+}

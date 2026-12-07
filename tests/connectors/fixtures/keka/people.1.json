@@ -1,0 +1,31 @@
+{
+  "succeeded": true,
+  "pageNumber": 1,
+  "pageSize": 2,
+  "totalPages": 2,
+  "data": [
+    {
+      "id": "k1",
+      "employeeNumber": "E001",
+      "email": "alice@example.com",
+      "employmentStatus": 0,
+      "accountStatus": 2,
+      "joiningDate": "2023-04-03T00:00:00",
+      "exitDate": null,
+      "reportsTo": {
+        "id": "k3",
+        "email": "carol@example.com"
+      }
+    },
+    {
+      "id": "k2",
+      "employeeNumber": "E002",
+      "email": "bob@example.com",
+      "employmentStatus": 1,
+      "accountStatus": 3,
+      "joiningDate": "2022-01-10T00:00:00",
+      "exitDate": "2026-10-31T00:00:00",
+      "reportsTo": null
+    }
+  ]
+}

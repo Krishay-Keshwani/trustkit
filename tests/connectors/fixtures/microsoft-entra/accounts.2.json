@@ -1,0 +1,12 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(id,userPrincipalName)",
+  "value": [
+    {
+      "id": "3",
+      "userPrincipalName": "carol@example.com",
+      "accountEnabled": true,
+      "userType": "Guest",
+      "signInActivity": null
+    }
+  ]
+}

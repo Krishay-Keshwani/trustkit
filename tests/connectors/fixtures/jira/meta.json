@@ -1,0 +1,17 @@
+{
+  "settings": {
+    "domain": "acme.atlassian.net"
+  },
+  "expect": {
+    "incidents": {
+      "severity": [
+        "critical",
+        "low",
+        "medium"
+      ],
+      "resolved_at": [
+        null
+      ]
+    }
+  }
+}

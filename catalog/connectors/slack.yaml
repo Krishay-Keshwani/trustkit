@@ -1,0 +1,32 @@
+# Needs a user token with users:read + users:read.email; has_2fa is only populated for workspace admins/owners' tokens and Enterprise Grid.
+# Bots, apps and Slackbot are filtered out; deactivated users map to deprovisioned. Guests are included (no separate flag). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: slack
+title: Slack (users.list)
+category: communication
+base_url: https://slack.com
+allowed_host_suffix: .slack.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /api/users.list
+    params:
+      limit: '200'
+  records: members[?is_bot == `false` && id != 'USLACKBOT']
+  fields:
+    email: profile.email
+    username: name
+    status: deleted && 'deprovisioned' || 'active'
+    is_admin: is_admin || is_owner
+    mfa: has_2fa
+  paginate:
+    type: cursor
+    cursor_path: response_metadata.next_cursor
+    cursor_param: cursor
+  constants:
+    system: slack
+    last_login: null
+    person_id: null
+docs_url: https://api.slack.com/methods/users.list

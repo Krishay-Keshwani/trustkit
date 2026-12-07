@@ -1,0 +1,15 @@
+{
+  "settings": {},
+  "expect": {
+    "incidents": {
+      "severity": [
+        "critical",
+        "low"
+      ],
+      "resolved_at": [
+        null,
+        "2026-11-12T05:30:00Z"
+      ]
+    }
+  }
+}

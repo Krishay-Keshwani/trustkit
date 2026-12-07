@@ -1,0 +1,49 @@
+# v1 list endpoints paginate with limit/skip (max limit 100): only the first 100 users/devices are read -> core_change_request 'offset pagination'.
+# is_admin = JumpCloud 'sudo' flag (administrator on bound devices), not the JumpCloud console-admin role. STAGED users map to suspended.
+# Devices carry no user mapping (person_id null). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: jumpcloud
+title: JumpCloud
+category: identity
+base_url: https://console.jumpcloud.com
+allowed_host_suffix: .jumpcloud.com
+auth:
+  type: header
+  header: x-api-key
+  prefix: ''
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /api/systemusers
+    params:
+      limit: '100'
+  records: results
+  fields:
+    email: email
+    username: username
+    status: suspended && 'suspended' || state == 'ACTIVATED' && 'active' || 'suspended'
+    is_admin: sudo
+    mfa: mfa.configured
+  constants:
+    system: jumpcloud
+    last_login: null
+    person_id: null
+- name: devices
+  request:
+    path: /api/systems
+    params:
+      limit: '100'
+  records: results
+  fields:
+    device_id: _id
+    os: osFamily == 'darwin' && 'macos' || osFamily == 'windows' && 'windows' || osFamily == 'linux' && 'linux' || `null`
+    os_version: version
+    encrypted: fde.active
+    last_seen: lastContact
+  constants:
+    screen_lock: null
+    antimalware: null
+    firewall: null
+    auto_update: null
+    person_id: null
+docs_url: https://docs.jumpcloud.com/api/1.0/index.html#tag/Systemusers

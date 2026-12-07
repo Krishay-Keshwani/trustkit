@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "account_id": "a3",
+      "account_type": "atlassian",
+      "account_status": "closed",
+      "name": "Carol",
+      "email": "carol@example.com",
+      "access_billable": false,
+      "last_active": null
+    }
+  ],
+  "links": {}
+}

@@ -1,0 +1,30 @@
+# settings.region is us | eu | ca | uk | de (API host <region>.api.knowbe4.com). Reporting-API token (Bearer). All enrollments are read, including
+#   Not Started / In Progress / Past Due ones whose completed_at is null: checks must count only rows with completed_at. score is not exposed
+#   (null). The page loop ends on an empty page (one extra request). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: knowbe4
+title: KnowBe4 (training enrollments)
+category: lms
+base_url: https://{settings.region}.api.knowbe4.com
+allowed_host_suffix: .knowbe4.com
+auth:
+  type: bearer
+settings_required:
+- region
+datasets:
+- name: training
+  request:
+    path: /v1/training/enrollments
+    params:
+      per_page: '500'
+  records: '@'
+  fields:
+    email: user.email
+    module: module_name
+    completed_at: completion_date
+  paginate:
+    type: page
+    page_param: page
+  constants:
+    score: null
+    person_id: null
+docs_url: https://developer.knowbe4.com/rest/reporting#tag/Training/paths/~1v1~1training~1enrollments/get

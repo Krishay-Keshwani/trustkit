@@ -1,0 +1,17 @@
+{
+  "total_count": 3,
+  "incomplete_results": false,
+  "items": [
+    {
+      "number": 40,
+      "title": "Bump deps",
+      "user": {
+        "login": "carol-dev"
+      },
+      "repository_url": "https://api.github.com/repos/acme/web",
+      "pull_request": {
+        "merged_at": "2026-11-20T12:00:00Z"
+      }
+    }
+  ]
+}

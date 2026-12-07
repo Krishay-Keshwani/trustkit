@@ -1,0 +1,28 @@
+{
+  "total_count": 3,
+  "incomplete_results": false,
+  "items": [
+    {
+      "number": 41,
+      "title": "Fix login",
+      "user": {
+        "login": "alice-dev"
+      },
+      "repository_url": "https://api.github.com/repos/acme/web",
+      "pull_request": {
+        "merged_at": "2026-12-01T10:00:00Z"
+      }
+    },
+    {
+      "number": 12,
+      "title": "Docs",
+      "user": {
+        "login": "bob-dev"
+      },
+      "repository_url": "https://api.github.com/repos/acme/docs",
+      "pull_request": {
+        "merged_at": "2026-11-28T09:30:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+# Keka issues access tokens via an OAuth2 client-credentials grant (identity host kekaapi.com): supply a fresh token via the secret env
+#   var -> core_change_request 'OAuth token exchange'. employmentStatus 0=Working 1=Relieved. department/location are not mapped
+#   (not in the list payload). The page loop ends on an empty page (one extra request). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: keka
+title: Keka HR
+category: hris
+base_url: https://{settings.company}.keka.com
+allowed_host_suffix: .keka.com
+auth:
+  type: bearer
+settings_required:
+- company
+datasets:
+- name: people
+  request:
+    path: /api/v1/hris/employees
+    params:
+      pageSize: '100'
+  records: data
+  fields:
+    email: email
+    status: employmentStatus == `1` && 'terminated' || 'active'
+    start_date: joiningDate
+    end_date: exitDate
+    manager_email: reportsTo.email
+  paginate:
+    type: page
+    page_param: pageNumber
+  constants:
+    department: null
+    employment_type: null
+    location: null
+    person_id: null
+    manager_id: null
+docs_url: https://developers.keka.com/reference/getemployees

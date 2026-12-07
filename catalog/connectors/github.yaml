@@ -1,0 +1,79 @@
+# GraphQL text cannot be templated with settings, so accounts reads the FIRST organization of the token's user (viewer.organizations(first:1))
+#   and repos reads repositories owned by ANY org the user belongs to -> core_change_request 'template settings into graphql'. Use a token
+#   (fine-grained PAT / app user) that is member of exactly the target org. hasTwoFactorEnabled and role need org-owner scope.
+# accounts: node.email is the profile's PUBLIC email (often null) so person_id is frequently null; GitHub logins do not join to HRIS
+#   without a SAML/SCIM identity map -> core_change_request 'per-record sub-requests' / identity mapping.
+# repos: protected/required_reviews read classic branch-protection rules only; repository RULESETS are not visible -> may under-report.
+# changes: search results carry no review data -> approvals/approvers stay null (sql.change.* checks treat null as unknown, not failing).
+#   Needs per-PR /pulls/{n}/reviews sub-requests. repo is the API repository_url. Search is capped at 1000 results.
+# Settings: org (changes only). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: github
+title: GitHub (org members, repos + default-branch protection, merged PRs)
+category: code
+base_url: https://api.github.com
+allowed_host_suffix: .github.com
+auth:
+  type: bearer
+settings_required:
+- org
+datasets:
+- name: accounts
+  request:
+    path: /graphql
+    method: POST
+    graphql: 'query($cursor: String) { viewer { organizations(first: 1) { nodes { membersWithRole(first: 100, after: $cursor) { pageInfo { hasNextPage endCursor } edges { role hasTwoFactorEnabled node { login email } } } } } } }'
+  records: data.viewer.organizations.nodes[0].membersWithRole.edges
+  fields:
+    email: node.email
+    username: node.login
+    is_admin: role == 'ADMIN'
+    mfa: hasTwoFactorEnabled
+  paginate:
+    type: cursor
+    cursor_path: data.viewer.organizations.nodes[0].membersWithRole.pageInfo.hasNextPage && data.viewer.organizations.nodes[0].membersWithRole.pageInfo.endCursor
+  constants:
+    system: github
+    status: active
+    last_login: null
+    person_id: null
+- name: repos
+  request:
+    path: /graphql
+    method: POST
+    graphql: 'query($cursor: String) { viewer { repositories(first: 100, after: $cursor, ownerAffiliations: [ORGANIZATION_MEMBER], isArchived: false) { pageInfo { hasNextPage endCursor } nodes { nameWithOwner visibility defaultBranchRef { name branchProtectionRule { requiredApprovingReviewCount requiresApprovingReviews } } } } } }'
+  records: data.viewer.repositories.nodes
+  fields:
+    repo: nameWithOwner
+    default_branch: defaultBranchRef.name
+    protected: defaultBranchRef.branchProtectionRule != `null`
+    required_reviews: defaultBranchRef.branchProtectionRule.requiredApprovingReviewCount
+    visibility: visibility
+  paginate:
+    type: cursor
+    cursor_path: data.viewer.repositories.pageInfo.hasNextPage && data.viewer.repositories.pageInfo.endCursor
+  constants:
+    system: github
+    person_id: null
+- name: changes
+  request:
+    path: /search/issues
+    params:
+      q: is:pr is:merged org:{settings.org}
+      sort: updated
+      order: desc
+      per_page: '100'
+  records: items
+  fields:
+    repo: repository_url
+    change_id: number
+    author: user.login
+    merged_at: pull_request.merged_at
+  paginate:
+    type: link_header
+  constants:
+    system: github
+    approvers: null
+    approvals: null
+    ticket_ref: null
+    person_id: null
+docs_url: https://docs.github.com/en/graphql/reference/objects#organizationmemberedge

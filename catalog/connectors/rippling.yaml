@@ -1,0 +1,30 @@
+# Offset paged (limit/offset): only the first 100 employees are read -> core_change_request 'offset pagination'.
+# roleState mapping: ACTIVE/INIT -> active, TERMINATED (and anything unknown) -> terminated, INACTIVE -> leave (assumption: confirm live).
+# manager is a Rippling id, not an email -> manager_id left null. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: rippling
+title: Rippling
+category: hris
+base_url: https://api.rippling.com
+allowed_host_suffix: .rippling.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: people
+  request:
+    path: /platform/api/employees/include_terminated
+    params:
+      limit: '100'
+  records: '@'
+  fields:
+    email: workEmail
+    status: contains(['ACTIVE', 'INIT'], roleState) && 'active' || roleState == 'INACTIVE' && 'leave' || 'terminated'
+    start_date: startDate
+    end_date: endDate
+    department: department
+    employment_type: employmentType
+  constants:
+    location: null
+    person_id: null
+    manager_id: null
+docs_url: https://developer.rippling.com/documentation/rippling-api/api-reference/employees/get-employees-include-terminated

@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "organization": "acme"
+  },
+  "expect": {
+    "changes": {
+      "approvals": [
+        1,
+        0
+      ]
+    },
+    "repos": {
+      "visibility": [
+        "private",
+        "public"
+      ]
+    }
+  }
+}
