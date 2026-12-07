@@ -37,7 +37,7 @@ def _load_mappings(path: Path, into: dict[str, dict[str, list[str]]]) -> None:
     """Load `<fw>.yaml` plus any fragments `<fw>--<area>.yaml`; fragments merge (union) into one map."""
     if not path.exists():
         return
-    for f in sorted(path.glob("*.yaml")):
+    for f in sorted(path.glob("*.yaml"), key=lambda p: ("--" in p.stem, p.name)):   # base file first
         m = Mapping.model_validate(yaml.safe_load(f.read_text(encoding="utf-8")))
         stem_fw = f.stem.split("--", 1)[0]
         if stem_fw != m.framework:
