@@ -33,3 +33,17 @@ def test_coverage(catalog):
 
 def test_evidence_spec_lookup(catalog):
     assert catalog.evidence_spec("POL-01.M1").kind == "manual"
+
+
+def test_mapping_fragments_merge(tmp_path):
+    import shutil
+    from pathlib import Path
+    from trustkit.catalog import Catalog
+    src = Path(__file__).resolve().parents[1] / "catalog"
+    shutil.copytree(src, tmp_path / "catalog")
+    (tmp_path / "catalog" / "mappings" / "soc2-2017--extra.yaml").write_text(
+        "framework: soc2-2017\nmap:\n  IAM-01: [CC6.2]\n  LOG-01: [CC7.2]\n", encoding="utf-8")
+    cat = Catalog(tmp_path / "catalog")
+    assert cat.mappings["soc2-2017"]["IAM-01"] == ["CC6.1", "CC6.2"]
+    assert cat.mappings["soc2-2017"]["LOG-01"] == ["CC7.2"]
+    assert cat.validate() == []

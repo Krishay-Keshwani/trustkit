@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import parse_qs, urlsplit
 
 
 class WriteAttempt(Exception):
@@ -65,3 +66,28 @@ def _verb_based(connector: str, argv: list[str]) -> None:
         raise WriteAttempt(f"{connector}: write verb {bad[0]!r}")
     if not any(a in _READ[connector] for a in positionals):
         raise WriteAttempt(f"{connector}: no read verb ({', '.join(sorted(_READ[connector]))})")
+
+
+# ----------------------------------------------------------------------------- HTTP connectors
+_TOKENISH = {"token", "access_token", "api_key", "apikey", "key", "secret", "password", "code", "client_secret"}
+_GQL_QUERY = re.compile(r"\s*(query\b|\{)")
+_GQL_MUTATION = re.compile(r"\b(mutation|subscription)\b", re.I)
+
+
+def assert_http_read_only(allowed_host_suffix: str, method: str, url: str, graphql: str | None = None) -> None:
+    """Refuse anything but HTTPS GET (or a GraphQL *query* POST) to the connector's own host."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    suffix = allowed_host_suffix.lower()
+    if parts.scheme != "https":
+        raise WriteAttempt(f"http: only https allowed, got {parts.scheme!r}")
+    bare = suffix.lstrip(".")
+    if not (host == bare or host.endswith("." + bare)):
+        raise WriteAttempt(f"http: host {host!r} is not under {allowed_host_suffix!r}")
+    if _TOKENISH & {k.lower() for k in parse_qs(parts.query)}:
+        raise WriteAttempt("http: credentials must not be sent in the URL")
+    if method == "GET":
+        return
+    if method == "POST" and graphql and _GQL_QUERY.match(graphql) and not _GQL_MUTATION.search(graphql):
+        return
+    raise WriteAttempt(f"http: {method} not allowed (GET, or POST with a GraphQL query only)")

@@ -34,13 +34,18 @@ def _load(path: Path, model, into: dict | None = None) -> dict:
 
 
 def _load_mappings(path: Path, into: dict[str, dict[str, list[str]]]) -> None:
+    """Load `<fw>.yaml` plus any fragments `<fw>--<area>.yaml`; fragments merge (union) into one map."""
     if not path.exists():
         return
     for f in sorted(path.glob("*.yaml")):
         m = Mapping.model_validate(yaml.safe_load(f.read_text(encoding="utf-8")))
-        if m.framework in into:
-            raise ValueError(f"duplicate mapping file for {m.framework}")
-        into[m.framework] = m.map
+        stem_fw = f.stem.split("--", 1)[0]
+        if stem_fw != m.framework:
+            raise ValueError(f"{f.name}: file name must start with its framework id {m.framework!r}")
+        target = into.setdefault(m.framework, {})
+        for cid, rids in m.map.items():
+            merged = target.setdefault(cid, [])
+            merged.extend(r for r in rids if r not in merged)
 
 
 class Catalog:
