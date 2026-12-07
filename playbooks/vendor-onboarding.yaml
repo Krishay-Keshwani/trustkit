@@ -1,0 +1,39 @@
+id: vendor-onboarding
+title: Onboard a vendor / sub-processor
+description: Due diligence before a vendor touches client or customer data.
+steps:
+- id: classify
+  title: Classify the vendor
+  kind: task
+  body: 'Create vendors/<vendor-id>.yaml: service, data accessed, personal data, AI use, hosting region, criticality. Use skill grc-vendor-review.'
+  depends_on: []
+- id: request-docs
+  title: Request assurance documents
+  kind: task
+  body: Request SOC 2 report or ISO certificate, DPA, pen-test summary, subprocessor list, BCP evidence. Do not send client data.
+  depends_on:
+  - classify
+- id: review
+  title: Review the documents
+  kind: task
+  body: Review scope, period, opinion, exceptions, CUECs, subservice carve-outs. State what could not be assessed.
+  depends_on:
+  - request-docs
+- id: score
+  title: Score and record residual risk
+  kind: task
+  body: '`trust vendor score <slug> <vendor-id>`; add vendor risks to the register.'
+  depends_on:
+  - review
+- id: approve
+  title: Approve, approve with conditions, or reject
+  kind: approval
+  body: 'Human gate: the business owner decides. No data flows to the vendor before this is complete.'
+  depends_on:
+  - score
+- id: file
+  title: File evidence and schedule review
+  kind: task
+  body: '`trust evidence add` for the documents (VEN-01.M1), set next review date, `trust vendor due <slug>` to verify scheduling.'
+  depends_on:
+  - approve
