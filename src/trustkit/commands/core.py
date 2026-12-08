@@ -277,10 +277,13 @@ def cmd_monitor(args) -> int:
 
 # ---------------------------------------------------------------- kanban
 def cmd_task(args) -> int:
-    load_program(args.slug)
+    from ..access import agent_rules
+
+    program = load_program(args.slug)
     d = client_dir(args.slug).as_posix()
     body = (f"Client: {args.slug}. Work only inside {d}; read program.yaml and engagement.md first. "
-            f"Use the `trust` CLI for evidence and status; never write evidence files by hand. {args.body}")
+            f"Use the `trust` CLI for evidence and status; never write evidence files by hand. "
+            f"{agent_rules(program)} TASK: {args.body}")
     return subprocess.run(["hermes", "kanban", "--board", f"grc-{args.slug}", "create", args.title,
                            "--assignee", "grc", "--workspace", f"dir:{d}", "--max-retries", "1",
                            "--body", body]).returncode

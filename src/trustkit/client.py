@@ -24,6 +24,7 @@ PROGRAM_HEADER = """\
 #   aws: {profile: acme-ro, account_id: "111122223333", region: ap-south-1}
 #   github: {org: acme, token_env: ACME_GH_TOKEN, repos: [{name: api, branch: main}]}
 #   gcp: {project: acme-prod, configuration: acme-ro}
+# agent_access: status-only | pseudonymised | full   (what the AI agent may read; default pseudonymised)
 # exclusions:
 #   - {control: HR-02, reason: "No employees; contractors screened by EOR (see vendors)"}
 """
