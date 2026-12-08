@@ -14,11 +14,12 @@ LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 def register(sub) -> None:
     pt = subparsers(sub, "portal", "per-client web portal (employees, owners, auditors, vendors, trust center)")
-    sv = pt.add_parser("serve", help="run the portal for one client (bind loopback; expose via Cloudflare Tunnel)")
+    sv = pt.add_parser("serve", help="run the portal for one client (local only: binds 127.0.0.1 unless --allow-remote)")
     sv.add_argument("slug")
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8800)
-    sv.add_argument("--allow-non-loopback", action="store_true", help="only inside a container with no published port")
+    sv.add_argument("--allow-remote", action="store_true",
+                    help="permit a non-loopback bind (e.g. 0.0.0.0). Not used in the current local-only deployment")
     sv.set_defaults(func=cmd_serve)
 
     ux = pt.add_parser("user", help="manage portal users")
@@ -61,9 +62,9 @@ def cmd_serve(args) -> int:
     load_program(args.slug)
     cfg = load_config(client_dir(args.slug))
     loop = args.host in LOOPBACK
-    if not loop and not args.allow_non_loopback:
-        raise ValueError(f"refusing to bind {args.host}: the portal binds loopback only and is exposed via Cloudflare Tunnel "
-                         "(use --allow-non-loopback only inside a container with no published port)")
+    if not loop and not args.allow_remote:
+        raise ValueError(f"refusing to bind {args.host}: the portal runs local-only (127.0.0.1). "
+                         "Pass --allow-remote only for a deliberate hosted deployment (see docs/deploy-portal.md)")
     if not cfg.cookie_secure and not loop:
         raise ValueError("cookie_secure: false is only allowed when binding loopback for local development")
     import uvicorn

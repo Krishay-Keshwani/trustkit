@@ -225,11 +225,14 @@ def test_cli_serve_binds_loopback_only(env, monkeypatch):
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: calls.append(kw))
     assert main(["portal", "serve", env.slug]) == 0
     assert calls[0]["host"] == "127.0.0.1" and calls[0]["port"] == 8800
-    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0"]) == 2
-    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0", "--allow-non-loopback"]) == 0
+    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0"]) == 2                          # refused without --allow-remote
+    assert main(["portal", "serve", env.slug, "--host", "192.0.2.10"]) == 2
+    assert main(["portal", "serve", env.slug, "--host", "localhost"]) == 0                        # loopback names are fine
+    assert len(calls) == 2
+    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0", "--allow-remote"]) == 0
     (env.dir / "portal" / "config.yaml").write_text("cookie_secure: false\n", encoding="utf-8")
     assert main(["portal", "serve", env.slug, "--port", "8801"]) == 0 and calls[-1]["port"] == 8801
-    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0", "--allow-non-loopback"]) == 2     # insecure cookies off-loopback
+    assert main(["portal", "serve", env.slug, "--host", "0.0.0.0", "--allow-remote"]) == 2     # insecure cookies off-loopback
 
 
 def test_cli_token_hash(monkeypatch, capsys):

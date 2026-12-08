@@ -360,3 +360,32 @@ def test_api_status_token_from_env_name_and_unconfigured(env, monkeypatch):
     c = env.client()
     assert c.get("/api/v1/status", headers={"Authorization": "Bearer from-env-token"}).status_code == 200
     assert c.get("/api/v1/status", headers={"Authorization": "Bearer other"}).status_code == 401
+
+
+# ------------------------------------------------------------------ 6b. auditor: PBC requests + evidence pack (trustkit.audits / export)
+def test_auditor_sees_pbc_requests_and_downloads_evidence_pack_without_identities(env):
+    import io
+    import zipfile
+    from datetime import date
+    from trustkit import audits
+    c = _auditor_setup(env)
+    ctx = env.portal.ctx()
+    audits.create_audit(ctx, "SOC2-2026", "soc2-2017", "soc2-type1", "Example Audit LLP")
+    audits.add_request(ctx, "SOC2-2026", "Provide the approved policy set", date(2099, 1, 1), ["POL-01"])
+    page = c.get("/auditor/audits").text
+    assert "SOC2-2026" in page and "Provide the approved policy set" in page and "PBC-001" in page
+    assert "Audit requests" in c.get("/auditor").text
+    r = c.get("/auditor/framework/soc2-2017/export")
+    assert r.status_code == 200 and "attachment" in r.headers["content-disposition"]
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    names = z.namelist()
+    blob = b"\n".join(z.read(n) for n in names).decode("utf-8", errors="replace")
+    salt = (env.dir / "datasets" / ".salt").read_text().strip()
+    assert "README.md" in names and any(n.startswith("matrix-soc2-2017") for n in names)
+    assert not [n for n in names if "_identities" in n or n.endswith(".salt")]
+    assert "alice@example.com" not in blob and salt not in blob
+    assert c.get("/auditor/framework/not-in-scope/export").status_code == 404
+    actions = [x["action"] for x in env.portal.audit_rows()]
+    assert "auditor.view_audits" in actions and "auditor.export" in actions
+    emp = env.login("root@example.com")
+    assert emp.get("/auditor/audits").status_code == 403 and emp.get("/auditor/framework/soc2-2017/export").status_code == 403
