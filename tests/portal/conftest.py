@@ -27,6 +27,12 @@ class Env:
         self.portal = self.app.state.portal
         self.totp: dict[str, str] = {}
 
+    def rebuild(self, cfg):
+        """Recreate the app with a given PortalConfig (same client dir, same mailer)."""
+        self.app = create_app(self.slug, mailer=self.mailer, content_dir=FIX, cfg=cfg)
+        self.portal = self.app.state.portal
+        return self
+
     def client(self) -> TestClient:
         return TestClient(self.app, base_url="https://testserver", follow_redirects=False)
 
@@ -55,7 +61,7 @@ class Env:
             m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page)
             if m:
                 self.totp[email] = m.group(1)
-            r = c.post("/login/totp", data={"code": pyotp.TOTP(self.totp[email]).now(), "csrf": tok})
+            r = c.post("/login/totp", data={"code": pyotp.TOTP(self.totp[email]).at(self.portal.now()), "csrf": tok})
             assert r.status_code == 303, r.text
         return c
 

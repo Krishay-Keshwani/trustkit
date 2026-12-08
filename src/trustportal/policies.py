@@ -18,10 +18,11 @@ def record_ack_evidence(p: Portal, actor: int | None) -> dict:
                   "ORDER BY a.ts, a.id")
     acks = [{"person_id": r["person_id"], "policy_id": r["policy_id"], "version": r["version"], "acknowledged_at": r["ts"]}
             for r in rows]
-    per: dict[str, int] = {}
+    per_map: dict[tuple[str, str], int] = {}
     for a in acks:
-        k = f"{a['policy_id']}@{a['version']}"
-        per[k] = per.get(k, 0) + 1
+        k = (a["policy_id"], a["version"])
+        per_map[k] = per_map.get(k, 0) + 1
+    per = [{"policy_id": k[0], "version": k[1], "acknowledged": n} for k, n in sorted(per_map.items())]
     e = p.add_json_evidence({"generated_at": p.iso(), "client": p.slug, "acknowledgements": acks, "counts": per},
                             name="policy-acknowledgements.json", spec="POL-01.M2",
                             method="policy acknowledgement records from portal", note=f"{len(acks)} acknowledgements")

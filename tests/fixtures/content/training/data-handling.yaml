@@ -4,5 +4,5 @@ minutes: 5
 body_md: Classify data before sharing it. Never paste secrets into chat tools.
 questions:
   - q: Can customer data be shared on a personal drive?
-    options: [Yes, No]
+    options: ["Yes", "No"]
     answer: 1

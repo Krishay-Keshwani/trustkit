@@ -98,8 +98,8 @@ def _load_yaml_dir(d: Path, model) -> dict:
             for item in data if isinstance(data, list) else [data]:
                 obj = model.model_validate(item)
                 out[obj.id] = obj
-        except (ValidationError, yaml.YAMLError, OSError, TypeError):
-            log.warning("skipping invalid content file %s", f.name)
+        except (ValidationError, yaml.YAMLError, OSError, TypeError) as exc:
+            log.warning("skipping invalid content file %s (%s)", f.name, type(exc).__name__)
     return out
 
 

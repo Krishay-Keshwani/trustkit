@@ -156,7 +156,7 @@ def _connect(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=30, isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")      # WAL + NORMAL: durable across app crashes, far fewer fsyncs
     return conn
 
 
@@ -169,6 +169,7 @@ class DB:
     def migrate(self) -> None:
         conn = _connect(self.path)
         try:
+            conn.execute("PRAGMA journal_mode=WAL")          # persistent in the db file
             conn.execute("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY)")
             done = {r[0] for r in conn.execute("SELECT version FROM schema_migrations")}
             for i, script in enumerate(MIGRATIONS, start=1):
