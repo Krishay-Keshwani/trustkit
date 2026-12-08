@@ -4,6 +4,8 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
+from trustkit.policies import record_acknowledgements
+
 from . import content
 from .core import Portal, mask_email
 from .web import Auth, portal_of, post_form, redirect, render, require
@@ -12,22 +14,31 @@ router = APIRouter()
 STAFF = ("employee", "owner", "admin")
 
 
-def record_ack_evidence(p: Portal, actor: int | None) -> dict:
-    """POL-01.M2: every acknowledgement to date, by person_id (HMAC with the client salt). Never emails."""
-    rows = p.db.q("SELECT u.person_id, a.policy_id, a.version, a.ts FROM policy_acks a JOIN users u ON u.id=a.user_id "
+def record_ack_evidence(p: Portal, actor: int | None, only: tuple[str, str] | None = None) -> list[dict]:
+    """POL-01.M2 via trustkit.policies.record_acknowledgements: person_id only (HMAC with the client salt), never emails.
+    Pushes every portal acknowledgement not yet in the client log (or only `only` = (policy_id, version))."""
+    rows = p.db.q("SELECT u.person_id, a.policy_id, a.version FROM policy_acks a JOIN users u ON u.id=a.user_id "
                   "ORDER BY a.ts, a.id")
-    acks = [{"person_id": r["person_id"], "policy_id": r["policy_id"], "version": r["version"], "acknowledged_at": r["ts"]}
-            for r in rows]
-    per_map: dict[tuple[str, str], int] = {}
-    for a in acks:
-        k = (a["policy_id"], a["version"])
-        per_map[k] = per_map.get(k, 0) + 1
-    per = [{"policy_id": k[0], "version": k[1], "acknowledged": n} for k, n in sorted(per_map.items())]
-    e = p.add_json_evidence({"generated_at": p.iso(), "client": p.slug, "acknowledgements": acks, "counts": per},
-                            name="policy-acknowledgements.json", spec="POL-01.M2",
-                            method="policy acknowledgement records from portal", note=f"{len(acks)} acknowledgements")
-    p.audit(actor, "policy.ack_evidence", e["id"])
-    return e
+    groups: dict[str, list[str]] = {}
+    current = content.policies(p)
+    for r in rows:
+        pol = current.get(r["policy_id"])
+        if not pol or not pol["approved"] or pol["version"] != r["version"]:
+            continue                       # acknowledgements of superseded versions stay in the portal DB only
+        if only and only != (r["policy_id"], r["version"]):
+            continue
+        groups.setdefault(r["policy_id"], []).append(r["person_id"])
+    out = []
+    with p.lock:
+        c = p.ctx()
+        for pid, people in sorted(groups.items()):
+            e = record_acknowledgements(c, pid, people, now=p.now())
+            out.append(e)
+        if out:
+            p.commit("portal: policy acknowledgements")
+    for e in out:
+        p.audit(actor, "policy.ack_evidence", e["id"])
+    return out
 
 
 @router.get("/policies", response_class=HTMLResponse)
@@ -62,7 +73,7 @@ def ack_policy(pid: str, request: Request, form=Depends(post_form), a: Auth = De
                   (a.uid, pid, pol["version"], p.iso()))
     p.audit(a.uid, "policy.ack", f"{pid}@{pol['version']}")
     if p.cfg.policy_ack_evidence == "each":
-        record_ack_evidence(p, a.uid)
+        record_ack_evidence(p, a.uid, only=(pid, pol["version"]))
     return redirect(request, "/policies", flash=f"Acknowledged {pol['title']} v{pol['version']}.")
 
 
@@ -79,8 +90,11 @@ def admin_policies(request: Request, a: Auth = Depends(require("admin"))):
 
 @router.post("/admin/policies/record-acks")
 def admin_record_acks(request: Request, form=Depends(post_form), a: Auth = Depends(require("admin"))):
-    e = record_ack_evidence(portal_of(request), a.uid)
-    return redirect(request, "/admin/policies", flash=f"Acknowledgement evidence {e['id']} recorded for POL-01.M2.")
+    es = record_ack_evidence(portal_of(request), a.uid)
+    if not es:
+        return redirect(request, "/admin/policies", flash="No acknowledgements to record yet.")
+    return redirect(request, "/admin/policies",
+                    flash=f"Acknowledgement evidence {', '.join(e['id'] for e in es)} recorded for POL-01.M2.")
 
 
 @router.post("/admin/policies/record-set")

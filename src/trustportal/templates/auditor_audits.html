@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Audit requests{% endblock %}{% block body %}
+<h1>Audit requests</h1>
+{% for it in items %}<div class="card"><h2>{{ it.audit.id }}: {{ it.audit.framework }} ({{ it.audit.type }}, {{ it.audit.status }})</h2>
+<table><tr><th>Request</th><th>Text</th><th>Due</th><th>Status</th><th>SLA</th><th>Evidence</th></tr>
+{% for r in it.rows %}<tr><td>{{ r.id }}</td><td>{{ r.request }}</td><td>{{ r.due }}</td><td>{{ r.status }}</td><td>{{ r.sla }}</td><td>{{ r.evidence_ids }}</td></tr>{% endfor %}</table></div>
+{% else %}<p>No audit engagements recorded.</p>{% endfor %}{% endblock %}

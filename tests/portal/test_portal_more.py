@@ -109,37 +109,50 @@ def test_auditor_invite_sends_email(env):
 
 
 # ------------------------------------------------------------------ 7. vendor questionnaires
+QID = "vendor-security-lite"
+
+
+def _valid_answers(q, skip_last: bool = False) -> dict:
+    qs = q.all_questions()
+    out = {}
+    for x in qs[:-1] if skip_last else qs:
+        out[f"a_{x.id}"] = ("yes" if x.type == "yesno" else x.options[0] if x.type == "choice"
+                            else "Reviewed quarterly. Contact security@vendor.example.com")
+    return out
+
+
 def test_vendor_questionnaire_flow(env):
+    from trustkit import content as tk_content
+    q = tk_content.load_questionnaires()[QID]
+    first = q.all_questions()[0]
     env.add("root@example.com", "admin")
     a = env.login("root@example.com")
     env.post(a, "/admin/vendors", {"vendor": "Acme Hosting", "email": "contact@vendor.example.com",
-                                   "questionnaire": "vendor-basic"}, page="/admin/vendors")
+                                   "questionnaire": QID}, page="/admin/vendors")
     assert env.mailer.sent[-1][0] == "contact@vendor.example.com"
     v = env.login("contact@vendor.example.com")
-    assert "Basic vendor security questionnaire" in v.get("/vendor").text
-    page = v.get("/vendor/1").text
-    assert "Do you enforce MFA" in page and "India" in page
-    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "save", "a_ac1": "yes", "a_d1": "Mars"})
+    assert q.title in v.get("/vendor").text
+    assert first.text in v.get("/vendor/1").text
+    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "save", f"a_{first.id}": "yes", "a_VSL-GOV-04": "Mars"})
     ans = {r["question_id"]: r["answer"] for r in env.portal.db.q("SELECT * FROM vendor_answers")}
-    assert ans == {"ac1": "yes"}                                          # invalid choice dropped
-    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "submit"})
+    assert ans == {first.id: "yes"}                                        # invalid choice dropped
+    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "submit", **_valid_answers(q, skip_last=True)})
     assert not [e for e in ev(env) if e.get("spec") == "VEN-01.M1"]       # incomplete: no evidence
-    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "submit", "a_ac1": "yes", "a_d1": "EU",
-                              "a_ac2": "Quarterly. Contact security@vendor.example.com"})
+    v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "submit", **_valid_answers(q)})
     e = [x for x in ev(env) if x.get("spec") == "VEN-01.M1"][0]
     doc = json.loads(read_ev(env, e))
-    assert doc["vendor"] == "Acme Hosting" and {x["id"]: x["answer"] for x in doc["answers"]}["ac1"] == "yes"
-    assert set(doc["controls"]) == {"IAM-01", "IAM-02", "CRY-01"}
+    assert doc["vendor"] == "Acme Hosting" and {x["id"]: x["answer"] for x in doc["answers"]}[first.id] == "yes"
+    assert set(doc["controls"]) == {c for x in q.all_questions() for c in x.maps_to}
     assert "contact@vendor.example.com" not in read_ev(env, e) and "security@vendor" not in read_ev(env, e)
-    assert v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "save", "a_ac1": "no"}).status_code == 409
+    assert v.post("/vendor/1", data={"csrf": env.csrf(v, "/vendor/1"), "action": "save", f"a_{first.id}": "no"}).status_code == 409
     assert "Acme Hosting" in a.get("/admin/vendors/1").text
 
 
 def test_vendor_cannot_see_other_vendors_invite(env):
     env.add("root@example.com", "admin")
     a = env.login("root@example.com")
-    env.post(a, "/admin/vendors", {"vendor": "One", "email": "one@vendor.example.com", "questionnaire": "vendor-basic"}, page="/admin/vendors")
-    env.post(a, "/admin/vendors", {"vendor": "Two", "email": "two@vendor.example.com", "questionnaire": "vendor-basic"}, page="/admin/vendors")
+    env.post(a, "/admin/vendors", {"vendor": "One", "email": "one@vendor.example.com", "questionnaire": QID}, page="/admin/vendors")
+    env.post(a, "/admin/vendors", {"vendor": "Two", "email": "two@vendor.example.com", "questionnaire": QID}, page="/admin/vendors")
     v = env.login("two@vendor.example.com")
     assert v.get("/vendor/1").status_code == 404 and v.get("/vendor/2").status_code == 200
     assert v.get("/admin/vendors").status_code == 403
@@ -258,8 +271,8 @@ def _sign(body: bytes, key: str = KEY) -> dict:
 
 def test_ingest_valid_devices_snapshot(env, monkeypatch):
     c = _ingest_env(env, monkeypatch)
-    body = json.dumps([{"device_id": "d1", "email": "alice@example.com", "os": "MacOS", "encrypted": True,
-                        "last_seen": "2026-05-01T10:00:00Z"}, {"device_id": "d2", "os": "windows", "encrypted": False}]).encode()
+    body = json.dumps([{"device_id": "dev-0001", "email": "alice@example.com", "os": "MacOS", "encrypted": True,
+                        "last_seen": "2026-05-01T10:00:00Z"}, {"device_id": "dev-0002", "os": "windows", "encrypted": False}]).encode()
     r = c.post("/api/ingest/endpoint-agent/devices", content=body, headers=_sign(body))
     assert r.status_code == 200 and r.json()["records"] == 2
     e = [x for x in ev(env) if x.get("dataset") == "devices"][0]
@@ -270,18 +283,31 @@ def test_ingest_valid_devices_snapshot(env, monkeypatch):
     assert env.portal.ctx().store.verify() == []
 
 
+def test_ingest_endpoint_agent_merges_with_previous_snapshot(env, monkeypatch):
+    c = _ingest_env(env, monkeypatch)
+    one = json.dumps([{"device_id": "dev-0001", "os": "linux", "encrypted": True, "last_seen": "2026-05-02T10:00:00Z"}]).encode()
+    two = json.dumps([{"device_id": "dev-0002", "os": "windows", "encrypted": False}]).encode()
+    stale = json.dumps([{"device_id": "dev-0001", "os": "linux", "encrypted": False, "last_seen": "2026-05-01T10:00:00Z"}]).encode()
+    for b in (one, two, stale):
+        assert c.post("/api/ingest/endpoint-agent/devices", content=b, headers=_sign(b)).status_code == 200
+    snap = [x for x in ev(env) if x.get("dataset") == "devices"][-1]
+    rows = {r["device_id"]: r for r in datasets.read_snapshot(env.dir / snap["snapshot"])}
+    assert set(rows) == {"dev-0001", "dev-0002"}                    # complete snapshot, nothing dropped
+    assert rows["dev-0001"]["encrypted"] is True                    # an older report never overwrites a newer one
+
+
 def test_ingest_rejections(env, monkeypatch):
     c = _ingest_env(env, monkeypatch)
-    good = json.dumps([{"device_id": "d1"}]).encode()
+    good = json.dumps([{"device_id": "dev-0001", "os": "linux"}]).encode()
     assert c.post("/api/ingest/a/devices", content=good).status_code == 401                       # no signature
     assert c.post("/api/ingest/a/devices", content=good, headers=_sign(good, "wrong")).status_code == 401
     assert c.post("/api/ingest/a/devices", content=good, headers={"X-Trust-Signature": "sha256=" + "0" * 64}).status_code == 401
     assert c.post("/api/ingest/a/devices", content=good + b" ", headers=_sign(good)).status_code == 401   # tampered body
     assert c.post("/api/ingest/a/nonsense", content=good, headers=_sign(good)).status_code == 422          # unknown dataset
-    for bad in ({"not": "list"}, [{"device_id": "d", "os": "beos"}], [{"device_id": "d", "bogus": 1}], [{"os": "linux"}],
-                [{"device_id": "d", "encrypted": "yes"}], ["str"]):
+    for bad in ({"not": "list"}, [{"device_id": "dev-0009", "os": "beos"}], [{"device_id": "dev-0009", "os": "linux", "bogus": 1}], [{"os": "linux"}],
+                [{"device_id": "dev-0009", "os": "linux", "encrypted": "yes"}], [{"device_id": "d", "os": "linux"}], ["str"]):
         b = json.dumps(bad).encode()
-        assert c.post("/api/ingest/a/devices", content=b, headers=_sign(b)).status_code == 422, bad
+        assert c.post("/api/ingest/endpoint-agent/devices", content=b, headers=_sign(b)).status_code == 422, bad
     b = b"{not json"
     assert c.post("/api/ingest/a/devices", content=b, headers=_sign(b)).status_code == 422
     assert c.post("/api/ingest/BAD SOURCE/devices", content=good, headers=_sign(good)).status_code in (404, 422)
@@ -290,7 +316,7 @@ def test_ingest_rejections(env, monkeypatch):
 
 def test_ingest_body_limit_413(env, monkeypatch):
     c = _ingest_env(env, monkeypatch)
-    big = json.dumps([{"device_id": "x" * 100} for _ in range(25000)]).encode()
+    big = json.dumps([{"device_id": "x" * 100, "os": "linux"} for _ in range(25000)]).encode()
     assert len(big) > 2 * 1024 * 1024
     assert c.post("/api/ingest/a/devices", content=big, headers=_sign(big)).status_code == 413
 

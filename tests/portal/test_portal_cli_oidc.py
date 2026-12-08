@@ -124,7 +124,7 @@ def test_oidc_admin_still_needs_totp(env, monkeypatch):
 
 # ------------------------------------------------------------------ mailers
 def test_default_mailer_writes_eml_outbox(env):
-    app = create_app(env.slug, content_dir=None)              # default FileMailer
+    app = create_app(env.slug)              # default FileMailer
     p = app.state.portal
     assert isinstance(p.mailer, FileMailer)
     p.add_user("alice@example.com", "employee")

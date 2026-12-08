@@ -7,6 +7,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 
+from trustkit import audits as audits_mod
+from trustkit.export import build_export
 from trustkit.reports import framework_matrix_md
 from trustkit.status import compute
 
@@ -80,4 +82,28 @@ def download(eid: str, request: Request, a: Auth = Depends(require("auditor"))):
         raise HTTPException(404, "evidence not found")
     p.audit(a.uid, "auditor.download", eid)
     return FileResponse(path, filename=Path(entry["path"]).name.split("_", 2)[-1] or eid, media_type="application/octet-stream",
+                        content_disposition_type="attachment")
+
+
+@router.get("/auditor/audits", response_class=HTMLResponse)
+def audit_requests(request: Request, a: Auth = Depends(require("auditor"))):
+    """Read-only view of audit engagements and their PBC (provided-by-client) requests (trustkit.audits)."""
+    p = portal_of(request)
+    c = p.ctx()
+    today = p.now().date()
+    items = [{"audit": x, "rows": audits_mod.pbc_rows(x, today)} for x in audits_mod.list_audits(c)]
+    p.audit(a.uid, "auditor.view_audits", str(len(items)))
+    return render(request, "auditor_audits.html", items=items)
+
+
+@router.get("/auditor/framework/{fw}/export")
+def export_pack(fw: str, request: Request, a: Auth = Depends(require("auditor"))):
+    """Evidence pack for one framework (trustkit.export: emails masked, no identity map, no salt)."""
+    p = portal_of(request)
+    if fw not in p.ctx().program.frameworks:
+        raise HTTPException(404, "framework not in scope")
+    with p.lock:
+        res = build_export(p.ctx(), fw, reidentify=False, now=p.now())
+    p.audit(a.uid, "auditor.export", f"{fw}:{len(res['evidence'])}")
+    return FileResponse(res["path"], filename=Path(res["path"]).name, media_type="application/zip",
                         content_disposition_type="attachment")

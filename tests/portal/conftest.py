@@ -1,4 +1,7 @@
+import os
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 import pyotp
@@ -9,7 +12,24 @@ from trustkit.cli import main
 from trustportal.app import create_app
 from trustportal.mailer import MemoryMailer
 
-FIX = Path(__file__).resolve().parents[1] / "fixtures" / "content"
+_TEMPLATE: list[Path] = []
+
+
+def _template_client() -> Path:
+    if not _TEMPLATE:
+        root = Path(tempfile.mkdtemp(prefix="portal-tpl-"))
+        old = os.environ.get("TRUST_HOME")
+        os.environ["TRUST_HOME"] = str(root)
+        try:
+            assert main(["--no-git", "client", "init", "demo-portal", "--name", "Demo Portal Co",
+                         "--frameworks", "soc2-2017,iso27001-2022"]) == 0
+        finally:
+            if old is None:
+                os.environ.pop("TRUST_HOME", None)
+            else:
+                os.environ["TRUST_HOME"] = old
+        _TEMPLATE.append(root / "clients" / "demo-portal")
+    return _TEMPLATE[0]
 
 
 class Env:
@@ -18,18 +38,18 @@ class Env:
     def __init__(self, home: Path, monkeypatch):
         self.home, self.slug = home, "demo-portal"
         monkeypatch.setenv("TRUST_HOME", str(home))
-        monkeypatch.setenv("TRUST_CONTENT", str(FIX))
-        assert main(["--no-git", "client", "init", self.slug, "--name", "Demo Portal Co",
-                     "--frameworks", "soc2-2017,iso27001-2022"]) == 0
+        monkeypatch.delenv("TRUST_CONTENT", raising=False)       # platform content/ from the repo is used
         self.dir = home / "clients" / self.slug
+        self.dir.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(_template_client(), self.dir)               # `client init` takes seconds: do it once per session
         self.mailer = MemoryMailer()
-        self.app = create_app(self.slug, mailer=self.mailer, content_dir=FIX)
+        self.app = create_app(self.slug, mailer=self.mailer)
         self.portal = self.app.state.portal
         self.totp: dict[str, str] = {}
 
     def rebuild(self, cfg):
         """Recreate the app with a given PortalConfig (same client dir, same mailer)."""
-        self.app = create_app(self.slug, mailer=self.mailer, content_dir=FIX, cfg=cfg)
+        self.app = create_app(self.slug, mailer=self.mailer, cfg=cfg)
         self.portal = self.app.state.portal
         return self
 
@@ -41,6 +61,15 @@ class Env:
         m = re.search(r'name="csrf" value="([^"]+)"', r.text)
         assert m, f"no csrf on {path}: {r.status_code}"
         return m.group(1)
+
+    def approve_policy(self, pid: str = "POL-103", by: str = "CEO"):
+        """Copy the shipped policy templates into the client and approve one (trustkit.policies)."""
+        from trustkit import policies
+        c = self.portal.ctx()
+        if not (self.dir / "policies").exists() or not list((self.dir / "policies").glob("*.md")):
+            policies.init_policies(c)
+        pol, _entries, _warn = policies.approve_policy(c, pid, by, now=self.portal.now())
+        return pol
 
     def add(self, email: str, role: str, **kw):
         return self.portal.add_user(email, role, **kw)

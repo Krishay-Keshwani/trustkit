@@ -103,7 +103,7 @@ def save(iid: int, request: Request, form=Depends(post_form), a: Auth = Depends(
         raise HTTPException(409, "already submitted")
     answers: dict[str, str] = {}
     with p.db.tx() as c:
-        for item in q.questions:
+        for item in q.all_questions():
             v = _clean(item, str(form.get(f"a_{item.id}", "")))
             if v is None:
                 c.execute("DELETE FROM vendor_answers WHERE invite_id=? AND question_id=?", (iid, item.id))
@@ -115,7 +115,7 @@ def save(iid: int, request: Request, form=Depends(post_form), a: Auth = Depends(
     if form.get("action") != "submit":
         p.audit(a.uid, "vendor.save", str(iid))
         return redirect(request, f"/vendor/{iid}", flash="Draft saved.")
-    missing = [i.id for i in q.questions if i.id not in answers]
+    missing = [i.id for i in q.all_questions() if i.id not in answers]
     if missing:
         return redirect(request, f"/vendor/{iid}", flash=f"{len(missing)} questions still need an answer.")
     return _submit(p, request, inv, q, answers, a)
@@ -126,8 +126,8 @@ def _submit(p: Portal, request: Request, inv, q, answers: dict[str, str], a: Aut
     doc = {"vendor": inv["vendor_name"], "questionnaire": {"id": q.id, "title": q.title}, "invite_id": inv["id"],
            "submitted_at": now, "submitted_by": a.user["person_id"],
            "answers": [{"id": i.id, "question": i.text, "type": i.type, "answer": redact(answers[i.id], mask_emails=True),
-                        "maps_to": i.maps_to} for i in q.questions],
-           "controls": sorted({c for i in q.questions for c in i.maps_to})}
+                        "maps_to": i.maps_to} for i in q.all_questions()],
+           "controls": sorted({c for i in q.all_questions() for c in i.maps_to})}
     e = p.add_json_evidence(doc, name=f"vendor-questionnaire-{inv['id']}.json", spec="VEN-01.M1",
                             method=f"vendor questionnaire {q.id} submitted via portal", note=f"vendor {inv['vendor_name']}")
     p.db.run("UPDATE vendor_invites SET status='submitted', submitted_at=?, evidence_id=? WHERE id=?", (now, e["id"], inv["id"]))

@@ -13,6 +13,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from trustkit import datasets, endpoint
 from trustkit.status import compute
 
 from .web import client_ip, portal_of
@@ -138,6 +139,32 @@ async def _read_limited(request: Request, limit: int) -> bytes | None:
     return bytes(body)
 
 
+def _endpoint_devices(records) -> tuple[list[dict], list[str]]:
+    """Endpoint-agent reports are validated with the strict trustkit.endpoint.DeviceRecord contract."""
+    if not isinstance(records, list):
+        records = [records]
+    if len(records) > MAX_RECORDS:
+        return [], [f"too many records (max {MAX_RECORDS})"]
+    good, errors = endpoint.validate_records(records)
+    return [r.row() for r in good], errors[:20]
+
+
+def _write(p, dataset: str, source: str, rows: list[dict]) -> dict:
+    """Write a complete snapshot. Endpoint-agent devices are merged with the previous snapshot (newest last_seen wins,
+    devices not in this batch are kept) so one device posting never shrinks the dataset."""
+    method = f"ingest API: {dataset} from {source} ({len(rows)} records)"
+    if dataset == "devices" and source == endpoint.SOURCE:
+        with p.lock:
+            prev: list[dict] = []
+            for snap in datasets.latest_snapshots(p.dir, "devices"):
+                if snap.parent.name == endpoint.SOURCE:
+                    prev = datasets.read_snapshot(snap)
+            merged = endpoint.merge_devices(prev, rows)
+            return p.write_dataset(dataset, source, merged,
+                                   f"{method}, merged with {len(prev)} previous = {len(merged)} devices")
+    return p.write_dataset(dataset, source, rows, method)
+
+
 @router.post("/api/ingest/{source}/{dataset}")
 async def ingest(source: str, dataset: str, request: Request):
     p = portal_of(request)
@@ -167,16 +194,20 @@ async def ingest(source: str, dataset: str, request: Request):
         records = json.loads(body)
     except ValueError:
         return _fail(422, "body is not valid JSON")
-    rows, errors = validate_records(dataset, records)
+    if dataset == "devices" and source == endpoint.SOURCE:
+        rows, errors = _endpoint_devices(records)
+    else:
+        rows, errors = validate_records(dataset, records)
+        for r in rows:
+            r["source"] = source
     if errors:
         log.info("ingest rejected status=422 errors=%d", len(errors))
         return _fail(422, "; ".join(errors))
-    for r in rows:
-        r["source"] = source
-    e = await run_in_threadpool(p.write_dataset, dataset, source, rows, f"ingest API: {dataset} from {source} ({len(rows)} records)")
+    incoming = len(rows)
+    e = await run_in_threadpool(_write, p, dataset, source, rows)
     p.audit(None, "ingest.accepted", e["id"])
-    log.info("ingest accepted status=200 dataset=%s records=%d bytes=%d", dataset, len(rows), len(body))
-    return JSONResponse({"evidence": e["id"], "records": len(rows)})
+    log.info("ingest accepted status=200 dataset=%s records=%d bytes=%d", dataset, incoming, len(body))
+    return JSONResponse({"evidence": e["id"], "records": incoming})
 
 
 def _token_hashes(p) -> list[str]:

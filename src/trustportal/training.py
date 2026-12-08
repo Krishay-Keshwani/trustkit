@@ -64,12 +64,11 @@ def submit_module(mid: str, request: Request, form=Depends(post_form), a: Auth =
     m = content.training_modules(p).get(mid)
     if not m:
         raise HTTPException(404, "module not found")
-    right = 0
-    for i, q in enumerate(m.questions):
+    answers = []
+    for i in range(len(m.questions)):
         v = str(form.get(f"q{i}", ""))
-        if v.isdigit() and int(v) == q.answer:
-            right += 1
-    score = round(100 * right / len(m.questions))
+        answers.append(int(v) if v.isdigit() else -1)
+    score = m.score(answers)
     passed = score >= m.pass_score
     with p.db.tx() as c:
         c.execute("INSERT INTO training_attempts(user_id, module_id, score, passed, ts) VALUES (?,?,?,?,?)",

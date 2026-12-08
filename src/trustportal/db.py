@@ -149,6 +149,11 @@ MIGRATIONS: list[str] = [
         expires_at TEXT
     );
     """,
+    # 2: access review campaigns now live in the client repo (trustkit.accessreview); drop the unused app tables
+    """
+    DROP TABLE campaign_items;
+    DROP TABLE campaigns;
+    """,
 ]
 
 
