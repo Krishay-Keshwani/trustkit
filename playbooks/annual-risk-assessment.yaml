@@ -1,0 +1,40 @@
+id: annual-risk-assessment
+title: Annual risk assessment refresh
+description: Re-assess the risk register, re-approve treatment, update SoA and management inputs.
+steps:
+- id: context
+  title: Refresh context and inputs
+  kind: task
+  body: 'Collect changes since last year: new systems, vendors, incidents, audit findings, `trust status <slug> --json` failing controls, new regulations.'
+  depends_on: []
+- id: review-register
+  title: Review existing risks
+  kind: task
+  body: Re-score each risk, check owners and controls, close obsolete risks. `trust risk validate <slug>`.
+  depends_on:
+  - context
+- id: new-risks
+  title: Identify new risks
+  kind: task
+  body: Add risks from the new inputs (including AI use and vendors). Use roles not names.
+  depends_on:
+  - context
+- id: approve-treatment
+  title: Approve treatment and risk acceptance
+  kind: approval
+  body: 'Human gate: risk owners confirm treatment decisions and accept residual risk. Complete to release reporting.'
+  depends_on:
+  - review-register
+  - new-risks
+- id: report
+  title: Risk report and SoA update
+  kind: task
+  body: '`trust risk report <slug>`; if ISO 27001 is in scope update with `trust soa <slug>`; file register as evidence for RSK-01.M1.'
+  depends_on:
+  - approve-treatment
+- id: management-input
+  title: Management review input pack
+  kind: task
+  body: Summarise risk posture, changes and open actions for the management review (GOV-01.M2).
+  depends_on:
+  - report

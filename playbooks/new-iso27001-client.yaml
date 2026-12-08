@@ -1,0 +1,78 @@
+id: new-iso27001-client
+title: Onboard a new ISO 27001 readiness client
+description: ISMS scope, SoA, risk treatment, internal audit and management review. The certification body is chosen independently by the client.
+steps:
+- id: isms-scope
+  title: Define ISMS scope and context
+  kind: task
+  body: 'Fill engagement.md: scope statement, interested parties, locations, exclusions, certification body chosen by the client, stage 1 and stage 2 dates.'
+  depends_on: []
+- id: program
+  title: Record systems and credential names in program.yaml
+  kind: task
+  body: 'Edit program.yaml: systems, integrations (secret_env NAMES only), exclusions with reasons (they feed the SoA).'
+  depends_on:
+  - isms-scope
+- id: approve-scope
+  title: Approve ISMS scope
+  kind: approval
+  body: 'Human gate: top management confirms ISMS scope and boundaries (ISO 27001 clause 4.3). Complete to release the next steps.'
+  depends_on:
+  - isms-scope
+  - program
+- id: integrations
+  title: Connect read-only integrations and baseline
+  kind: task
+  body: Use skill grc-integrations then `trust monitor <slug>` and `trust status <slug> --json`.
+  depends_on:
+  - approve-scope
+- id: risk
+  title: Risk assessment and treatment plan
+  kind: task
+  body: 'Use skill grc-risk: methodology, register, treatment decisions; `trust risk validate <slug>`.'
+  depends_on:
+  - approve-scope
+- id: approve-risk
+  title: Approve risk treatment and residual risk
+  kind: approval
+  body: 'Human gate: risk owners accept residual risk (clause 6.1.3). Never accept on their behalf.'
+  depends_on:
+  - risk
+- id: soa
+  title: Statement of Applicability
+  kind: task
+  body: '`trust soa <slug>`; check every Annex A control has applicability and justification; link to risks.'
+  depends_on:
+  - approve-risk
+  - integrations
+- id: policies
+  title: Policy pack
+  kind: task
+  body: 'Use skill grc-policy: information security policy and topic policies; do not approve.'
+  depends_on:
+  - approve-scope
+- id: approve-policies
+  title: Approve policies
+  kind: approval
+  body: 'Human gate: management approves policies; then `trust policy approve`.'
+  depends_on:
+  - policies
+- id: internal-audit
+  title: Internal audit
+  kind: task
+  body: Plan and document an internal audit against the scope; findings to the gap register (GOV-01.M1).
+  depends_on:
+  - soa
+  - approve-policies
+- id: management-review
+  title: Management review
+  kind: approval
+  body: 'Human gate: hold the management review meeting and file the minutes (GOV-01.M2).'
+  depends_on:
+  - internal-audit
+- id: certification-readiness
+  title: Certification readiness summary
+  kind: task
+  body: Summarise readiness per requirement with evidence IDs and open items for the client's decision to engage a certification body. Not an audit opinion.
+  depends_on:
+  - management-review
