@@ -1,0 +1,25 @@
+{
+  "settings": {},
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "suspended"
+      ],
+      "mfa": [
+        true,
+        false
+      ]
+    },
+    "devices": {
+      "os": [
+        "macos",
+        "windows"
+      ],
+      "encrypted": [
+        true,
+        false
+      ]
+    }
+  }
+}

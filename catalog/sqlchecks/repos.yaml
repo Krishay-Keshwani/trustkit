@@ -1,0 +1,20 @@
+- id: sql.repos.default_branch_unprotected
+  title: Every default branch is protected
+  requires:
+  - repos
+  query: select system, repo, default_branch, visibility from repos where protected = false
+- id: sql.repos.review_not_required
+  title: Protected default branches require at least one approving review
+  requires:
+  - repos
+  query: select system, repo, required_reviews from repos where protected = true and coalesce(required_reviews, 0) < 1
+- id: sql.repos.public_visibility
+  title: No repository is public (list of public repositories for review)
+  requires:
+  - repos
+  query: select system, repo, visibility from repos where visibility = 'public'
+- id: sql.repos.protection_unknown
+  title: Branch protection is known for every repository (evidence gap list)
+  requires:
+  - repos
+  query: select system, repo from repos where protected is null

@@ -1,0 +1,36 @@
+{
+  "data": {
+    "viewer": {
+      "organizations": {
+        "nodes": [
+          {
+            "membersWithRole": {
+              "pageInfo": {
+                "hasNextPage": true,
+                "endCursor": "Y3Vyc29yOjI="
+              },
+              "edges": [
+                {
+                  "role": "ADMIN",
+                  "hasTwoFactorEnabled": true,
+                  "node": {
+                    "login": "alice-dev",
+                    "email": "alice@example.com"
+                  }
+                },
+                {
+                  "role": "MEMBER",
+                  "hasTwoFactorEnabled": false,
+                  "node": {
+                    "login": "bob-dev",
+                    "email": ""
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

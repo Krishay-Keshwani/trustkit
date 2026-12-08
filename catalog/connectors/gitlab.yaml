@@ -1,0 +1,75 @@
+# gitlab.com only: self-managed hosts need a copy of this file with their own base_url/host suffix. Self-managed admins can use /api/v4/users
+#   (is_admin, two_factor_enabled, email) which is richer -> not wired because the host is fixed here.
+# Members carry no email (person_id null) and no 2FA flag; project list carries no branch-protection data; MR list carries no approvals
+#   -> protected/required_reviews/approvals stay null (needs per-project sub-requests: core_change_request 'per-record sub-requests').
+# is_admin = Owner access level (50). 'blocked'/'awaiting' members map to suspended. repo for changes is references.full ('group/project!iid'). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: gitlab
+title: GitLab.com (group members, projects, merged MRs)
+category: code
+base_url: https://gitlab.com
+allowed_host_suffix: .gitlab.com
+auth:
+  type: header
+  header: PRIVATE-TOKEN
+  prefix: ''
+settings_required:
+- group_id
+datasets:
+- name: accounts
+  request:
+    path: /api/v4/groups/{settings.group_id}/members/all
+    params:
+      per_page: '100'
+  records: '@'
+  fields:
+    username: username
+    status: state == 'active' && 'active' || 'suspended'
+    is_admin: access_level >= `50`
+  paginate:
+    type: link_header
+  constants:
+    system: gitlab
+    mfa: null
+    last_login: null
+    person_id: null
+- name: repos
+  request:
+    path: /api/v4/groups/{settings.group_id}/projects
+    params:
+      per_page: '100'
+      include_subgroups: 'true'
+      archived: 'false'
+  records: '@'
+  fields:
+    repo: path_with_namespace
+    default_branch: default_branch
+    visibility: visibility
+  paginate:
+    type: link_header
+  constants:
+    system: gitlab
+    protected: null
+    required_reviews: null
+    person_id: null
+- name: changes
+  request:
+    path: /api/v4/groups/{settings.group_id}/merge_requests
+    params:
+      state: merged
+      scope: all
+      per_page: '100'
+  records: '@'
+  fields:
+    repo: references.full
+    change_id: iid
+    author: author.username
+    merged_at: merged_at
+  paginate:
+    type: link_header
+  constants:
+    system: gitlab
+    approvers: null
+    approvals: null
+    ticket_ref: null
+    person_id: null
+docs_url: https://docs.gitlab.com/ee/api/members.html#list-all-members-of-a-group-or-project-including-inherited-and-invited-members

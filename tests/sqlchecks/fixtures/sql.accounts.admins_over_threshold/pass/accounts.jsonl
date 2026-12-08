@@ -1,0 +1,6 @@
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p0", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p1", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p2", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p3", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p4", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": false, "last_login": null, "mfa": null, "person_id": "p9", "source": "fixture", "status": "active", "system": "okta", "username": null}

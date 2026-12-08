@@ -1,0 +1,26 @@
+{
+  "kind": "admin#directory#users",
+  "nextPageToken": "page2token",
+  "users": [
+    {
+      "id": "101",
+      "primaryEmail": "alice@example.com",
+      "isAdmin": true,
+      "suspended": false,
+      "archived": false,
+      "isEnrolledIn2Sv": true,
+      "isEnforcedIn2Sv": true,
+      "lastLoginTime": "2026-12-01T05:30:00.000Z"
+    },
+    {
+      "id": "102",
+      "primaryEmail": "bob@example.com",
+      "isAdmin": false,
+      "suspended": true,
+      "archived": false,
+      "isEnrolledIn2Sv": false,
+      "isEnforcedIn2Sv": false,
+      "lastLoginTime": "2026-08-14T11:00:00.000Z"
+    }
+  ]
+}

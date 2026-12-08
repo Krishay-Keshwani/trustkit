@@ -1,0 +1,24 @@
+{
+  "data": {
+    "users": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "c1"
+      },
+      "nodes": [
+        {
+          "id": "l1",
+          "email": "alice@example.com",
+          "active": true,
+          "admin": true
+        },
+        {
+          "id": "l2",
+          "email": "bob@example.com",
+          "active": false,
+          "admin": false
+        }
+      ]
+    }
+  }
+}

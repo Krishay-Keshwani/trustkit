@@ -1,0 +1,20 @@
+[
+  {
+    "id": "00u1",
+    "status": "ACTIVE",
+    "lastLogin": "2026-11-30T08:15:00.000Z",
+    "profile": {
+      "login": "alice@example.com",
+      "email": "alice@example.com"
+    }
+  },
+  {
+    "id": "00u2",
+    "status": "SUSPENDED",
+    "lastLogin": null,
+    "profile": {
+      "login": "bob@example.com",
+      "email": "bob@example.com"
+    }
+  }
+]

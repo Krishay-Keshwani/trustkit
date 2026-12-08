@@ -1,0 +1,19 @@
+{
+  "settings": {},
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "deprovisioned"
+      ],
+      "mfa": [
+        true,
+        false
+      ],
+      "is_admin": [
+        true,
+        false
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "account_id": "a1",
+      "account_type": "atlassian",
+      "account_status": "active",
+      "name": "Alice",
+      "email": "alice@example.com",
+      "access_billable": true,
+      "last_active": "2026-12-01"
+    },
+    {
+      "account_id": "a2",
+      "account_type": "atlassian",
+      "account_status": "inactive",
+      "name": "Bob",
+      "email": "bob@example.com",
+      "access_billable": false,
+      "last_active": "2026-03-01"
+    }
+  ],
+  "links": {
+    "self": "https://api.atlassian.com/admin/v1/orgs/org1/users",
+    "next": "https://api.atlassian.com/admin/v1/orgs/org1/users?cursor=eyJwIjoyfQ"
+  }
+}

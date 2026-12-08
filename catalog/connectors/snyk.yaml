@@ -1,0 +1,33 @@
+# links.next is a RELATIVE path, which next_url pagination cannot follow (the host guard needs an absolute https URL): only the first 100
+#   issues are read -> core_change_request 'resolve relative next links against base_url'. EU/AU tenants (api.eu.snyk.io) pass the .snyk.io suffix.
+# Snyk token goes in the Authorization header as 'token <value>'. 'ignored' issues map to closed only when status != open. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: snyk
+title: Snyk (issues)
+category: security
+base_url: https://api.snyk.io
+allowed_host_suffix: .snyk.io
+auth:
+  type: header
+  header: Authorization
+  prefix: 'token '
+settings_required:
+- org_id
+datasets:
+- name: findings
+  request:
+    path: /rest/orgs/{settings.org_id}/issues
+    params:
+      version: '2024-10-15'
+      limit: '100'
+  records: data
+  fields:
+    finding_id: id
+    severity: attributes.effective_severity_level
+    title: attributes.title
+    asset: relationships.scan_item.data.id
+    status: attributes.status == 'open' && 'open' || 'closed'
+    opened_at: attributes.created_at
+    closed_at: attributes.status == 'resolved' && attributes.updated_at || `null`
+  constants:
+    person_id: null
+docs_url: https://docs.snyk.io/snyk-api/reference/issues#get-orgs-org_id-issues

@@ -1,0 +1,41 @@
+{
+  "totalCount": 3,
+  "results": [
+    {
+      "_id": "u1",
+      "email": "alice@example.com",
+      "username": "alice",
+      "state": "ACTIVATED",
+      "suspended": false,
+      "sudo": true,
+      "mfa": {
+        "configured": true,
+        "exclusion": false
+      }
+    },
+    {
+      "_id": "u2",
+      "email": "bob@example.com",
+      "username": "bob",
+      "state": "ACTIVATED",
+      "suspended": true,
+      "sudo": false,
+      "mfa": {
+        "configured": false,
+        "exclusion": false
+      }
+    },
+    {
+      "_id": "u3",
+      "email": "carol@example.com",
+      "username": "carol",
+      "state": "STAGED",
+      "suspended": false,
+      "sudo": false,
+      "mfa": {
+        "configured": false,
+        "exclusion": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "company": "acme"
+  },
+  "expect": {
+    "people": {
+      "status": [
+        "active",
+        "terminated"
+      ]
+    }
+  }
+}

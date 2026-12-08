@@ -1,0 +1,12 @@
+{
+  "settings": {},
+  "expect": {
+    "people": {
+      "status": [
+        "active",
+        "terminated",
+        "leave"
+      ]
+    }
+  }
+}

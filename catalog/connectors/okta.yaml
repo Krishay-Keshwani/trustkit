@@ -1,0 +1,35 @@
+# Okta list-users carries no MFA factor or admin-role data: mfa and is_admin stay null. Needs per-user sub-requests (/users/{id}/factors,
+#   /iam/assignees/users) -> core_change_request 'per-record sub-requests'. SSWS API token; OAuth service apps need a token exchange (not supported).
+# Hosts under okta-emea.com / oktapreview.com / okta-gov.com are refused by the .okta.com suffix. DEPROVISIONED users are only returned with a filter.
+# username is not mapped: Okta logins are email addresses and would defeat pseudonymisation. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: okta
+title: Okta
+category: identity
+base_url: https://{settings.domain}
+allowed_host_suffix: .okta.com
+auth:
+  type: header
+  header: Authorization
+  prefix: 'SSWS '
+settings_required:
+- domain
+datasets:
+- name: accounts
+  request:
+    path: /api/v1/users
+    params:
+      limit: '200'
+  records: '@'
+  fields:
+    email: profile.email
+    status: contains(['ACTIVE', 'PROVISIONED', 'RECOVERY', 'PASSWORD_EXPIRED', 'LOCKED_OUT'], status) && 'active' || status == 'DEPROVISIONED' && 'deprovisioned' || 'suspended'
+    last_login: lastLogin
+  paginate:
+    type: link_header
+  constants:
+    system: okta
+    username: null
+    is_admin: null
+    mfa: null
+    person_id: null
+docs_url: https://developer.okta.com/docs/api/openapi/okta-management/management/tag/User/#tag/User/operation/listUsers

@@ -1,0 +1,32 @@
+# Secret env var holds '<service-user-id>:<token>' (HTTP basic). The service user needs read permission on the Root, Work and Internal
+#   categories. Field paths (internal.lifecycleStatus, internal.terminationDate) are the least certain part: confirm on the first live
+#   run. Employees on leave are not distinguished (mapped active). The endpoint returns everyone in one response (no pagination). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: hibob
+title: HiBob
+category: hris
+base_url: https://api.hibob.com
+allowed_host_suffix: .hibob.com
+auth:
+  type: basic
+settings_required: []
+datasets:
+- name: people
+  request:
+    path: /v1/people
+    params:
+      showInactive: 'true'
+      humanReadable: REPLACE
+  records: employees
+  fields:
+    email: email
+    status: internal.lifecycleStatus == 'Terminated' && 'terminated' || 'active'
+    start_date: work.startDate
+    end_date: internal.terminationDate
+    department: work.department
+    location: work.site
+    manager_email: work.reportsTo.email
+  constants:
+    employment_type: null
+    person_id: null
+    manager_id: null
+docs_url: https://apidocs.hibob.com/reference/get_people

@@ -1,0 +1,12 @@
+{
+  "settings": {},
+  "expect": {
+    "bgv": {
+      "result": [
+        "clear",
+        "consider",
+        "pending"
+      ]
+    }
+  }
+}

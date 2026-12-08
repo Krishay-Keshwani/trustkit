@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "org": "acme"
+  },
+  "expect": {
+    "accounts": {
+      "is_admin": [
+        true,
+        false
+      ],
+      "mfa": [
+        true,
+        false
+      ]
+    },
+    "repos": {
+      "protected": [
+        true,
+        false
+      ],
+      "visibility": [
+        "private",
+        "public",
+        "internal"
+      ],
+      "required_reviews": [
+        1
+      ]
+    }
+  }
+}

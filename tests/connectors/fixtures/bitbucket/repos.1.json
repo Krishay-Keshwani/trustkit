@@ -1,0 +1,18 @@
+{
+  "pagelen": 2,
+  "values": [
+    {
+      "full_name": "acme/web",
+      "is_private": true,
+      "mainbranch": {
+        "name": "main",
+        "type": "branch"
+      }
+    },
+    {
+      "full_name": "acme/docs",
+      "is_private": false,
+      "mainbranch": null
+    }
+  ]
+}
