@@ -1,0 +1,285 @@
+# Parity scorecard (plan v2, section 3). A row is green only when ALL its checks pass.
+# Evaluated by `trust parity`. Check types: command | pytest | file_glob | catalog_metric | manual.
+# Designed for the fully merged product: rows whose features are not merged yet are expected to FAIL.
+# Do not weaken a check to turn a row green; add the feature or the attestation instead.
+rows:
+  - id: 1
+    capability: Unified control framework (SCF-style)
+    better_on: Open data, honest coverage
+    phase: "1, 4"
+    checks:
+      - {type: command, argv: [trust, catalog, validate], stdout_regex: "\\b0 errors"}
+      - {type: catalog_metric, metric: "coverage_min_mapped>=80"}
+  - id: 2
+    capability: 25+ automated frameworks
+    better_on: India BFSI depth; contracts as frameworks
+    phase: "4"
+    checks:
+      - {type: catalog_metric, metric: "mapped_frameworks>=26"}
+      - {type: catalog_metric, metric: "coverage_min_mapped>=80"}
+  - id: 3
+    capability: '"200+ digitised frameworks"'
+    better_on: Every one labelled "digitised, not mapped"
+    phase: "4"
+    checks:
+      - {type: catalog_metric, metric: "digitised_frameworks>=50"}
+  - id: 4
+    capability: Continuous monitoring + drift
+    better_on: Deterministic; silent unless changed
+    phase: "1, 5"
+    checks:
+      - {type: pytest, k: "pass_to_fail"}
+  - id: 5
+    capability: Automated evidence collection
+    better_on: Hash-chained, redacted, pseudonymised
+    phase: "1, 2"
+    checks:
+      - {type: pytest, k: "soak"}
+  - id: 6
+    capability: Evidence for tools without integrations
+    better_on: Mapping recorded in manifest
+    phase: "2"
+    checks:
+      - {type: command, argv: [trust, dataset, import, --help]}
+      - {type: pytest, k: "csv_import"}
+  - id: 7
+    capability: 300+ integration listings / 126 verified (distinct verified connectors)
+    better_on: Honest count; anyone can add a YAML
+    phase: "2, 7"
+    checks:
+      - {type: command, argv: [trust, connector, list, --verified]}
+      - {type: catalog_metric, metric: "verified_connectors>=130"}
+  - id: 8
+    capability: Programmable cross-system checks
+    better_on: No plan gating; results list exceptions
+    phase: "2"
+    checks:
+      - {type: pytest, node: tests/test_sqlchecks.py}
+      - {type: catalog_metric, metric: "sqlchecks>=40"}
+  - id: 9
+    capability: Change management (PR/ticket evidence, SoD)
+    better_on: Population + exception list for Type II sampling
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, sample, --help]}
+      - {type: pytest, k: "self_approved"}
+  - id: 10
+    capability: Access control + access reviews/campaigns
+    better_on: Reviewer decisions hash-chained
+    phase: "3, 6"
+    checks:
+      - {type: command, argv: [trust, access-review, --help]}
+      - {type: pytest, k: "access_review"}
+  - id: 11
+    capability: People ops / onboarding-offboarding
+    better_on: Pseudonymised
+    phase: "2, 3"
+    checks:
+      - {type: pytest, k: "leaver_active_account"}
+  - id: 12
+    capability: Background verification (BGV)
+    better_on: ""
+    phase: "3"
+    checks:
+      - {type: pytest, k: "no_bgv"}
+  - id: 13
+    capability: Security training (built-in)
+    better_on: Content open and editable; completions are evidence
+    phase: "6, 8"
+    checks:
+      - {type: pytest, k: "quiz"}
+  - id: 14
+    capability: Policy management (templates, versions, approvals, ack)
+    better_on: Git history = version control
+    phase: "3, 6"
+    checks:
+      - {type: command, argv: [trust, policy, --help]}
+      - {type: pytest, k: "acknowledg or policy_ack"}
+  - id: 15
+    capability: Risk management (registers, scoring, treatment)
+    better_on: Residual risk auto-flags when linked controls fail
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, risk, --help]}
+      - {type: pytest, k: "treatment_ineffective"}
+  - id: 16
+    capability: Autonomous TPRM (discovery, tiering, due diligence)
+    better_on: Deterministic tiering rules
+    phase: "3, 6, 7"
+    checks:
+      - {type: command, argv: [trust, vendor, --help]}
+      - {type: command, argv: [trust, discover, --help]}
+      - {type: pytest, k: "vendor_proposed or proposed_with_tier"}
+  - id: 17
+    capability: Risk Pulse (vendor risk score)
+    better_on: Formula published; every input cited
+    phase: "3, 8"
+    checks:
+      - {type: pytest, k: "test_vendor_score_formula"}
+  - id: 18
+    capability: Audit management (auditor workspace, revocable access, multiple audits)
+    better_on: Auditor sees the chain head; export zip
+    phase: "3, 6"
+    checks:
+      - {type: command, argv: [trust, audit, --help]}
+      - {type: pytest, k: "auditor and revok"}
+  - id: 19
+    capability: Audit readiness / reports
+    better_on: Unmapped counts as not ready
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, soa, --help]}
+      - {type: command, argv: [trust, period, --help]}
+      - {type: command, argv: [trust, export, --help]}
+      - {type: pytest, k: "soa"}
+  - id: 20
+    capability: Vulnerability management (scanners + pentests)
+    better_on: SLA by severity computed in SQL
+    phase: "2, 3"
+    checks:
+      - {type: pytest, k: "sla_breach"}
+  - id: 21
+    capability: Incident management
+    better_on: Regulator clocks built in
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, incident, --help]}
+      - {type: pytest, k: "cert_in"}
+  - id: 22
+    capability: Asset register
+    better_on: Generated, not typed by hand
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, assets, --help]}
+      - {type: pytest, k: "assets"}
+  - id: 23
+    capability: Privacy (DPIA, RoPA, DSAR log)
+    better_on: DSAR is beyond Sprinto
+    phase: "3"
+    checks:
+      - {type: command, argv: [trust, privacy, --help]}
+      - {type: pytest, k: "dsar"}
+  - id: 24
+    capability: Zones (multi-entity)
+    better_on: ""
+    phase: "4"
+    checks:
+      - {type: pytest, k: "zone"}
+  - id: 25
+    capability: Unified Commitments (contracts to controls)
+    better_on: Isolation test
+    phase: "4"
+    checks:
+      - {type: pytest, k: "test_commitment_does_not_leak_to_other_client"}
+  - id: 26
+    capability: Endpoint monitoring (Win/macOS/Linux)
+    better_on: Read-only, open-source scripts the client can inspect
+    phase: "7"
+    checks:
+      - {type: command, argv: [trust, endpoint, ingest, --help]}
+      - {type: pytest, k: "endpoint"}
+  - id: 27
+    capability: AI governance (registry, discovery, approvals)
+    better_on: ""
+    phase: "7, 8"
+    checks:
+      - {type: command, argv: [trust, ai, --help]}
+      - {type: pytest, k: "ai_app or ai_discover or ai_approval"}
+  - id: 28
+    capability: Trust Center (NDA gating, access requests, profiles)
+    better_on: Generated from live status; never shows evidence
+    phase: "6"
+    checks:
+      - {type: command, argv: [trust, portal, --help]}
+      - {type: pytest, k: "trust_center and gated"}
+  - id: 29
+    capability: AI security questionnaire / RFP
+    better_on: Uncited answer = NEEDS HUMAN
+    phase: "8"
+    checks:
+      - {type: command, argv: [trust, questionnaire, fill, --help]}
+      - {type: command, argv: [trust, answers, build, --help]}
+      - {type: pytest, node: tests/qa/test_questionnaire.py}
+  - id: 30
+    capability: Knowledge hub (web scraper)
+    better_on: Every snippet cited with its source
+    phase: "8"
+    checks:
+      - {type: command, argv: [trust, kb, add, --help]}
+      - {type: pytest, k: "test_answer_cites_the_source_url"}
+  - id: 31
+    capability: AI agents (Scoping, Integration, Fix-It, Audit)
+    better_on: Measured with evals
+    phase: "5, 9"
+    checks:
+      - {type: pytest, node: tests/qa/test_evals.py}
+      # Re-scores the answers recorded by a live run (`python tools/run_evals.py --record evals/recorded/latest.json`).
+      - {type: command, argv: [python, tools/run_evals.py, --dry-run, --answers, evals/recorded/latest.json], stdout_regex: "^PASS"}
+  - id: 32
+    capability: Fix-it / Terraform fix templates
+    better_on: Never executes; proof in chain
+    phase: "5"
+    checks:
+      - {type: command, argv: [trust, fixit, --help]}
+      - {type: file_glob, glob: "catalog/remediations/*.md", min: 9}
+      - {type: pytest, k: "remediation"}
+  - id: 33
+    capability: Playbooks (multi-step, approval gates)
+    better_on: Auditable in kanban + git
+    phase: "5"
+    checks:
+      - {type: command, argv: [trust, playbook, --help]}
+      - {type: pytest, k: "playbook"}
+  - id: 34
+    capability: Rule engine / automations
+    better_on: Declarative, versioned
+    phase: "5"
+    checks:
+      - {type: command, argv: [trust, automation, --help]}
+      - {type: pytest, k: "test_automation_fires_once_on_fail"}
+  - id: 35
+    capability: Task assignment + owner nudges
+    better_on: No Telegram for client data
+    phase: "5, 6"
+    checks:
+      - {type: command, argv: [trust, notify, --help]}
+      - {type: pytest, k: "digest"}
+  - id: 36
+    capability: Ingestion webhooks / custom integrations / API
+    better_on: Per-client tokens, scoped
+    phase: "6"
+    checks:
+      - {type: pytest, k: "hmac"}
+  - id: 37
+    capability: MCP server
+    better_on: Local only
+    phase: "8"
+    checks:
+      - {type: command, argv: [trust, mcp, --help]}
+      - {type: pytest, node: tests/qa/test_mcp.py}
+  - id: 38
+    capability: Dashboards / reports
+    better_on: Trend from git history
+    phase: "6"
+    checks:
+      - {type: pytest, k: "dashboard"}
+  - id: 39
+    capability: Data residency (US/EU/IN/AU)
+    better_on: Client-chosen
+    phase: "6"
+    checks:
+      - {type: file_glob, glob: "docs/deploy*.md", min: 1}
+      - {type: manual, note: "one deployment in ap-south-1 completed; attest with date and role"}
+  - id: 40
+    capability: Compliance expert included
+    better_on: Humans + agent
+    phase: "-"
+    checks:
+      - {type: manual, note: "service offering, not code: Agentyo consultants named in an engagement; attest with date and role"}
+  - id: 41
+    capability: Own SOC 2 / ISO of the platform
+    better_on: We run on our own product
+    phase: "9"
+    checks:
+      # client `agentyo` must exist and show SOC 2 readiness >= 90 (readiness, not an audit opinion)
+      - {type: command, argv: [trust, status, agentyo], stdout_regex: "^soc2-2017: readiness (?:9\\d|100)(?:\\.\\d)?%"}

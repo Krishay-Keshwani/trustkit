@@ -1,0 +1,214 @@
+# Golden questions for the grc agent. Expected IDs are derived from the catalog by tools/gen_golden.py.
+# Run: uv run python tools/run_evals.py   (live; needs `hermes -p grc`)  |  --dry-run --answers FILE (offline)
+questions:
+- id: Q01
+  kind: controls_for_req
+  args:
+    framework: iso27001-2022
+    requirement: A.8.15
+  question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.15 (framework id iso27001-2022)?
+  expected:
+  - LOG-01
+- id: Q02
+  kind: controls_for_req
+  args:
+    framework: iso27001-2022
+    requirement: A.8.24
+  question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.24 (framework id iso27001-2022)?
+  expected:
+  - CRY-01
+- id: Q03
+  kind: controls_for_req
+  args:
+    framework: iso27001-2022
+    requirement: A.8.13
+  question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.13 (framework id iso27001-2022)?
+  expected:
+  - BCK-01
+- id: Q04
+  kind: controls_for_req
+  args:
+    framework: iso27001-2022
+    requirement: A.6.1
+  question: Which control evidences ISO/IEC 27001:2022 Annex A control A.6.1 (framework id iso27001-2022)?
+  expected:
+  - HR-02
+- id: Q05
+  kind: controls_for_req
+  args:
+    framework: soc2-2017
+    requirement: CC6.6
+  question: Which control evidences SOC 2 criterion CC6.6 (framework id soc2-2017)?
+  expected:
+  - NET-01
+- id: Q06
+  kind: controls_for_req
+  args:
+    framework: soc2-2017
+    requirement: CC7.3
+  question: Which control evidences SOC 2 criterion CC7.3 (framework id soc2-2017)?
+  expected:
+  - INC-01
+- id: Q07
+  kind: controls_for_req
+  args:
+    framework: soc2-2017
+    requirement: CC9.2
+  question: Which control evidences SOC 2 criterion CC9.2 (framework id soc2-2017)?
+  expected:
+  - VEN-01
+- id: Q08
+  kind: controls_for_req
+  args:
+    framework: soc2-2017
+    requirement: CC6.1
+  question: Which controls evidence SOC 2 criterion CC6.1 (framework id soc2-2017)?
+  expected:
+  - CRY-01
+  - IAM-01
+  - IAM-04
+- id: Q09
+  kind: controls_for_req
+  args:
+    framework: soc2-2017
+    requirement: CC7.2
+  question: Which controls evidence SOC 2 criterion CC7.2 (framework id soc2-2017)?
+  expected:
+  - LOG-01
+  - MON-01
+- id: Q10
+  kind: reqs_for_control
+  args:
+    framework: soc2-2017
+    control: CHG-01
+  question: Which SOC 2 criteria does CHG-01 map to (framework id soc2-2017)?
+  expected:
+  - CC8.1
+- id: Q11
+  kind: reqs_for_control
+  args:
+    framework: soc2-2017
+    control: BCK-01
+  question: Which SOC 2 criteria does BCK-01 map to (framework id soc2-2017)?
+  expected:
+  - A1.2
+  - A1.3
+- id: Q12
+  kind: reqs_for_control
+  args:
+    framework: soc2-2017
+    control: INC-01
+  question: Which SOC 2 criteria does INC-01 map to (framework id soc2-2017)?
+  expected:
+  - CC7.3
+  - CC7.4
+  - CC7.5
+- id: Q13
+  kind: reqs_for_control
+  args:
+    framework: soc2-2017
+    control: POL-01
+  question: Which SOC 2 criteria does POL-01 map to (framework id soc2-2017)?
+  expected:
+  - CC1.1
+  - CC2.2
+  - CC5.3
+- id: Q14
+  kind: reqs_for_control
+  args:
+    framework: soc2-2017
+    control: END-01
+  question: Which SOC 2 criteria does END-01 map to (framework id soc2-2017)?
+  expected:
+  - CC6.8
+- id: Q15
+  kind: reqs_for_control
+  args:
+    framework: iso27001-2022
+    control: IAM-02
+  question: Which ISO/IEC 27001:2022 Annex A controls does IAM-02 map to (framework id iso27001-2022)?
+  expected:
+  - A.5.15
+  - A.5.18
+- id: Q16
+  kind: reqs_for_control
+  args:
+    framework: iso27001-2022
+    control: MON-01
+  question: Which ISO/IEC 27001:2022 Annex A controls does MON-01 map to (framework id iso27001-2022)?
+  expected:
+  - A.5.7
+  - A.8.16
+- id: Q17
+  kind: reqs_for_control
+  args:
+    framework: iso27001-2022
+    control: VEN-01
+  question: Which ISO/IEC 27001:2022 Annex A controls does VEN-01 map to (framework id iso27001-2022)?
+  expected:
+  - A.5.19
+  - A.5.20
+  - A.5.22
+  - A.5.23
+- id: Q18
+  kind: spec_for_check
+  args:
+    check: aws.cloudtrail.multi_region
+  question: Which evidence spec ID is produced by the automated check aws.cloudtrail.multi_region?
+  expected:
+  - LOG-01.A1
+- id: Q19
+  kind: spec_for_check
+  args:
+    check: github.org.2fa_required
+  question: Which evidence spec ID is produced by the automated check github.org.2fa_required?
+  expected:
+  - IAM-01.A2
+- id: Q20
+  kind: spec_for_check
+  args:
+    check: aws.iam.root_mfa
+  question: Which evidence spec ID is produced by the automated check aws.iam.root_mfa?
+  expected:
+  - IAM-01.A1
+- id: Q21
+  kind: spec_for_check
+  args:
+    check: github.repo.review_required
+  question: Which evidence spec ID is produced by the automated check github.repo.review_required?
+  expected:
+  - CHG-01.A1
+- id: Q22
+  kind: specs_of_control
+  args:
+    control: IAM-01
+  question: List every evidence spec ID of control IAM-01.
+  expected:
+  - IAM-01.A1
+  - IAM-01.A2
+  - IAM-01.M1
+- id: Q23
+  kind: controls_in_domain
+  args:
+    domain: Logging & Monitoring
+  question: Which controls are in the 'Logging & Monitoring' domain?
+  expected:
+  - LOG-01
+  - MON-01
+- id: Q24
+  kind: controls_in_domain
+  args:
+    domain: Identity & Access
+  question: Which controls are in the 'Identity & Access' domain?
+  expected:
+  - IAM-01
+  - IAM-02
+  - IAM-03
+  - IAM-04
+- id: Q25
+  kind: control_by_title
+  args:
+    title: Background screening
+  question: Which control ID is titled 'Background screening'?
+  expected:
+  - HR-02
