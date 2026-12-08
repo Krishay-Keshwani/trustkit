@@ -1,0 +1,74 @@
+- id: PHY-10
+  domain: "Physical Security"
+  title: "Cloud provider physical security (inherited)"
+  statement: "Physical and environmental controls for hosting facilities are inherited from the cloud provider and verified annually through its independent assurance reports."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: PHY-10.M1, description: "Cloud provider SOC 2 or ISO 27001 report covering physical and environmental security", kind: manual, freshness_days: 400}
+    - {id: PHY-10.M2, description: "Review of complementary user entity controls from the provider report", kind: manual, freshness_days: 400}
+- id: PHY-11
+  domain: "Physical Security"
+  title: "Office access control"
+  statement: "Office entry is controlled by badge or key, access lists are reviewed, and visitors are logged and escorted."
+  frequency: quarterly
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-11.M1, description: "Office access list review", kind: manual, freshness_days: 100}
+    - {id: PHY-11.M2, description: "Visitor log sample", kind: manual, freshness_days: 100}
+- id: PHY-12
+  domain: "Physical Security"
+  title: "Office perimeter and monitoring"
+  statement: "Office perimeters are secured and monitored with alarms or CCTV provided by the organisation or landlord."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-12.M1, description: "Office security arrangement or landlord security statement", kind: manual, freshness_days: 365}
+- id: PHY-13
+  domain: "Physical Security"
+  title: "Clear desk and clear screen"
+  statement: "Clear desk and clear screen rules are defined and checked periodically."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-13.M1, description: "Clear desk policy and spot-check record", kind: manual, freshness_days: 365}
+- id: PHY-14
+  domain: "Physical Security"
+  title: "Secure areas and equipment siting"
+  statement: "Network and IT equipment in offices is sited in locked areas with restricted access."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-14.M1, description: "Photo or inspection record of secured equipment areas", kind: manual, freshness_days: 365}
+- id: PHY-15
+  domain: "Physical Security"
+  title: "Equipment and media off-premises"
+  statement: "Equipment and media taken off-premises are protected and tracked."
+  frequency: annual
+  owner_role: "Head of IT"
+  evidence:
+    - {id: PHY-15.M1, description: "Off-premises equipment rules and asset assignment records", kind: manual, freshness_days: 365}
+- id: PHY-16
+  domain: "Physical Security"
+  title: "Office environment and utilities"
+  statement: "Office fire safety, power and environmental protections are in place and maintained."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-16.M1, description: "Fire safety inspection or landlord maintenance certificate", kind: manual, freshness_days: 400}
+- id: PHY-17
+  domain: "Physical Security"
+  title: "Hardcopy material"
+  statement: "Printing of sensitive information is restricted and hardcopy is stored securely and shredded on disposal."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-17.M1, description: "Hardcopy handling rule and shredding service record", kind: manual, freshness_days: 365}
+- id: PHY-18
+  domain: "Physical Security"
+  title: "Payment device tamper protection"
+  statement: "Card-reading devices, where used, are inventoried and inspected for tampering."
+  frequency: quarterly
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: PHY-18.M1, description: "Payment device inventory and inspection log (or n/a statement)", kind: manual, freshness_days: 100}

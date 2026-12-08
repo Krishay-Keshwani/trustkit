@@ -1,0 +1,128 @@
+- id: PRV-10
+  domain: "Privacy"
+  title: "Privacy notice"
+  statement: "A privacy notice describing processing, purposes, rights and contacts is published and kept current."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-10.M1, description: "Current privacy notice with revision date", kind: manual, freshness_days: 365}
+- id: PRV-11
+  domain: "Privacy"
+  title: "Consent management"
+  statement: "Where consent is the basis, it is obtained, recorded and can be withdrawn as easily as given."
+  frequency: continuous
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-11.M1, description: "Consent records and withdrawal mechanism", kind: manual, freshness_days: 180}
+- id: PRV-12
+  domain: "Privacy"
+  title: "Records of processing and lawful basis"
+  statement: "Records of processing document purposes, lawful bases, data categories, recipients and retention."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-12.M1, description: "Records of processing activities", kind: manual, freshness_days: 365}
+- id: PRV-13
+  domain: "Privacy"
+  title: "Privacy by design and data minimisation"
+  statement: "New processing is reviewed so that only data necessary for the stated purpose is collected and processed."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-13.M1, description: "Privacy by design review sample", kind: manual, freshness_days: 365}
+- id: PRV-14
+  domain: "Privacy"
+  title: "Privacy impact assessment"
+  statement: "Privacy impact assessments are performed for high-risk processing before it starts."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-14.M1, description: "Completed privacy impact assessment", kind: manual, freshness_days: 365}
+- id: PRV-15
+  domain: "Privacy"
+  title: "Data subject requests"
+  statement: "Requests to access, correct, delete, port or object are verified and fulfilled within required timelines."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-15.M1, description: "Data subject request log with response times", kind: manual, freshness_days: 180}
+- id: PRV-16
+  domain: "Privacy"
+  title: "Third-party disclosure records"
+  statement: "Disclosures of personal data to third parties are limited to identified purposes and recorded."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-16.M1, description: "Disclosure log", kind: manual, freshness_days: 365}
+- id: PRV-17
+  domain: "Privacy"
+  title: "Cross-border transfers"
+  statement: "International transfers of personal data rely on a documented legal mechanism and are recorded."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-17.M1, description: "Transfer register with mechanisms", kind: manual, freshness_days: 365}
+- id: PRV-18
+  domain: "Privacy"
+  title: "Personal data accuracy"
+  statement: "Personal data is kept accurate and up to date, with means for individuals to request correction."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-18.M1, description: "Data quality procedure", kind: manual, freshness_days: 365}
+- id: PRV-19
+  domain: "Privacy"
+  title: "Privacy inquiries and complaints"
+  statement: "Privacy inquiries, complaints and disputes are logged and resolved."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-19.M1, description: "Privacy complaint log", kind: manual, freshness_days: 365}
+- id: PRV-20
+  domain: "Privacy"
+  title: "Processor obligations"
+  statement: "As a processor, personal data is processed only on documented customer instructions and not for the organisation's own purposes such as marketing."
+  frequency: continuous
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-20.M1, description: "Customer DPA template and instruction handling procedure", kind: manual, freshness_days: 365}
+- id: PRV-21
+  domain: "Privacy"
+  title: "Subprocessor transparency"
+  statement: "Subprocessors are disclosed to customers and changes are notified in advance."
+  frequency: event
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-21.M1, description: "Subprocessor list and change notification sample", kind: manual, freshness_days: 365}
+- id: PRV-22
+  domain: "Privacy"
+  title: "Government and legal disclosure requests"
+  statement: "Legally binding requests for personal data are reviewed, minimised and notified to the customer unless prohibited."
+  frequency: event
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: PRV-22.M1, description: "Legal request procedure and request log", kind: manual, freshness_days: 365}
+- id: PRV-23
+  domain: "Privacy"
+  title: "Automated decision-making"
+  statement: "Automated decisions with significant effects on individuals are identified and safeguards such as human review are provided."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-23.M1, description: "Automated decision inventory and safeguards", kind: manual, freshness_days: 365}
+- id: PRV-24
+  domain: "Privacy"
+  title: "Privacy governance"
+  statement: "A privacy lead is appointed and privacy roles, scope and objectives are defined."
+  frequency: annual
+  owner_role: "Privacy Lead"
+  evidence:
+    - {id: PRV-24.M1, description: "Privacy roles and governance charter", kind: manual, freshness_days: 365}
+- id: PRV-25
+  domain: "Privacy"
+  title: "De-identification and temporary files"
+  statement: "Temporary files and working copies of personal data are erased or de-identified at the end of processing."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: PRV-25.M1, description: "Temporary data clean-up configuration", kind: manual, freshness_days: 180}

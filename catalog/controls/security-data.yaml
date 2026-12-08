@@ -1,0 +1,146 @@
+- id: DAT-10
+  domain: "Data Protection"
+  title: "Data retention and disposal"
+  statement: "Data is retained per an approved retention schedule and securely deleted when no longer required."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-10.M1, description: "Retention schedule", kind: manual, freshness_days: 365}
+    - {id: DAT-10.M2, description: "Deletion job logs or disposal records", kind: manual, freshness_days: 180}
+- id: DAT-11
+  domain: "Data Protection"
+  title: "Data masking and tokenisation"
+  statement: "Sensitive data elements are masked, truncated or tokenised in displays, logs and non-production use."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-11.M1, description: "Masking or tokenisation configuration and sample output", kind: manual, freshness_days: 180}
+- id: DAT-12
+  domain: "Data Protection"
+  title: "Data leakage prevention"
+  statement: "Controls detect or prevent unauthorised transfer of sensitive data via email, web, storage sharing and removable media."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: DAT-12.M1, description: "DLP or sharing-restriction configuration", kind: manual, freshness_days: 180}
+- id: DAT-13
+  domain: "Data Protection"
+  title: "Test data protection"
+  statement: "Production personal or confidential data is not used in test environments unless sanitised and approved."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-13.M1, description: "Test data procedure and approval sample", kind: manual, freshness_days: 365}
+- id: DAT-14
+  domain: "Data Protection"
+  title: "Information transfer rules"
+  statement: "Rules and agreements govern transfer of information to external parties, including approved channels and protection."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: DAT-14.M1, description: "Information transfer policy and sample transfer agreement", kind: manual, freshness_days: 365}
+- id: DAT-15
+  domain: "Data Protection"
+  title: "Processing specifications"
+  statement: "Processing objectives, data definitions and system specifications are documented and communicated to users."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-15.M1, description: "System specification or data dictionary", kind: manual, freshness_days: 365}
+- id: DAT-16
+  domain: "Data Protection"
+  title: "Input validation"
+  statement: "System inputs are validated for completeness, accuracy and authorisation before processing."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-16.M1, description: "Input validation rules and rejected-input sample", kind: manual, freshness_days: 180}
+- id: DAT-17
+  domain: "Data Protection"
+  title: "Processing integrity monitoring"
+  statement: "Processing is monitored and errors or exceptions are detected, reconciled and corrected in a timely way."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-17.M1, description: "Job monitoring dashboard or reconciliation report", kind: manual, freshness_days: 90}
+- id: DAT-18
+  domain: "Data Protection"
+  title: "Output controls"
+  statement: "System outputs are reviewed for completeness and accuracy and are delivered only to intended recipients."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: DAT-18.M1, description: "Output review or distribution control evidence", kind: manual, freshness_days: 180}
+- id: CRY-10
+  domain: "Cryptography"
+  title: "Encryption in transit"
+  statement: "Data in transit over public or untrusted networks is encrypted with current TLS or equivalent."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CRY-10.M1, description: "TLS configuration scan of public endpoints", kind: manual, freshness_days: 90}
+- id: CRY-11
+  domain: "Cryptography"
+  title: "Key management"
+  statement: "Cryptographic keys and certificates are generated, stored, rotated and revoked through managed key services with restricted access."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: CRY-11.M1, description: "KMS key inventory with rotation settings", kind: manual, freshness_days: 365}
+    - {id: CRY-11.M2, description: "Certificate inventory with expiry dates", kind: manual, freshness_days: 180}
+- id: CRY-12
+  domain: "Cryptography"
+  title: "Cryptographic standards"
+  statement: "Approved algorithms, key lengths and protocols are defined and weak cryptography is prohibited."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: CRY-12.M1, description: "Cryptography standard", kind: manual, freshness_days: 365}
+- id: AST-10
+  domain: "Asset Management"
+  title: "Asset inventory"
+  statement: "Hardware, cloud resources and information assets are inventoried with owners and reviewed at least quarterly."
+  frequency: quarterly
+  owner_role: "Head of IT"
+  evidence:
+    - {id: AST-10.M1, description: "Asset inventory export with owners", kind: manual, freshness_days: 100}
+- id: AST-11
+  domain: "Asset Management"
+  title: "Software inventory"
+  statement: "Installed and SaaS software is inventoried and unauthorised software is identified and removed."
+  frequency: quarterly
+  owner_role: "Head of IT"
+  evidence:
+    - {id: AST-11.M1, description: "Software inventory with authorisation status", kind: manual, freshness_days: 100}
+- id: AST-12
+  domain: "Asset Management"
+  title: "Information classification and labelling"
+  statement: "Information is classified per an approved scheme and labelled or handled according to its class."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: AST-12.M1, description: "Classification scheme and handling rules", kind: manual, freshness_days: 365}
+- id: AST-13
+  domain: "Asset Management"
+  title: "Removable media"
+  statement: "Removable media use is restricted and any permitted media is encrypted and tracked."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: AST-13.M1, description: "Removable media restriction configuration", kind: manual, freshness_days: 180}
+- id: AST-14
+  domain: "Asset Management"
+  title: "Secure disposal and re-use"
+  statement: "Equipment and media are sanitised or destroyed before disposal or re-use, with records kept."
+  frequency: event
+  owner_role: "Head of IT"
+  evidence:
+    - {id: AST-14.M1, description: "Disposal or sanitisation certificates", kind: manual, freshness_days: 365}
+- id: AST-15
+  domain: "Asset Management"
+  title: "Data flow and location records"
+  statement: "Diagrams and records show where sensitive data is stored, processed and transmitted, including geographic location."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: AST-15.M1, description: "Data flow and network diagrams with review date", kind: manual, freshness_days: 365}

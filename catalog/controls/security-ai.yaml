@@ -1,0 +1,104 @@
+- id: AIM-10
+  domain: "AI Management"
+  title: "AI policy"
+  statement: "An AI policy aligned with other organisational policies is approved and reviewed annually."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-10.M1, description: "Approved AI policy", kind: manual, freshness_days: 365}
+- id: AIM-11
+  domain: "AI Management"
+  title: "AI system inventory and responsibilities"
+  statement: "AI systems are inventoried with owners, roles and responsibilities across their lifecycle."
+  frequency: quarterly
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-11.M1, description: "AI system inventory", kind: manual, freshness_days: 100}
+- id: AIM-12
+  domain: "AI Management"
+  title: "AI risk assessment"
+  statement: "AI-specific risks are assessed and treated at least annually and on significant change."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-12.M1, description: "AI risk assessment", kind: manual, freshness_days: 365}
+- id: AIM-13
+  domain: "AI Management"
+  title: "AI system impact assessment"
+  statement: "Impacts of AI systems on individuals, groups and society are assessed and documented."
+  frequency: event
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-13.M1, description: "AI impact assessment", kind: manual, freshness_days: 365}
+- id: AIM-14
+  domain: "AI Management"
+  title: "Responsible AI objectives and processes"
+  statement: "Objectives and processes for responsible AI design, development and use are defined."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-14.M1, description: "Responsible AI objectives and process documentation", kind: manual, freshness_days: 365}
+- id: AIM-15
+  domain: "AI Management"
+  title: "AI requirements and documentation"
+  statement: "AI system requirements, design decisions and technical documentation are recorded."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: AIM-15.M1, description: "AI system specification and technical documentation", kind: manual, freshness_days: 365}
+- id: AIM-16
+  domain: "AI Management"
+  title: "AI verification and validation"
+  statement: "AI systems are verified and validated against requirements and acceptance criteria before deployment."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: AIM-16.M1, description: "Evaluation report with acceptance sign-off", kind: manual, freshness_days: 365}
+- id: AIM-17
+  domain: "AI Management"
+  title: "AI operation and monitoring"
+  statement: "Deployed AI systems are monitored for performance, drift and misuse, with event logs retained."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: AIM-17.M1, description: "AI monitoring dashboard and logs", kind: manual, freshness_days: 90}
+- id: AIM-18
+  domain: "AI Management"
+  title: "AI data management"
+  statement: "Data for AI development is acquired lawfully, quality-checked, provenance-tracked and prepared under documented procedures."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: AIM-18.M1, description: "Dataset records with provenance and quality checks", kind: manual, freshness_days: 365}
+- id: AIM-19
+  domain: "AI Management"
+  title: "AI transparency and user information"
+  statement: "Users and interested parties receive information on AI system capabilities, limitations and intended use."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-19.M1, description: "AI user documentation or model card", kind: manual, freshness_days: 365}
+- id: AIM-20
+  domain: "AI Management"
+  title: "AI incident communication"
+  statement: "AI incidents and adverse impacts are reported internally and communicated externally as required."
+  frequency: event
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-20.M1, description: "AI incident procedure and log", kind: manual, freshness_days: 365}
+- id: AIM-21
+  domain: "AI Management"
+  title: "AI third-party responsibilities"
+  statement: "Responsibilities with AI suppliers and customers are allocated in agreements and supplier AI risks are assessed."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-21.M1, description: "AI supplier assessment and contract clauses", kind: manual, freshness_days: 365}
+- id: AIM-22
+  domain: "AI Management"
+  title: "AI resources"
+  statement: "Data, tooling, computing and human resources for AI systems are documented."
+  frequency: annual
+  owner_role: "AI Governance Lead"
+  evidence:
+    - {id: AIM-22.M1, description: "AI resource documentation", kind: manual, freshness_days: 365}

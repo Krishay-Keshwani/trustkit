@@ -1,0 +1,80 @@
+- id: SDL-10
+  domain: "Secure Development"
+  title: "Secure development lifecycle"
+  statement: "A documented secure development lifecycle defines security activities for each phase."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-10.M1, description: "Secure development lifecycle procedure", kind: manual, freshness_days: 365}
+- id: SDL-11
+  domain: "Secure Development"
+  title: "Application security requirements"
+  statement: "Security and privacy requirements are defined and approved for new features and systems."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-11.M1, description: "Sample design documents with security requirements", kind: manual, freshness_days: 180}
+- id: SDL-12
+  domain: "Secure Development"
+  title: "Threat modelling and secure architecture"
+  statement: "Significant designs are threat-modelled and follow documented secure architecture principles."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-12.M1, description: "Threat model or architecture review record", kind: manual, freshness_days: 365}
+- id: SDL-13
+  domain: "Secure Development"
+  title: "Secure coding"
+  statement: "Developers follow secure coding standards and receive secure coding training."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-13.M1, description: "Secure coding standard and training records", kind: manual, freshness_days: 365}
+- id: SDL-14
+  domain: "Secure Development"
+  title: "Security testing in the pipeline"
+  statement: "Code is tested with static analysis, dependency scanning and security acceptance tests before release."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-14.M1, description: "CI pipeline configuration showing security scans", kind: manual, freshness_days: 90}
+- id: SDL-15
+  domain: "Secure Development"
+  title: "Outsourced development oversight"
+  statement: "Outsourced development is governed by contract security requirements and reviewed before acceptance."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-15.M1, description: "Outsourced development contract clauses and acceptance review", kind: manual, freshness_days: 365}
+- id: SDL-16
+  domain: "Secure Development"
+  title: "Software supply chain"
+  statement: "Third-party components are inventoried (SBOM), version-pinned and monitored for vulnerabilities."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-16.M1, description: "SBOM or dependency inventory with vulnerability status", kind: manual, freshness_days: 90}
+- id: SDL-17
+  domain: "Secure Development"
+  title: "Release and deployment control"
+  statement: "Releases to production are deployed through an automated, approved pipeline with rollback capability."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-17.M1, description: "Deployment pipeline configuration and release log sample", kind: manual, freshness_days: 90}
+- id: SDL-18
+  domain: "Secure Development"
+  title: "Change request management"
+  statement: "Infrastructure and configuration changes are documented, impact-assessed, tested and approved; emergency changes are reviewed after."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-18.M1, description: "Sample change tickets with approvals", kind: manual, freshness_days: 90}
+- id: SDL-19
+  domain: "Secure Development"
+  title: "Software integrity"
+  statement: "Build artefacts and releases are integrity-protected (signing or verified provenance)."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: SDL-19.M1, description: "Artefact signing or provenance configuration", kind: manual, freshness_days: 180}

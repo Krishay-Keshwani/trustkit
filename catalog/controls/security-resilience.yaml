@@ -1,0 +1,56 @@
+- id: BCM-10
+  domain: "Resilience"
+  title: "Business continuity and disaster recovery plan"
+  statement: "A business continuity and disaster recovery plan with RTO and RPO targets, roles and crisis communications is approved annually."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: BCM-10.M1, description: "Approved BC/DR plan", kind: manual, freshness_days: 365}
+- id: BCM-11
+  domain: "Resilience"
+  title: "Business impact analysis"
+  statement: "A business impact analysis identifies critical processes, systems and dependencies and sets recovery priorities."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: BCM-11.M1, description: "Business impact analysis", kind: manual, freshness_days: 365}
+- id: BCM-12
+  domain: "Resilience"
+  title: "Continuity and recovery testing"
+  statement: "Continuity and recovery plans are tested at least annually and improvements are tracked."
+  frequency: annual
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: BCM-12.M1, description: "BC/DR test report with lessons learned", kind: manual, freshness_days: 400}
+- id: INC-10
+  domain: "Incident Management"
+  title: "Incident triage and tracking"
+  statement: "Security events are triaged against defined criteria and incidents are tracked with severity, owner and timeline."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: INC-10.M1, description: "Incident log with severity and timelines", kind: manual, freshness_days: 180}
+- id: INC-11
+  domain: "Incident Management"
+  title: "Breach notification"
+  statement: "Affected customers, individuals and regulators are notified of breaches within required timelines."
+  frequency: event
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: INC-11.M1, description: "Breach notification procedure and templates", kind: manual, freshness_days: 365}
+- id: INC-12
+  domain: "Incident Management"
+  title: "Forensic evidence handling"
+  statement: "Evidence related to incidents is collected and preserved with chain of custody."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: INC-12.M1, description: "Evidence handling procedure", kind: manual, freshness_days: 365}
+- id: INC-13
+  domain: "Incident Management"
+  title: "Event and concern reporting channels"
+  statement: "Personnel and external parties have clear channels to report security events, weaknesses and concerns."
+  frequency: continuous
+  owner_role: "Security Lead"
+  evidence:
+    - {id: INC-13.M1, description: "Published reporting channels (internal and external)", kind: manual, freshness_days: 365}
