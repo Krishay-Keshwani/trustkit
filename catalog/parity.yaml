@@ -7,6 +7,8 @@
 #
 # Honest targets (documented in docs/parity.md):
 #   * digitised_frameworks>=25 is today's target; the plan's parity figure is >=50 digitised frameworks in total.
+#   * Data-access level is per client (program.yaml `agent_access`: status-only | pseudonymised | full, default
+#     pseudonymised; docs/agent-access.md). Rows that involve the agent (29, 30, 31, 37) are proven at every level.
 #   * connectors>=25 proves "fixture-tested" connectors; verified_connectors>=130 stays FAIL until live verification
 #     writes dated rows into catalog/connectors/VERIFIED.md.
 rows:
@@ -296,11 +298,12 @@ rows:
       - {type: pytest, node: tests/portal, k: "hmac or webhook or ingest"}
   - id: 37
     capability: MCP server
-    better_on: Local only
+    better_on: Local only; data-access level is per client (agent_access)
     phase: "8"
     checks:
       - {type: command, argv: [trust, mcp, --help]}
       - {type: pytest, node: tests/qa/test_mcp.py}
+      - {type: pytest, node: tests/test_access.py}
   - id: 38
     capability: Dashboards / reports
     better_on: Trend from git history

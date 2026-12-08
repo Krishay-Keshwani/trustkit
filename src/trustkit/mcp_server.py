@@ -21,6 +21,7 @@ import sys
 from collections import Counter
 from typing import Any, Callable
 
+from .access import agent_may_read
 from .answerbank import Bank, approved_policies, build_bank, citation_text
 from .commands._util import Ctx, ctx
 from .retrieval import Index
@@ -32,13 +33,18 @@ MAX_TITLE, MAX_BODY = 200, 4000
 LEVELS = ("status-only", "pseudonymised", "full")
 DEFAULT_LEVEL = "pseudonymised"
 STATUS_ONLY_TOOLS = ("get_status", "list_gaps", "get_control", "search_policies", "answer_question")
-EVIDENCE_TOOLS = ("list_evidence",)
+EVIDENCE_META = "evidence/manifest.jsonl"       # evidence metadata: pseudonymised and full (never evidence/files/)
 
 
-def access_level(program) -> str:
+def access_level(program) -> str:  # noqa: D401
     """The client's agent_access level; anything unrecognised fails closed to status-only."""
     level = getattr(program, "agent_access", DEFAULT_LEVEL)
     return level if level in LEVELS else "status-only"
+
+
+def may_read(program, relpath: str) -> bool:
+    """The single access rule (trustkit.access.agent_may_read); an unrecognised level reads nothing."""
+    return getattr(program, "agent_access", None) in LEVELS and agent_may_read(program, relpath)
 
 
 def tools_for_level(level: str) -> tuple[str, ...]:
@@ -112,7 +118,7 @@ class TrustTools:
         st = self._status(c)
         x = st["controls"].get(id, {"status": "not in scope", "specs": {}})
         level = access_level(c.program)
-        show_ev = level != "status-only"
+        show_ev = may_read(c.program, EVIDENCE_META)
         evid = sorted({s["evidence"] for s in x["specs"].values() if s["evidence"]}) if show_ev else []
         out = scrub({"id": ctl.id, "domain": ctl.domain, "title": ctl.title, "statement": ctl.statement, "frequency": ctl.frequency,
                       "owner_role": ctl.owner_role, "status": x["status"], "evidence_ids": evid,
@@ -128,8 +134,8 @@ class TrustTools:
 
     def list_evidence(self, spec_or_control: str, limit: int = 20) -> dict:
         c = self._ctx()
-        if access_level(c.program) == "status-only":
-            return _denied("list_evidence", "status-only")
+        if not may_read(c.program, EVIDENCE_META):
+            return _denied("list_evidence", access_level(c.program))
         key = spec_or_control.strip()
         ctl = c.catalog.controls.get(key.split(".")[0])
         if ctl is None:
@@ -143,6 +149,8 @@ class TrustTools:
         else:
             wanted_specs, wanted_checks = {s.id for s in ctl.evidence}, {s.check for s in ctl.evidence if s.check}
         rows = [e for e in c.store.entries() if e.get("spec") in wanted_specs or (e.get("check") in wanted_checks and e.get("check"))]
+        if not may_read(c.program, "datasets/"):
+            rows = [e for e in rows if not e.get("dataset")]          # dataset snapshots need datasets/ access
         rows.sort(key=lambda e: e["seq"], reverse=True)
         limit = max(1, min(int(limit), 100))
         return scrub({"query": key, "total": len(rows), "returned": min(limit, len(rows)),
@@ -151,6 +159,8 @@ class TrustTools:
 
     def search_policies(self, query: str, limit: int = 5) -> dict:
         c = self._ctx()
+        if not may_read(c.program, "policies/"):
+            return _denied("search_policies", access_level(c.program))
         rows = [{"policy_id": p["id"], "title": p["title"], "heading": h, "approved_at": p["approved_at"], "version": p["version"], "text": t}
                 for p in approved_policies(c.dir) for h, t in p["sections"]]
         if not rows:
@@ -164,7 +174,7 @@ class TrustTools:
         c = self._ctx()
         r = Bank(build_bank(c)).answer(question)
         cit = dict(r["citations"])
-        if access_level(c.program) == "status-only":
+        if not may_read(c.program, EVIDENCE_META):
             cit["evidence_ids"] = []                    # status-only: cite controls and policies, never evidence IDs
         return scrub({"outcome": r["outcome"], "answer": r["answer"], "confidence": r["confidence"], "citations": cit,
                       "citation_text": citation_text(cit),
