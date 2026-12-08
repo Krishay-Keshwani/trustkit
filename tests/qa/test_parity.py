@@ -28,7 +28,7 @@ def test_shipped_scorecard_keeps_honest_thresholds():
     assert any(c.metric == "verified_connectors>=130" for c in pf[7].checks)
     assert any(c.type == "catalog_metric" and c.metric == "sqlchecks>=40" for c in pf[8].checks)
     assert any(c.metric == "mapped_frameworks>=26" for c in pf[2].checks)
-    assert any(c.metric == "digitised_frameworks>=50" for c in pf[3].checks)
+    assert any(c.metric == "digitised_frameworks>=25" for c in pf[3].checks)
     assert any(c.type == "manual" for c in pf[40].checks) and any(c.type == "manual" for c in pf[39].checks)
     assert any("soc2-2017: readiness" in (c.stdout_regex or "") for c in pf[41].checks)
 

@@ -10,7 +10,8 @@ import yaml
 from trustkit.catalog import Catalog
 from trustkit.evals import derive
 
-# (kind, args, question template). {fw_name} is the framework display name.
+# (kind, args, question). Several controls can map to one requirement and the catalog keeps growing, so
+# controls_for_req questions are accept-any-of (match: any); the other kinds are exact sets (match: all).
 SPEC = [
     ("controls_for_req", {"framework": "iso27001-2022", "requirement": "A.8.15"}, "Which control evidences ISO/IEC 27001:2022 Annex A control A.8.15 (framework id iso27001-2022)?"),
     ("controls_for_req", {"framework": "iso27001-2022", "requirement": "A.8.24"}, "Which control evidences ISO/IEC 27001:2022 Annex A control A.8.24 (framework id iso27001-2022)?"),
@@ -34,8 +35,8 @@ SPEC = [
     ("spec_for_check", {"check": "aws.iam.root_mfa"}, "Which evidence spec ID is produced by the automated check aws.iam.root_mfa?"),
     ("spec_for_check", {"check": "github.repo.review_required"}, "Which evidence spec ID is produced by the automated check github.repo.review_required?"),
     ("specs_of_control", {"control": "IAM-01"}, "List every evidence spec ID of control IAM-01."),
-    ("controls_in_domain", {"domain": "Logging & Monitoring"}, "Which controls are in the 'Logging & Monitoring' domain?"),
-    ("controls_in_domain", {"domain": "Identity & Access"}, "Which controls are in the 'Identity & Access' domain?"),
+    ("control_by_title", {"title": "Access approved and reviewed quarterly"}, "Which control ID is titled 'Access approved and reviewed quarterly'?"),
+    ("control_by_title", {"title": "Privileged access restricted"}, "Which control ID is titled 'Privileged access restricted'?"),
     ("control_by_title", {"title": "Background screening"}, "Which control ID is titled 'Background screening'?"),
 ]
 
@@ -46,7 +47,10 @@ def build(catalog: Catalog) -> list[dict]:
         expected = derive(catalog, kind, args)
         if not expected:
             raise SystemExit(f"Q{n:02d}: nothing derived for {kind} {args}")
-        out.append({"id": f"Q{n:02d}", "kind": kind, "args": args, "question": question, "expected": expected})
+        q = {"id": f"Q{n:02d}", "kind": kind, "args": args, "question": question, "expected": expected}
+        if kind == "controls_for_req":
+            q["match"] = "any"
+        out.append(q)
     return out
 
 

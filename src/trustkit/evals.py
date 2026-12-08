@@ -77,6 +77,8 @@ def load_golden(path: Path | None = None) -> list[dict]:
     for q in qs:
         if not q.get("question") or not q.get("expected"):
             raise ValueError(f"golden {q.get('id')}: question and expected are required")
+        if q.get("match", "all") not in ("all", "any"):
+            raise ValueError(f"golden {q.get('id')}: match must be 'all' or 'any'")
     return qs
 
 
@@ -108,11 +110,12 @@ def score(golden: list[dict], answers: dict[str, str], catalog: Catalog, min_rec
         found, bad = extract_ids(text or "", catalog, pat, known)
         expected = [_norm(e) for e in q["expected"]]
         hit = [e for e in expected if e in found]
-        r = len(hit) / len(expected)
+        # match "any": several controls legitimately map, so naming any one accepted ID is a full-credit answer
+        r = float(bool(hit)) if q.get("match", "all") == "any" else len(hit) / len(expected)
         recalls.append(r)
         halluc += [(q["id"], b) for b in bad]
         per.append({"id": q["id"], "answered": text is not None, "recall": round(r, 3), "expected": expected,
-                    "found": found, "missed": [e for e in expected if e not in found], "hallucinated": bad})
+                    "found": found, "missed": [] if r == 1.0 else [e for e in expected if e not in found], "hallucinated": bad})
     recall = round(sum(recalls) / len(recalls), 3) if recalls else 0.0
     unique_bad = sorted({b for _, b in halluc})
     ok = bool(golden) and recall >= min_recall and len(unique_bad) <= max_hallucinated

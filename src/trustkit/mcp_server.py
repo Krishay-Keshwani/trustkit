@@ -1,8 +1,15 @@
 """Read-only `trust` MCP server for one client (stdio, local only).
 
 Tools return statuses, IDs, counts and cited text. They never return e-mail addresses, identities, or
-evidence file contents. The only tool that can cause an action is `request_task`, which refuses unless the
-operator sets TRUST_MCP_ALLOW_TASKS=1 in the server's environment.
+evidence file contents, dataset rows, or the pseudonymisation salt, at any access level. The only tool that can
+cause an action is `request_task`, which refuses unless the operator sets TRUST_MCP_ALLOW_TASKS=1.
+
+Data-access level is per client (`agent_access` in program.yaml: status-only | pseudonymised | full; default
+pseudonymised; an unknown value is treated as status-only):
+  status-only    get_status, list_gaps, get_control (no evidence IDs), search_policies, answer_question (no evidence IDs)
+  pseudonymised  all of the above plus list_evidence (metadata only) and evidence IDs in get_control / answer_question
+  full           same tools as pseudonymised (no tool ever returns file bytes, identities or the salt)
+request_task is only offered from pseudonymised upwards, and still needs TRUST_MCP_ALLOW_TASKS=1.
 """
 from __future__ import annotations
 
@@ -22,6 +29,25 @@ from .status import compute
 EVIDENCE_FIELDS = ("id", "collected_at", "sha256", "spec", "check", "result", "source", "zone", "dataset", "records", "kb")
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 MAX_TITLE, MAX_BODY = 200, 4000
+LEVELS = ("status-only", "pseudonymised", "full")
+DEFAULT_LEVEL = "pseudonymised"
+STATUS_ONLY_TOOLS = ("get_status", "list_gaps", "get_control", "search_policies", "answer_question")
+EVIDENCE_TOOLS = ("list_evidence",)
+
+
+def access_level(program) -> str:
+    """The client's agent_access level; anything unrecognised fails closed to status-only."""
+    level = getattr(program, "agent_access", DEFAULT_LEVEL)
+    return level if level in LEVELS else "status-only"
+
+
+def tools_for_level(level: str) -> tuple[str, ...]:
+    """Tool names offered at an access level (request_task is added by build_server from pseudonymised upwards)."""
+    return STATUS_ONLY_TOOLS if level == "status-only" else tuple(n for n in READ_ONLY_TOOLS)
+
+
+def _denied(tool: str, level: str) -> dict:
+    return {"error": f"{tool} is not available: this client's data-access level is {level!r} (needs pseudonymised or full)"}
 
 
 def scrub(value: Any) -> Any:
@@ -85,17 +111,25 @@ class TrustTools:
             return {"error": f"unknown control {id!r}"}
         st = self._status(c)
         x = st["controls"].get(id, {"status": "not in scope", "specs": {}})
-        evid = sorted({s["evidence"] for s in x["specs"].values() if s["evidence"]})
-        return scrub({"id": ctl.id, "domain": ctl.domain, "title": ctl.title, "statement": ctl.statement, "frequency": ctl.frequency,
+        level = access_level(c.program)
+        show_ev = level != "status-only"
+        evid = sorted({s["evidence"] for s in x["specs"].values() if s["evidence"]}) if show_ev else []
+        out = scrub({"id": ctl.id, "domain": ctl.domain, "title": ctl.title, "statement": ctl.statement, "frequency": ctl.frequency,
                       "owner_role": ctl.owner_role, "status": x["status"], "evidence_ids": evid,
                       "specs": [{"id": s.id, "description": s.description, "kind": s.kind, "check": s.check,
                                  "freshness_days": s.freshness_days, "status": x["specs"].get(s.id, {}).get("status"),
-                                 "evidence_id": x["specs"].get(s.id, {}).get("evidence")} for s in ctl.evidence],
+                                 **({"evidence_id": x["specs"].get(s.id, {}).get("evidence")} if show_ev else {})} for s in ctl.evidence],
                       "mapped_requirements": {fw: sorted(rid for rid, r in sd["requirements"].items() if id in r["controls"])
                                               for fw, sd in st["frameworks"].items()}})
+        if not show_ev:
+            out.pop("evidence_ids")
+        out["data_access"] = level
+        return out
 
     def list_evidence(self, spec_or_control: str, limit: int = 20) -> dict:
         c = self._ctx()
+        if access_level(c.program) == "status-only":
+            return _denied("list_evidence", "status-only")
         key = spec_or_control.strip()
         ctl = c.catalog.controls.get(key.split(".")[0])
         if ctl is None:
@@ -129,11 +163,16 @@ class TrustTools:
     def answer_question(self, question: str) -> dict:
         c = self._ctx()
         r = Bank(build_bank(c)).answer(question)
-        return scrub({"outcome": r["outcome"], "answer": r["answer"], "confidence": r["confidence"], "citations": r["citations"],
-                      "citation_text": citation_text(r["citations"]),
+        cit = dict(r["citations"])
+        if access_level(c.program) == "status-only":
+            cit["evidence_ids"] = []                    # status-only: cite controls and policies, never evidence IDs
+        return scrub({"outcome": r["outcome"], "answer": r["answer"], "confidence": r["confidence"], "citations": cit,
+                      "citation_text": citation_text(cit),
                       "note": "answers are limited to passing controls, approved policies and attributed published sources"})
 
     def request_task(self, title: str, body: str) -> dict:
+        if access_level(self._ctx().program) == "status-only":
+            return _denied("request_task", "status-only")
         if self._env.get("TRUST_MCP_ALLOW_TASKS") != "1":
             return {"ok": False, "error": "refused: task creation is disabled; the operator must set TRUST_MCP_ALLOW_TASKS=1 for this server"}
         if not title.strip() or len(title) > MAX_TITLE or len(body) > MAX_BODY:
@@ -162,12 +201,15 @@ def build_server(slug: str, tools: TrustTools | None = None):
     from mcp.types import ToolAnnotations
 
     t = tools or TrustTools(slug)
-    server = MCPServer(f"trust-{slug}", instructions="Read-only compliance readiness data for one client. Readiness is not an audit opinion.")
-    for name in READ_ONLY_TOOLS:
+    level = access_level(ctx(slug).program)
+    server = MCPServer(f"trust-{slug}", instructions=f"Read-only compliance readiness data for one client (data-access level: {level}). "
+                                                      "Readiness is not an audit opinion.")
+    for name in tools_for_level(level):
         server.add_tool(getattr(t, name), name=name, description=DESCRIPTIONS[name],
                         annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False))
-    server.add_tool(t.request_task, name="request_task", description=DESCRIPTIONS["request_task"],
-                    annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
+    if level != "status-only":
+        server.add_tool(t.request_task, name="request_task", description=DESCRIPTIONS["request_task"],
+                        annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False))
     return server
 
 

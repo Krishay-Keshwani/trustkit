@@ -9,6 +9,9 @@ questions:
   question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.15 (framework id iso27001-2022)?
   expected:
   - LOG-01
+  - LOG-10
+  - LOG-11
+  match: any
 - id: Q02
   kind: controls_for_req
   args:
@@ -17,6 +20,10 @@ questions:
   question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.24 (framework id iso27001-2022)?
   expected:
   - CRY-01
+  - CRY-10
+  - CRY-11
+  - CRY-12
+  match: any
 - id: Q03
   kind: controls_for_req
   args:
@@ -25,6 +32,7 @@ questions:
   question: Which control evidences ISO/IEC 27001:2022 Annex A control A.8.13 (framework id iso27001-2022)?
   expected:
   - BCK-01
+  match: any
 - id: Q04
   kind: controls_for_req
   args:
@@ -33,6 +41,7 @@ questions:
   question: Which control evidences ISO/IEC 27001:2022 Annex A control A.6.1 (framework id iso27001-2022)?
   expected:
   - HR-02
+  match: any
 - id: Q05
   kind: controls_for_req
   args:
@@ -40,7 +49,12 @@ questions:
     requirement: CC6.6
   question: Which control evidences SOC 2 criterion CC6.6 (framework id soc2-2017)?
   expected:
+  - IAM-15
   - NET-01
+  - NET-10
+  - NET-12
+  - NET-14
+  match: any
 - id: Q06
   kind: controls_for_req
   args:
@@ -49,6 +63,8 @@ questions:
   question: Which control evidences SOC 2 criterion CC7.3 (framework id soc2-2017)?
   expected:
   - INC-01
+  - INC-10
+  match: any
 - id: Q07
   kind: controls_for_req
   args:
@@ -57,6 +73,10 @@ questions:
   question: Which control evidences SOC 2 criterion CC9.2 (framework id soc2-2017)?
   expected:
   - VEN-01
+  - VEN-10
+  - VEN-11
+  - VEN-13
+  match: any
 - id: Q08
   kind: controls_for_req
   args:
@@ -64,9 +84,19 @@ questions:
     requirement: CC6.1
   question: Which controls evidence SOC 2 criterion CC6.1 (framework id soc2-2017)?
   expected:
+  - AST-10
+  - AST-93
   - CRY-01
+  - CRY-11
   - IAM-01
   - IAM-04
+  - IAM-10
+  - IAM-11
+  - IAM-12
+  - IAM-13
+  - IAM-14
+  - NET-11
+  match: any
 - id: Q09
   kind: controls_for_req
   args:
@@ -75,7 +105,12 @@ questions:
   question: Which controls evidence SOC 2 criterion CC7.2 (framework id soc2-2017)?
   expected:
   - LOG-01
+  - LOG-10
+  - LOG-12
   - MON-01
+  - MON-10
+  - MON-11
+  match: any
 - id: Q10
   kind: reqs_for_control
   args:
@@ -93,6 +128,7 @@ questions:
   expected:
   - A1.2
   - A1.3
+  - PI1.5
 - id: Q12
   kind: reqs_for_control
   args:
@@ -186,24 +222,21 @@ questions:
   expected:
   - IAM-01.A1
   - IAM-01.A2
+  - IAM-01.A3
   - IAM-01.M1
 - id: Q23
-  kind: controls_in_domain
+  kind: control_by_title
   args:
-    domain: Logging & Monitoring
-  question: Which controls are in the 'Logging & Monitoring' domain?
+    title: Access approved and reviewed quarterly
+  question: Which control ID is titled 'Access approved and reviewed quarterly'?
   expected:
-  - LOG-01
-  - MON-01
-- id: Q24
-  kind: controls_in_domain
-  args:
-    domain: Identity & Access
-  question: Which controls are in the 'Identity & Access' domain?
-  expected:
-  - IAM-01
   - IAM-02
-  - IAM-03
+- id: Q24
+  kind: control_by_title
+  args:
+    title: Privileged access restricted
+  question: Which control ID is titled 'Privileged access restricted'?
+  expected:
   - IAM-04
 - id: Q25
   kind: control_by_title

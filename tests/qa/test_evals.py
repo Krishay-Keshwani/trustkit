@@ -29,7 +29,7 @@ def perfect(golden):
 def test_golden_has_25_questions_and_known_examples(golden):
     assert len(golden) == 25
     by_q = {q["question"]: q["expected"] for q in golden}
-    assert by_q["Which control evidences ISO/IEC 27001:2022 Annex A control A.8.15 (framework id iso27001-2022)?"] == ["LOG-01"]
+    assert by_q["Which control evidences ISO/IEC 27001:2022 Annex A control A.8.15 (framework id iso27001-2022)?"][0] == "LOG-01"
     assert by_q["Which SOC 2 criteria does CHG-01 map to (framework id soc2-2017)?"] == ["CC8.1"]
 
 
@@ -138,3 +138,16 @@ def test_script_is_runnable_and_json_flag(golden, tmp_path):
                        cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert p.returncode == 0, p.stderr
     assert json.loads(p.stdout)["verdict"] == "PASS"
+
+
+def test_any_of_questions_accept_one_valid_control_and_all_of_questions_need_every_id(golden, cat):
+    anyq = [q for q in golden if q.get("match") == "any"]
+    assert len(anyq) >= 5 and all(q["kind"] == "controls_for_req" for q in anyq)
+    multi = next(q for q in anyq if len(q["expected"]) > 1)
+    answers = perfect(golden)
+    answers[multi["id"]] = multi["expected"][-1]                  # one of several valid controls: still full credit
+    r = score(golden, answers, cat)
+    assert r["recall"] == 1.0 and r["verdict"] == "PASS"
+    allq = next(q for q in golden if q.get("match", "all") == "all" and len(q["expected"]) > 1)
+    answers[allq["id"]] = allq["expected"][0]                     # exact-set question: partial answer is partial credit
+    assert score(golden, answers, cat)["recall"] < 1.0
