@@ -10,8 +10,16 @@ import duckdb
 
 from .datasets import latest_snapshots
 from .evidence import EvidenceStore
-from .models import Program, SqlCheck
+from .models import DATASET_SCHEMA, Program, SqlCheck
 from .redact import redact
+
+
+def _add_missing_columns(con, ds: str) -> None:
+    """Give every dataset table its full contract: absent optional columns become typed NULLs."""
+    present = {row[0] for row in con.execute(f'DESCRIBE "{ds}"').fetchall()}
+    for col, typ in DATASET_SCHEMA.get(ds, {}).items():   # names/types are trusted constants
+        if col not in present:
+            con.execute(f'ALTER TABLE "{ds}" ADD COLUMN "{col}" {typ}')
 
 
 def _params(program: Program | None, now: datetime) -> list[tuple[str, str]]:
@@ -39,6 +47,7 @@ def run_sql_check(check: SqlCheck, client_dir: Path, store: EvidenceStore, progr
                 merged.write_text("".join(f.read_text(encoding="utf-8") for f in files), encoding="utf-8")
                 con.execute(f'CREATE TABLE "{ds}" AS SELECT * FROM read_json(?, format = \'newline_delimited\', '
                             "union_by_name = true)", [merged.as_posix()])
+                _add_missing_columns(con, ds)
             con.execute("CREATE TABLE params (key VARCHAR, value VARCHAR)")
             con.executemany("INSERT INTO params VALUES (?, ?)", _params(program, now))
         con.execute("SET enable_external_access = false")

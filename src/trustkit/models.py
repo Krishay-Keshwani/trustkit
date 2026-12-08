@@ -175,3 +175,28 @@ class Program(_Strict):
     pseudonymize: bool = True             # datasets store person_id = HMAC(salt, email), not emails
     regulators: list[str] = Field(default_factory=list)      # e.g. ["cert-in"] enables regulator clocks
     sla: dict[str, int] = Field(default_factory=lambda: {"critical": 15, "high": 30, "medium": 90, "low": 180})
+
+
+# Normalised dataset contract: column -> DuckDB type. SQL checks always see every column
+# (missing ones are added as typed NULLs); CSV imports coerce values to these types.
+V, B, I = "VARCHAR", "BOOLEAN", "BIGINT"
+DATASET_SCHEMA: dict[str, dict[str, str]] = {
+    "people": {"person_id": V, "status": V, "start_date": V, "end_date": V, "department": V, "manager_id": V,
+               "employment_type": V, "location": V, "source": V},
+    "accounts": {"system": V, "person_id": V, "username": V, "status": V, "is_admin": B, "mfa": B,
+                 "last_login": V, "source": V},
+    "devices": {"device_id": V, "person_id": V, "os": V, "os_version": V, "encrypted": B, "screen_lock": B,
+                "antimalware": B, "firewall": B, "auto_update": B, "last_seen": V, "source": V},
+    "repos": {"system": V, "repo": V, "default_branch": V, "protected": B, "required_reviews": I,
+              "visibility": V, "source": V},
+    "changes": {"system": V, "repo": V, "change_id": V, "author": V, "approvers": "VARCHAR[]", "approvals": I,
+                "merged_at": V, "ticket_ref": V, "source": V},
+    "findings": {"finding_id": V, "source": V, "severity": V, "title": V, "asset": V, "status": V,
+                 "opened_at": V, "closed_at": V},
+    "incidents": {"incident_id": V, "severity": V, "title": V, "status": V, "detected_at": V, "resolved_at": V,
+                  "reported_to_regulator_at": V, "source": V},
+    "apps": {"app": V, "vendor": V, "users": I, "category": V, "is_ai": B, "first_seen": V, "source": V},
+    "training": {"person_id": V, "module": V, "completed_at": V, "score": I, "source": V},
+    "bgv": {"person_id": V, "provider": V, "completed_at": V, "result": V, "source": V},
+    "vendors_discovered": {"vendor": V, "app": V, "evidence": V, "users": I, "first_seen": V, "source": V},
+}

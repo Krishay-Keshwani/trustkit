@@ -152,7 +152,9 @@ def run_cli_checks(c: _util.Ctx, only: list[str], echo: bool) -> list[str]:
 
 def run_sql_checks(c: _util.Ctx, only: list[str], echo: bool) -> list[str]:
     try:
-        from ..sqlchecks import run_sql_check
+        import duckdb
+
+        from .. import sqlchecks as sqlchecks_mod
     except ImportError:  # pragma: no cover - duckdb missing
         return []
     from ..status import datasets_present
@@ -165,12 +167,13 @@ def run_sql_checks(c: _util.Ctx, only: list[str], echo: bool) -> list[str]:
         q = c.catalog.sqlchecks[cid]
         if not c.catalog.check_applicable(cid, present):
             if echo:
-                print(f"SKIP  {cid} (no snapshot of {', '.join(q.requires)})")
+                missing = [d for d in q.requires if f"dataset:{d}" not in present]
+                print(f"SKIP  {cid} (no snapshot of {', '.join(missing)})")
             continue
         try:
-            e = run_sql_check(q, c.dir, c.store, program=c.program)
-        except ValueError as exc:
-            errors.append(f"CHECK-ERROR {cid}: {exc}")
+            e = sqlchecks_mod.run_sql_check(q, c.dir, c.store, program=c.program)
+        except (ValueError, duckdb.Error) as exc:     # one bad check must not abort the run
+            errors.append(f"CHECK-ERROR {cid}: {type(exc).__name__}: {str(exc).splitlines()[0][:200]}")
             continue
         if echo:
             print(f"{e['result'].upper():5} {cid}  {e['id']} ({e.get('records', 0)} exceptions)")

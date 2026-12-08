@@ -34,3 +34,19 @@ def test_check_run_skips_unconfigured(trust_home, capsys):
     main(["--no-git", "client", "init", "acme", "--name", "Acme", "--frameworks", "soc2-2017"])
     assert main(["--no-git", "check", "run", "acme"]) == 0
     assert "SKIP  aws.iam.root_mfa (no aws system in program.yaml)" in capsys.readouterr().out
+
+
+def test_check_run_reports_sql_errors_instead_of_crashing(trust_home, capsys, monkeypatch):
+    import trustkit.sqlchecks as sq
+    import duckdb
+    main(["--no-git", "client", "init", "acme", "--name", "Acme", "--frameworks", "soc2-2017"])
+    f = trust_home / "acc.csv"
+    f.write_text("email,system,status\nalice@example.com,okta,active\n", encoding="utf-8")
+    assert main(["--no-git", "dataset", "import", "acme", "accounts", str(f), "--map", "email=email",
+                 "--map", "system=system", "--map", "status=status", "--source", "csv"]) == 0
+    def boom(*a, **k):
+        raise duckdb.BinderException("simulated binder error")
+    monkeypatch.setattr(sq, "run_sql_check", boom)
+    rc = main(["--no-git", "check", "run", "acme"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "CHECK-ERROR sql." in out

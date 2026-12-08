@@ -79,8 +79,8 @@ class Catalog:
         """`available` holds configured connectors ("aws") and present datasets ("dataset:people")."""
         if check_id in self.checks:
             return self.checks[check_id].connector in available
-        if check_id in self.sqlchecks:
-            return any(f"dataset:{d}" in available for d in self.sqlchecks[check_id].requires)
+        if check_id in self.sqlchecks:     # needs every dataset it joins; otherwise n/a (not an error)
+            return all(f"dataset:{d}" in available for d in self.sqlchecks[check_id].requires)
         return False
 
     def controls_for(self, frameworks: list[str]) -> list[Control]:

@@ -127,3 +127,12 @@ def test_csv_missing_column(tmp_path):
     with pytest.raises(ValueError, match="Employment Status"):
         import_csv(tmp_path, EvidenceStore(tmp_path), PROGRAM, "people", f,
                    {"email": "Email", "status": "Employment Status"}, source="hr-csv", now=NOW)
+
+
+def test_csv_import_coerces_contract_types(tmp_path):
+    f = tmp_path / "apps.csv"
+    f.write_text("App,Users,AI\nChatThing,42,yes\nNotes,7,no\n", encoding="utf-8")
+    import_csv(tmp_path, EvidenceStore(tmp_path), PROGRAM, "apps", f,
+               {"app": "App", "users": "Users", "is_ai": "AI"}, source="sso-csv", now=NOW)
+    rows = read_snapshot(latest_snapshots(tmp_path, "apps")[0])
+    assert rows[0]["users"] == 42 and rows[0]["is_ai"] is True and rows[1]["is_ai"] is False

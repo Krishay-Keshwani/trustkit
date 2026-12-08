@@ -23,7 +23,10 @@ build-backend = "hatchling.build"
 packages = ["src/trustkit"]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "pytest>=8",
+    "pytest-xdist>=3.5",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
