@@ -1,0 +1,22 @@
+# fw-regional mapped framework
+id: cert-in-directions-2022
+name: CERT-In Directions under Section 70B(6) of the IT Act
+version: Directions No. 20(3)/2022-CERT-In of 28 April 2022 (with FAQs)
+source_url: https://www.cert-in.org.in/Directions70B.jsp
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: each obligation stated in the Directions (and clarified in the official FAQs) that applies to service providers, intermediaries, data centres, body corporates or VASPs; IDs are local to this catalog."
+category: security
+jurisdiction: IN
+verified: false
+requirements:
+  "CI-01": Synchronise ICT system clocks to NTP servers of NIC or NPL or traceable sources
+  "CI-02": Report cyber incidents to CERT-In within 6 hours of noticing
+  "CI-03": Cover all Annexure I incident types in detection and reporting
+  "CI-04": Report using the prescribed format and channels
+  "CI-05": Designate a Point of Contact to interface with CERT-In
+  "CI-06": Share and keep Point of Contact details updated in the prescribed format
+  "CI-07": Take action or provide information and assistance to CERT-In when ordered within the stated time
+  "CI-08": Mandatorily enable logs of all ICT systems
+  "CI-09": Maintain logs securely for a rolling 180 days within Indian jurisdiction
+  "CI-10": Provide logs to CERT-In with incident reports or when ordered
+  "CI-11": "Data centre, VPS, cloud and VPN providers retain validated subscriber information for 5 years"
+  "CI-12": Virtual asset service providers maintain KYC and transaction records for 5 years

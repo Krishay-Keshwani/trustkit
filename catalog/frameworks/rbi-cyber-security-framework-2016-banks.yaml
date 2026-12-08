@@ -1,0 +1,43 @@
+# fw-regional digitised framework (no mapping)
+id: rbi-cyber-security-framework-2016-banks
+name: RBI Cyber Security Framework in Banks
+version: RBI circular DBS.CO/CSITE/BC.11/33.01.001/2015-16 of 2 June 2016
+source_url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=10435
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: obligations in the circular body plus Annex 1 baseline control areas; titles paraphrased, IDs local to this catalog."
+category: financial
+jurisdiction: IN
+verified: false
+requirements:
+  "C-POL": Board-approved cyber security policy distinct from IS policy
+  "C-ARCH": IT architecture conducive to security
+  "C-SOC": Continuous surveillance through a security operations centre
+  "C-NET": Network and database security
+  "C-DATA": Protection of customer information
+  "C-CCMP": Cyber crisis management plan
+  "C-SHARE": Sharing of cyber incident information
+  "C-AWARE": Cyber security awareness among stakeholders and board
+  "C-REPORT": Report unusual cyber incidents to RBI within 2-6 hours
+  "A1-01": Inventory management of business IT assets
+  "A1-02": Preventing execution of unauthorised software
+  "A1-03": Environmental controls
+  "A1-04": Network management and security
+  "A1-05": Secure configuration
+  "A1-06": Application security life cycle
+  "A1-07": "Patch, vulnerability and change management"
+  "A1-08": User access control and management
+  "A1-09": Authentication framework for customers
+  "A1-10": Secure mail and messaging systems
+  "A1-11": Vendor risk management
+  "A1-12": Removable media
+  "A1-13": Advanced real-time threat defence and management
+  "A1-14": Anti-phishing
+  "A1-15": Data leak prevention strategy
+  "A1-16": "Maintenance, monitoring and analysis of audit logs"
+  "A1-17": Audit log settings
+  "A1-18": "Vulnerability assessment, penetration testing and red team exercises"
+  "A1-19": Incident response and management
+  "A1-20": Risk-based transaction monitoring
+  "A1-21": Metrics
+  "A1-22": Forensics
+  "A1-23": "User, employee and management awareness"
+  "A1-24": Customer education and awareness

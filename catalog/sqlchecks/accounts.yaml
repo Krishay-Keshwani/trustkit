@@ -1,0 +1,36 @@
+- id: sql.accounts.admin_without_mfa
+  title: Every active administrator has MFA
+  requires:
+  - accounts
+  query: with m as (select system, coalesce(person_id, username, cast(rowid as varchar)) as k, min(person_id) as person_id, min(username) as username, min(status) as status, bool_or(is_admin) as is_admin, bool_and(mfa) as mfa from accounts group by system, coalesce(person_id, username, cast(rowid as varchar))) select system, person_id, username from m where coalesce(status, 'active') = 'active' and is_admin and mfa = false
+- id: sql.accounts.no_mfa
+  title: Every active account has MFA where the system reports it
+  requires:
+  - accounts
+  query: with m as (select system, coalesce(person_id, username, cast(rowid as varchar)) as k, min(person_id) as person_id, min(username) as username, min(status) as status, bool_or(is_admin) as is_admin, bool_and(mfa) as mfa from accounts group by system, coalesce(person_id, username, cast(rowid as varchar))) select system, person_id, username from m where coalesce(status, 'active') = 'active' and mfa = false
+- id: sql.accounts.dormant_90d
+  title: No active account is unused for more than 90 days
+  requires:
+  - accounts
+  query: with n as (select timezone('UTC', try_cast(case when regexp_matches(cast(value as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(value as varchar) when regexp_matches(cast(value as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(value as varchar) || ' 00:00:00+00' else cast(value as varchar) || '+00' end as timestamptz)) as now from params where key = 'now') select a.system, a.person_id, a.username, cast(a.last_login as varchar) as last_login from accounts a, n where a.status = 'active' and timezone('UTC', try_cast(case when regexp_matches(cast(a.last_login as varchar), '[T ][0-9:.]+(Z|[+-][0-9]{2}(:?[0-9]{2})?)$') then cast(a.last_login as varchar) when regexp_matches(cast(a.last_login as varchar), '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') then cast(a.last_login as varchar) || ' 00:00:00+00' else cast(a.last_login as varchar) || '+00' end as timestamptz)) < n.now - interval 90 day
+- id: sql.accounts.no_matching_person
+  title: Every active account maps to a person known to the HRIS
+  requires:
+  - accounts
+  - people
+  query: select a.system, a.person_id from accounts a where a.status = 'active' and a.person_id is not null and not exists (select 1 from people p where p.person_id = a.person_id)
+- id: sql.accounts.shared_generic
+  title: No active shared or generic account names (admin, root, test, service...)
+  requires:
+  - accounts
+  query: select system, username from accounts where status = 'active' and username is not null and regexp_matches(lower(username), '^(admin|administrator|root|test|guest|shared|generic|service|svc|noreply|support|info|sales|helpdesk|demo)([-_.0-9].*)?$')
+- id: sql.accounts.admins_over_threshold
+  title: No system has more than 5 active administrators
+  requires:
+  - accounts
+  query: with m as (select system, coalesce(person_id, username, cast(rowid as varchar)) as k, min(person_id) as person_id, min(username) as username, min(status) as status, bool_or(is_admin) as is_admin, bool_and(mfa) as mfa from accounts group by system, coalesce(person_id, username, cast(rowid as varchar))) select system, count(*) as admins from m where coalesce(status, 'active') = 'active' and is_admin group by system having count(*) > 5
+- id: sql.accounts.mfa_unknown_system
+  title: MFA status is reported for every account source (evidence gap list)
+  requires:
+  - accounts
+  query: select system, count(*) as accounts from accounts group by system having count(mfa) = 0

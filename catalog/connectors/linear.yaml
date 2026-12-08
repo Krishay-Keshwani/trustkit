@@ -1,0 +1,53 @@
+# Personal API keys go in the Authorization header WITHOUT a 'Bearer ' prefix (OAuth tokens use Bearer: set auth.prefix accordingly).
+# Incidents = issues carrying a label named exactly 'incident' (label text is embedded in the query: edit the file for another label).
+# Priority 1 urgent->critical, 2 high, 3 medium, 0/4 -> low. No MFA or last-login data in the users API. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: linear
+title: Linear (users, incident-labelled issues)
+category: ticketing
+base_url: https://api.linear.app
+allowed_host_suffix: .linear.app
+auth:
+  type: header
+  header: Authorization
+  prefix: ''
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /graphql
+    method: POST
+    graphql: 'query($cursor: String) { users(first: 100, after: $cursor) { pageInfo { hasNextPage endCursor } nodes { id email active admin } } }'
+  records: data.users.nodes
+  fields:
+    email: email
+    status: active && 'active' || 'suspended'
+    is_admin: admin
+  paginate:
+    type: cursor
+    cursor_path: data.users.pageInfo.hasNextPage && data.users.pageInfo.endCursor
+  constants:
+    system: linear
+    username: null
+    mfa: null
+    last_login: null
+    person_id: null
+- name: incidents
+  request:
+    path: /graphql
+    method: POST
+    graphql: 'query($cursor: String) { issues(first: 100, after: $cursor, filter: { labels: { name: { eq: "incident" } } }) { pageInfo { hasNextPage endCursor } nodes { identifier title createdAt completedAt priority state { name type } } } }'
+  records: data.issues.nodes
+  fields:
+    incident_id: identifier
+    title: title
+    status: state.name
+    severity: priority == `1` && 'critical' || priority == `2` && 'high' || priority == `3` && 'medium' || 'low'
+    detected_at: createdAt
+    resolved_at: completedAt
+  paginate:
+    type: cursor
+    cursor_path: data.issues.pageInfo.hasNextPage && data.issues.pageInfo.endCursor
+  constants:
+    reported_to_regulator_at: null
+    person_id: null
+docs_url: https://linear.app/developers/graphql

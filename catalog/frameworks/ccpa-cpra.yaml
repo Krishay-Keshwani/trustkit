@@ -1,0 +1,62 @@
+# fw-regional mapped framework
+id: ccpa-cpra
+name: California Consumer Privacy Act (as amended by CPRA) and CPPA Regulations
+version: "Cal. Civ. Code 1798.100 et seq + 11 CCR 7000 et seq (incl. 2025 ADMT, risk assessment and cybersecurity audit rules)"
+source_url: https://cppa.ca.gov/regulations/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: statute sections and regulation sections imposing obligations on businesses (including service provider and contractor terms); definitions, exemptions, enforcement and Agency-institutional sections are excluded. Phased effective dates for the 2025 rules apply."
+category: privacy
+jurisdiction: US-CA
+verified: false
+requirements:
+  "1798.100(a)": "Notice at collection of categories, purposes, sale or sharing and retention"
+  "1798.100(c)": Collection and use reasonably necessary and proportionate to disclosed purposes
+  "1798.100(d)": "Contracts with third parties, service providers and contractors receiving personal information"
+  "1798.100(e)": Implement reasonable security procedures and practices
+  "1798.105": Right to delete personal information
+  "1798.106": Right to correct inaccurate personal information
+  "1798.110": Right to know what personal information is collected
+  "1798.115": Right to know what personal information is sold or shared
+  "1798.120": Right to opt out of sale or sharing (opt-in for minors)
+  "1798.121": Right to limit use and disclosure of sensitive personal information
+  "1798.125": Non-discrimination and financial incentives
+  "1798.130": Methods for submitting requests and response timelines
+  "1798.135": Opt-out links and opt-out preference signals
+  "CCR-7002": Restrictions on collection and use aligned to consumer expectations
+  "CCR-7004": Symmetrical request and consent methods without dark patterns
+  "CCR-7010": Required notices overview
+  "CCR-7011": Privacy policy content
+  "CCR-7012": Notice at collection content
+  "CCR-7013": Notice of right to opt out of sale or sharing
+  "CCR-7014": Notice of right to limit use of sensitive personal information
+  "CCR-7016": Notice of financial incentive
+  "CCR-7022": Handling requests to delete
+  "CCR-7023": Handling requests to correct
+  "CCR-7024": Handling requests to know
+  "CCR-7025": Honouring opt-out preference signals
+  "CCR-7026": Handling requests to opt out of sale or sharing
+  "CCR-7027": Handling requests to limit use of sensitive personal information
+  "CCR-7028": Requests to opt in after opting out
+  "CCR-7050": Restrictions on service providers and contractors
+  "CCR-7051": Contract requirements for service providers and contractors
+  "CCR-7053": Contract requirements for third parties
+  "CCR-7060": Verification of consumer requests
+  "CCR-7070": Consumers under 16 years of age
+  "CCR-7080": Discriminatory practices
+  "CCR-7100": Training of individuals handling consumer inquiries
+  "CCR-7101": Record-keeping of consumer requests for 24 months
+  "CCR-7102": Metrics reporting for businesses handling large volumes
+  "CCR-7120": Requirement to complete a cybersecurity audit
+  "CCR-7121": Timing of cybersecurity audits and reports
+  "CCR-7122": Thoroughness and independence of cybersecurity audits
+  "CCR-7123": Scope of cybersecurity audit
+  "CCR-7124": Cybersecurity audit reports and certification
+  "CCR-7150": When a risk assessment is required
+  "CCR-7151": Stakeholder involvement in risk assessments
+  "CCR-7152": Risk assessment content
+  "CCR-7154": No processing where privacy risks outweigh benefits
+  "CCR-7155": Timing and retention of risk assessments
+  "CCR-7157": Submission of risk assessment information to the Agency
+  "CCR-7200": Automated decision-making technology for significant decisions
+  "CCR-7220": Pre-use notice for automated decision-making technology
+  "CCR-7221": Requests to opt out of automated decision-making technology
+  "CCR-7222": Requests to access automated decision-making technology information

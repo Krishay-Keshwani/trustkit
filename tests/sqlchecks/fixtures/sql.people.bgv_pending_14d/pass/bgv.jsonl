@@ -1,0 +1,3 @@
+{"completed_at": null, "person_id": "p1", "provider": null, "result": "pending", "source": "fixture"}
+{"completed_at": null, "person_id": "p2", "provider": null, "result": "pending", "source": "fixture"}
+{"completed_at": null, "person_id": "p2", "provider": null, "result": "clear", "source": "fixture"}

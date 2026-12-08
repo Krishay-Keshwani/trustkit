@@ -1,0 +1,40 @@
+id: remote-work-and-devices
+title: "Remote work and device security"
+minutes: 20
+pass_score: 80
+body_md: |
+  # Remote work and device security
+
+  Working from home, cafes and airports moves work outside the office network. Your device, and your habits, become the security perimeter.
+
+  ## Your device
+  - Use a company-managed device where provided. Personal devices may be used only if the BYOD policy allows it and the minimum controls below are met.
+  - **Disk encryption on** (BitLocker, FileVault, LUKS), **firewall on**, **anti-malware on**, **automatic updates on**, and a **screen lock of 15 minutes or less** with a password or biometric.
+  - Do not disable or work around management agents or security software. If one blocks legitimate work, ask IT.
+  - Keep separate user accounts if the device is shared with family. Never let others use your work profile.
+
+  ## Your network
+  - Home: change the default router admin password, use WPA2 or WPA3 with a strong passphrase, and install router updates.
+  - Public Wi-Fi: use the company VPN or a trusted mobile hotspot. Avoid sensitive tasks on open networks. Confirm you are connecting to the correct network name.
+  - Never use public USB charging ports for devices that hold sensitive data; carry your own charger.
+
+  ## Your surroundings
+  - Position screens away from windows and onlookers; use a privacy filter when travelling.
+  - Take calls involving confidential topics in private. Smart speakers and assistants may be listening.
+  - Do not leave devices unattended in cars, hotels or cafes. Lock them away when travelling.
+  - Do not print confidential documents at home; if you must, shred them afterwards.
+
+  ## Data handling
+  Store work files only in approved cloud locations. Do not copy them to personal drives, personal email or personal messaging apps.
+
+  ## If something goes wrong
+  Report a lost or stolen device **immediately**, even at night; remote lock and wipe is only possible while the device can be reached. Report suspected malware or a compromised account at once.
+questions:
+  - {q: "A device used for work should have which of these enabled?", options: ["Nothing, if you work from home", "Only an antivirus", "Only a screen saver without a password", "Disk encryption, firewall, anti-malware, automatic updates and screen lock"], answer: 3}
+  - {q: "What is the safest way to work on public Wi-Fi?", options: ["Share files via a public link", "Use the company VPN or a trusted mobile hotspot", "Connect to any open network with the strongest signal", "Disable the firewall for speed"], answer: 1}
+  - {q: "Your work laptop is stolen from your car overnight. What do you do?", options: ["Report it immediately so it can be locked and wiped", "Wait until Monday", "Try to find it yourself first", "Report it only if it contained customer data"], answer: 0}
+  - {q: "What is the maximum automatic screen-lock time?", options: ["There is no limit at home", "4 hours", "15 minutes", "1 hour"], answer: 2}
+  - {q: "Where should work files be stored?", options: ["On a personal cloud drive", "In your personal email drafts", "On a personal USB stick", "In approved company cloud locations"], answer: 3}
+  - {q: "What should you do at home to secure your router?", options: ["Disable encryption to improve speed", "Change the default admin password, use WPA2/WPA3 and keep it updated", "Share the admin password with neighbours", "Leave the default admin password"], answer: 1}
+  - {q: "Can family members use your work laptop?", options: ["Yes, if they use your login", "Yes, if you stay beside them", "Yes, for homework only", "No, it is for authorised personnel only"], answer: 3}
+  - {q: "A management agent slows your laptop. What should you do?", options: ["Uninstall it", "Ask IT for help; do not disable it", "Ignore the agent's update requests", "Block it in the firewall"], answer: 1}

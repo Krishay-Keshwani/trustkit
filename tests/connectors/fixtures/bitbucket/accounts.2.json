@@ -1,0 +1,14 @@
+{
+  "pagelen": 2,
+  "values": [
+    {
+      "type": "workspace_membership",
+      "permission": "collaborator",
+      "user": {
+        "nickname": "carol-dev",
+        "display_name": "Carol",
+        "uuid": "{u3}"
+      }
+    }
+  ]
+}

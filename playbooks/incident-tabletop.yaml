@@ -1,0 +1,45 @@
+id: incident-tabletop
+title: Incident response tabletop exercise
+description: Plan, run and record an incident tabletop (INC-01.M2) including regulator clocks.
+steps:
+- id: plan
+  title: Plan the scenario
+  kind: task
+  body: Draft a realistic scenario (e.g. leaver account misuse, data exposure, ransomware) with injects, participants by ROLE, and regulator clocks (GDPR 72h, CERT-In 6h) relevant to the client.
+  depends_on: []
+- id: approve-scenario
+  title: Approve scenario and schedule
+  kind: approval
+  body: 'Human gate: confirm the scenario, participants and date with the client. Complete to release preparation.'
+  depends_on:
+  - plan
+- id: prepare
+  title: Prepare facilitation pack
+  kind: task
+  body: Prepare the agenda, injects, decision log and timing sheet. Confirm the incident response plan (INC-01.M1) is current.
+  depends_on:
+  - approve-scenario
+- id: run
+  title: Facilitate and record the exercise
+  kind: task
+  body: Run the exercise with the participants (a human facilitates); record decisions, timings and gaps. Use `trust incident add` only for real incidents, not for the exercise.
+  depends_on:
+  - prepare
+- id: lessons
+  title: Write lessons learned and actions
+  kind: task
+  body: Produce the exercise record with lessons learned and owner-assigned actions (`trust task`).
+  depends_on:
+  - run
+- id: approve-record
+  title: Approve the record
+  kind: approval
+  body: 'Human gate: the incident lead approves the record before it is filed as evidence.'
+  depends_on:
+  - lessons
+- id: file
+  title: File evidence and update the runbook
+  kind: task
+  body: '`trust evidence add <slug> C:/path/tabletop.md --spec INC-01.M2`; propose runbook changes.'
+  depends_on:
+  - approve-record

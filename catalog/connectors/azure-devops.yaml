@@ -1,0 +1,50 @@
+# Secret env var holds '<any-name>:<PAT>' (HTTP basic, PAT as password; scope Code: Read). Branch policies live in /_apis/policy/configurations
+#   and are keyed by repository GUID + ref: not joinable to the repo list here -> protected/required_reviews null. Needs sub-requests.
+# Both lists are offset/continuation paged ($skip / x-ms-continuationtoken header): only the first 100 PRs/repos are read ->
+#   core_change_request 'offset pagination' + 'continuation token from response header'. Accounts live on vssps.dev.azure.com (different base
+#   path): not shipped. Author/approvers use stable identity GUIDs (not emails) so self-approval can be compared; vote>=5 = approved. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: azure-devops
+title: Azure DevOps (repositories, completed pull requests)
+category: code
+base_url: https://dev.azure.com/{settings.organization}
+allowed_host_suffix: dev.azure.com
+auth:
+  type: basic
+settings_required:
+- organization
+datasets:
+- name: repos
+  request:
+    path: /_apis/git/repositories
+    params:
+      api-version: '7.1'
+  records: value
+  fields:
+    repo: name
+    default_branch: defaultBranch
+    visibility: project.visibility
+  constants:
+    system: azure-devops
+    protected: null
+    required_reviews: null
+    person_id: null
+- name: changes
+  request:
+    path: /_apis/git/pullrequests
+    params:
+      searchCriteria.status: completed
+      $top: '100'
+      api-version: '7.1'
+  records: value
+  fields:
+    repo: repository.name
+    change_id: pullRequestId
+    author: createdBy.id
+    approvers: reviewers[?vote >= `5`].id
+    approvals: length(reviewers[?vote >= `5`])
+    merged_at: closedDate
+  constants:
+    system: azure-devops
+    ticket_ref: null
+    person_id: null
+docs_url: https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-requests-by-project

@@ -1,0 +1,23 @@
+# fw-regional digitised framework (no mapping)
+id: us-ctdpa
+name: Connecticut Data Privacy Act
+version: Conn. Gen. Stat. 42-515 et seq (as amended)
+source_url: https://portal.ct.gov/ag/sections/privacy/the-connecticut-data-privacy-act
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: controller and processor duties and rights handling; definitions and enforcement excluded."
+category: privacy
+jurisdiction: US-CT
+verified: false
+requirements:
+  "42-518(a)": "Honour rights to access, correct, delete, port and opt out"
+  "42-518(b)": Respond within 45 days
+  "42-518(c)": Appeal process
+  "42-518(e)": Honour opt-out preference signals
+  "42-520(a)(1)": Data minimisation
+  "42-520(a)(2)": Purpose limitation
+  "42-520(a)(3)": Reasonable data security
+  "42-520(a)(4)": Consent for sensitive data and consumer health data
+  "42-520(c)": Privacy notice content
+  "42-520(d)": Disclose sale and targeted advertising and how to opt out
+  "42-521": Processor duties and contracts
+  "42-522": Data protection assessments
+  "42-529a": Duties of online services offered to minors

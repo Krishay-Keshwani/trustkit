@@ -1,0 +1,29 @@
+# fw-regional digitised framework (no mapping)
+id: uae-pdpl
+name: UAE Personal Data Protection Law
+version: Federal Decree-Law No. 45 of 2021
+source_url: https://u.ae/en/about-the-uae/digital-uae/data/data-protection-laws
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level controller and processor obligations; executive regulations pending at time of preparation."
+category: privacy
+jurisdiction: AE
+verified: false
+requirements:
+  "Art.4": Cases where processing without consent is permitted
+  "Art.5": Controls for processing personal data
+  "Art.6": Conditions for valid consent
+  "Art.7": General obligations of the controller
+  "Art.8": General obligations of the processor
+  "Art.9": Report personal data breaches to the Data Office and data subjects
+  "Art.10": Appointment of a data protection officer
+  "Art.11": Duties of the data protection officer
+  "Art.13": Right to obtain information
+  "Art.14": Right to data portability
+  "Art.15": Right to correction or erasure
+  "Art.16": Right to restrict processing
+  "Art.17": Right to stop processing
+  "Art.18": Right to object to automated processing
+  "Art.19": Means of communication with the controller
+  "Art.20": Personal data security
+  "Art.21": Assessment of the impact of processing
+  "Art.22": Cross-border transfer with adequate protection
+  "Art.23": Cross-border transfer in the absence of adequate protection

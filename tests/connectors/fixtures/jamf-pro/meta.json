@@ -1,0 +1,20 @@
+{
+  "settings": {
+    "domain": "acme.jamfcloud.com"
+  },
+  "expect": {
+    "devices": {
+      "encrypted": [
+        true,
+        false
+      ],
+      "firewall": [
+        true,
+        false
+      ],
+      "os": [
+        "macos"
+      ]
+    }
+  }
+}

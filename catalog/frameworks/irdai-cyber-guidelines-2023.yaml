@@ -1,0 +1,33 @@
+# fw-regional digitised framework (no mapping)
+id: irdai-cyber-guidelines-2023
+name: IRDAI Information and Cyber Security Guidelines
+version: IRDAI guidelines of 24 April 2023
+source_url: https://irdai.gov.in/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: section-level obligations on insurers and intermediaries; titles paraphrased, IDs local to this catalog."
+category: financial
+jurisdiction: IN
+verified: false
+requirements:
+  "IC-01": Board-approved information and cyber security policy
+  "IC-02": Information Security Risk Management Committee
+  "IC-03": Appoint a CISO with defined responsibilities
+  "IC-04": Information asset management and classification
+  "IC-05": Information security risk assessment
+  "IC-06": Human resource security and awareness
+  "IC-07": Access control and privileged access management
+  "IC-08": Cryptography
+  "IC-09": Physical and environmental security
+  "IC-10": Operations security incl. patching and malware protection
+  "IC-11": Communications and network security
+  "IC-12": Application security and secure development
+  "IC-13": Third-party and outsourcing security
+  "IC-14": Cloud security
+  "IC-15": Security operations centre and monitoring
+  "IC-16": Report cyber incidents to CERT-In within 6 hours and to IRDAI
+  "IC-17": Retain ICT logs for 180 days within India
+  "IC-18": Synchronise clocks to NIC or NPL NTP servers
+  "IC-19": Business continuity and disaster recovery
+  "IC-20": Data security and data localisation
+  "IC-21": Remote working and mobile device security
+  "IC-22": Annual comprehensive cyber security audit by CERT-In empanelled auditor
+  "IC-23": Vulnerability assessment and penetration testing

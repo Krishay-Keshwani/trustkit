@@ -1,0 +1,32 @@
+# fw-regional digitised framework (no mapping)
+id: sox-itgc
+name: SOX IT General Controls (common domains)
+version: Common ITGC domains used for SOX 404 / PCAOB AS 2201 audits (paraphrased)
+source_url: https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201
+license_note: "IDs with paraphrased titles only; the full text is copyright of its publisher and clients need a licensed copy. Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: common ITGC objectives over financially significant systems as typically scoped by auditors; there is no official list, so IDs are local to this catalog."
+category: financial
+jurisdiction: US
+verified: false
+requirements:
+  "APD-01": User access provisioning is authorised
+  "APD-02": Terminated user access is removed timely
+  "APD-03": Periodic user access reviews
+  "APD-04": Privileged and administrator access is restricted and monitored
+  "APD-05": Authentication and password parameters
+  "APD-06": Segregation of incompatible duties
+  "APD-07": Direct database and data change access restricted
+  "PC-01": Program changes are authorised
+  "PC-02": Program changes are tested
+  "PC-03": Program changes are approved before migration
+  "PC-04": Developers cannot migrate their own changes to production
+  "PC-05": Emergency changes are controlled and reviewed
+  "PC-06": Configuration changes to financially significant applications are controlled
+  "PD-01": New system development and acquisition follow an SDLC
+  "PD-02": Data conversion is validated
+  "CO-01": Batch job scheduling and monitoring
+  "CO-02": Backup and recovery
+  "CO-03": Incident and problem management
+  "ELC-01": IT governance and IT risk assessment
+  "ELC-02": Service organisation (SOC 1) report review and complementary user entity controls
+  "ELC-03": End-user computing controls
+  "ELC-04": Completeness and accuracy of information produced by the entity

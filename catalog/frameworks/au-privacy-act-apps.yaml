@@ -1,0 +1,27 @@
+# fw-regional digitised framework (no mapping)
+id: au-privacy-act-apps
+name: Australian Privacy Principles (Privacy Act 1988)
+version: Privacy Act 1988 Schedule 1 + Part IIIC (as amended 2024)
+source_url: https://www.oaic.gov.au/privacy/australian-privacy-principles
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: the 13 APPs, the automated decision disclosure added in 2024 and the Notifiable Data Breaches scheme duties."
+category: privacy
+jurisdiction: AU
+verified: false
+requirements:
+  "APP1": Open and transparent management of personal information
+  "APP1.7": Disclose substantially automated decisions in the privacy policy
+  "APP2": Anonymity and pseudonymity
+  "APP3": Collection of solicited personal information
+  "APP4": Dealing with unsolicited personal information
+  "APP5": Notification of the collection of personal information
+  "APP6": Use or disclosure of personal information
+  "APP7": Direct marketing
+  "APP8": Cross-border disclosure of personal information
+  "APP9": "Adoption, use or disclosure of government related identifiers"
+  "APP10": Quality of personal information
+  "APP11": Security of personal information
+  "APP12": Access to personal information
+  "APP13": Correction of personal information
+  "NDB-26WH": Assess a suspected eligible data breach within 30 days
+  "NDB-26WK": Prepare a statement and notify the Commissioner
+  "NDB-26WL": Notify affected individuals

@@ -1,0 +1,15 @@
+{
+  "settings": {},
+  "expect": {
+    "accounts": {
+      "mfa": [
+        true,
+        false
+      ],
+      "is_admin": [
+        true,
+        false
+      ]
+    }
+  }
+}

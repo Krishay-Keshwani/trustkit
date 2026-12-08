@@ -1,0 +1,42 @@
+# fw-regional mapped framework
+id: rbi-itgov-md-2023
+name: "RBI Master Direction on IT Governance, Risk, Controls and Assurance Practices"
+version: RBI/2023-24/107 of 7 November 2023 (effective 1 April 2024)
+source_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12562
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: chapter/section level obligations on regulated entities in Chapters II-VI (governance, IT infrastructure and services, IT and information security risk, BCP/DR, IS audit); titles are paraphrased and section IDs are local to this catalog."
+category: financial
+jurisdiction: IN
+verified: false
+requirements:
+  "II-A": Board-approved IT governance framework
+  "II-B": Board of Directors responsibilities for IT and cyber risk
+  "II-C": IT Strategy Committee of the Board constituted and meeting at least quarterly
+  "II-D": Senior management responsibilities for IT and information security
+  "II-E": IT Steering Committee
+  "II-F": Head of IT function
+  "III-A": IT service management framework
+  "III-B": Third-party arrangements risk management
+  "III-C": Capacity management
+  "III-D": Project management for IT projects
+  "III-E": Change and patch management
+  "III-F": Data migration controls
+  "III-G": Audit trails for IT systems
+  "III-H": IT asset inventory and classification
+  "III-I": End-of-life and legacy system management
+  "IV-A": IT and information security risk management framework
+  "IV-B": Board-approved information security policy
+  "IV-C": Chief Information Security Officer role and independence
+  "IV-D": Security operations centre and continuous monitoring
+  "IV-E": Vulnerability assessment and penetration testing
+  "IV-F": "Cyber incident response, recovery and reporting to RBI"
+  "IV-G": Cryptographic controls and data leakage prevention
+  "IV-H": Identity and access management including privileged access
+  "IV-I": Secure application development and testing
+  "IV-J": Information security awareness and training
+  "IV-K": Network security and segmentation
+  "V-A": Business continuity and disaster recovery policy with RTO and RPO
+  "V-B": Periodic DR drills for critical systems
+  "V-C": Backup management and restoration testing
+  "VI-A": Risk-based IS audit policy and function
+  "VI-B": Audit Committee of the Board oversight of IS audit
+  "VI-C": "Coverage, periodicity and use of computer-assisted audit techniques"

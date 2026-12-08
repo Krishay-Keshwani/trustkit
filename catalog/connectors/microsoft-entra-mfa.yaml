@@ -1,0 +1,32 @@
+# Needs Graph permission AuditLog.Read.All (+ Reports.Read.All); Entra P1 licence. Token via client-credentials -> core_change_request
+#   'OAuth token exchange'. Rows carry status=null / last_login=null; SQL checks merge them with microsoft-entra rows by (system, person_id).
+# Two connectors are needed because a connector may only declare one 'accounts' dataset -> core_change_request 'multiple requests per dataset'. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: microsoft-entra-mfa
+title: Microsoft Entra ID MFA registration report (Graph)
+category: identity
+base_url: https://graph.microsoft.com
+allowed_host_suffix: .microsoft.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: accounts
+  request:
+    path: /v1.0/reports/authenticationMethods/userRegistrationDetails
+    params:
+      $top: '999'
+  records: value
+  fields:
+    email: userPrincipalName
+    is_admin: isAdmin
+    mfa: isMfaRegistered
+  paginate:
+    type: next_url
+    cursor_path: '"@odata.nextLink"'
+  constants:
+    system: microsoft-entra
+    username: null
+    status: null
+    last_login: null
+    person_id: null
+docs_url: https://learn.microsoft.com/en-us/graph/api/authenticationmethodsroot-list-userregistrationdetails

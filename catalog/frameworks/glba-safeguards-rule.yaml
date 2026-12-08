@@ -1,0 +1,28 @@
+# fw-regional digitised framework (no mapping)
+id: glba-safeguards-rule
+name: FTC GLBA Safeguards Rule
+version: 16 CFR Part 314 (as amended 2021 and 2023)
+source_url: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-314
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: elements of the information security program in 314.4."
+category: financial
+jurisdiction: US
+verified: false
+requirements:
+  "314.4(a)": Designate a qualified individual
+  "314.4(b)": Written risk assessment
+  "314.4(c)(1)": Access controls and least privilege
+  "314.4(c)(2)": Data and systems inventory
+  "314.4(c)(3)": Encrypt customer information in transit and at rest
+  "314.4(c)(4)": Secure development practices and testing of external applications
+  "314.4(c)(5)": Multi-factor authentication
+  "314.4(c)(6)": Secure disposal within two years and periodic retention review
+  "314.4(c)(7)": Change management
+  "314.4(c)(8)": Monitor and log authorised user activity
+  "314.4(d)(1)": Regularly test or monitor safeguard effectiveness
+  "314.4(d)(2)": Continuous monitoring or annual penetration tests and semi-annual vulnerability assessments
+  "314.4(e)": Security awareness training and qualified personnel
+  "314.4(f)": Oversee service providers
+  "314.4(g)": Evaluate and adjust the program
+  "314.4(h)": Written incident response plan
+  "314.4(i)": Qualified individual reports to the board at least annually
+  "314.4(j)": Notify the FTC within 30 days of a notification event affecting 500 or more consumers

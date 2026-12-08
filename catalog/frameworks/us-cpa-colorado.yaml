@@ -1,0 +1,26 @@
+# fw-regional digitised framework (no mapping)
+id: us-cpa-colorado
+name: Colorado Privacy Act
+version: C.R.S. 6-1-1301 et seq + 4 CCR 904-3 rules (as amended)
+source_url: https://coag.gov/resources/colorado-privacy-act/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: controller and processor duties and rights handling; definitions, enforcement and AG rule-making excluded."
+category: privacy
+jurisdiction: US-CO
+verified: false
+requirements:
+  "6-1-1306(1)": "Honour rights to opt out, access, correct, delete and port"
+  "6-1-1306(1)(a)(IV)": Honour universal opt-out mechanisms
+  "6-1-1306(2)": Respond within 45 days
+  "6-1-1306(3)": Appeal process
+  "6-1-1308(1)": Duty of transparency - privacy notice
+  "6-1-1308(2)": Duty of purpose specification
+  "6-1-1308(3)": Duty of data minimisation
+  "6-1-1308(4)": Duty to avoid secondary use
+  "6-1-1308(5)": Duty of care - reasonable security
+  "6-1-1308(6)": Duty to avoid unlawful discrimination
+  "6-1-1308(7)": Consent for sensitive data
+  "6-1-1308.5": Heightened duties for minors' data
+  "6-1-1305": Processor duties and contracts
+  "6-1-1309": Data protection assessments
+  "6-1-1314": Biometric identifier policy and retention
+  "Rule-7.08": Refresh consent periodically

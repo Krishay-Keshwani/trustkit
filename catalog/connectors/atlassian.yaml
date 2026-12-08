@@ -1,0 +1,30 @@
+# Needs an organisation API key (Bearer). MFA is enforced by the IdP/Atlassian Guard and is not in this payload (mfa null); no admin flag.
+# account_status active->active, inactive->suspended, closed->deprovisioned. last_active may be a date or date-time (both ISO). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: atlassian
+title: Atlassian Cloud organisation users (Admin API)
+category: identity
+base_url: https://api.atlassian.com
+allowed_host_suffix: .atlassian.com
+auth:
+  type: bearer
+settings_required:
+- org_id
+datasets:
+- name: accounts
+  request:
+    path: /admin/v1/orgs/{settings.org_id}/users
+  records: data
+  fields:
+    email: email
+    status: account_status == 'active' && 'active' || account_status == 'inactive' && 'suspended' || 'deprovisioned'
+    last_login: last_active
+  paginate:
+    type: next_url
+    cursor_path: links.next
+  constants:
+    system: atlassian
+    username: null
+    is_admin: null
+    mfa: null
+    person_id: null
+docs_url: https://developer.atlassian.com/cloud/admin/organization/rest/api-group-users/#api-v1-orgs-orgid-users-get

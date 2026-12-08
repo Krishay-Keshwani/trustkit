@@ -1,0 +1,37 @@
+# fw-regional digitised framework (no mapping)
+id: china-pipl
+name: China Personal Information Protection Law (PIPL)
+version: PIPL (2021) + Network Data Security Management Regulations (2024)
+source_url: http://www.npc.gov.cn/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level obligations on personal information handlers; regulator provisions excluded."
+category: privacy
+jurisdiction: CN
+verified: false
+requirements:
+  "Art.5-9": "Lawfulness, purpose limitation, minimisation, openness, accuracy and security principles"
+  "Art.13": Legal bases for processing
+  "Art.14": Consent requirements and separate consent
+  "Art.17": Notice before processing
+  "Art.21": Entrusted processing contracts and supervision
+  "Art.23": Provision to other handlers with separate consent
+  "Art.24": Automated decision-making transparency and opt-out
+  "Art.26": Image and identity collection in public places
+  "Art.28": Sensitive personal information necessity and safeguards
+  "Art.29": Separate consent for sensitive personal information
+  "Art.31": Minors under 14 - guardian consent and specific rules
+  "Art.38": "Cross-border transfer mechanisms (assessment, certification, standard contract)"
+  "Art.39": Notice and separate consent for cross-border transfer
+  "Art.40": Localisation for CIIOs and high-volume handlers
+  "Art.44": Right to know and decide
+  "Art.45": "Right to access, copy and portability"
+  "Art.46": Right to correction
+  "Art.47": Deletion obligations
+  "Art.48": Right to explanation of processing rules
+  "Art.50": Mechanism to accept and handle requests
+  "Art.51": "Security measures (policies, classification, encryption, access, training, incident plans)"
+  "Art.52": Designate a personal information protection officer
+  "Art.53": Overseas handlers designate a representative in China
+  "Art.54": Regular compliance audits
+  "Art.55": Personal information protection impact assessment
+  "Art.57": Incident remediation and notification
+  "Art.58": Additional obligations of large platform handlers

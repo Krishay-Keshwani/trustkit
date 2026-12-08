@@ -1,0 +1,41 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "pullRequestId": 101,
+      "status": "completed",
+      "closedDate": "2026-12-03T10:00:00.0000000Z",
+      "createdBy": {
+        "id": "g-alice",
+        "displayName": "Alice"
+      },
+      "repository": {
+        "name": "web"
+      },
+      "reviewers": [
+        {
+          "id": "g-bob",
+          "vote": 10,
+          "isRequired": true
+        },
+        {
+          "id": "g-carol",
+          "vote": 0
+        }
+      ]
+    },
+    {
+      "pullRequestId": 99,
+      "status": "completed",
+      "closedDate": "2026-11-25T10:00:00Z",
+      "createdBy": {
+        "id": "g-alice",
+        "displayName": "Alice"
+      },
+      "repository": {
+        "name": "docs"
+      },
+      "reviewers": []
+    }
+  ]
+}

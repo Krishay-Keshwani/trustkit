@@ -1,0 +1,34 @@
+# Register controls (id namespace 90-94, owned by the registers stream).
+# Evidence is produced by `trust policy|risk|vendor|privacy|assets` commands.
+- id: PRV-90
+  domain: Privacy
+  title: Record of processing activities maintained
+  statement: "A record of processing activities (purpose, lawful basis, data categories, recipients, transfers, retention, security measures) is maintained and reviewed at least annually."
+  frequency: annual
+  owner_role: Privacy Lead
+  evidence:
+    - {id: PRV-90.M1, description: "Validated record of processing activities (RoPA) export", kind: manual, freshness_days: 365}
+- id: PRV-91
+  domain: Privacy
+  title: DPIA performed for high-risk processing
+  statement: "A data protection impact assessment is completed and approved before processing that is likely to result in high risk to individuals."
+  frequency: event
+  owner_role: Privacy Lead
+  evidence:
+    - {id: PRV-91.M1, description: "Approved DPIA with approver and date", kind: manual, freshness_days: 365}
+- id: PRV-92
+  domain: Privacy
+  title: Data subject requests handled within statutory deadlines
+  statement: "Data subject requests and grievances are logged and answered within the statutory period for the applicable jurisdiction."
+  frequency: quarterly
+  owner_role: Privacy Lead
+  evidence:
+    - {id: PRV-92.M1, description: "Data subject request log with deadline performance", kind: manual, freshness_days: 100}
+- id: AST-93
+  domain: Asset Management
+  title: Asset inventory maintained
+  statement: "An inventory of devices, repositories, applications and systems is maintained from system snapshots and a reviewed manual list."
+  frequency: quarterly
+  owner_role: Head of Operations
+  evidence:
+    - {id: AST-93.M1, description: "Asset register generated from latest snapshots", kind: manual, freshness_days: 100}

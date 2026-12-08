@@ -1,0 +1,40 @@
+id: security-awareness
+title: "Security awareness essentials"
+minutes: 20
+pass_score: 80
+body_md: |
+  # Security awareness essentials
+
+  Everything {{COMPANY}} promises its customers depends on small daily habits. This module covers the habits that prevent most real-world incidents.
+
+  ## Protect your accounts
+  - Use a **unique, long passphrase** for every work account and keep it in the company-approved password manager. Never reuse a work password anywhere else.
+  - Turn on **multi-factor authentication (MFA)** wherever it is offered. Prefer an authenticator app or security key over SMS codes.
+  - Never share a password or an MFA code, not even with IT support. Genuine support staff never need it.
+
+  ## Protect your device
+  - Keep disk encryption, the firewall and anti-malware switched on. Install operating-system updates when prompted, ideally the same day.
+  - Lock your screen whenever you step away (Windows+L, Ctrl+Cmd+Q). Automatic lock must be set to 15 minutes or less.
+  - Only install software from approved sources. Do not plug in USB drives of unknown origin.
+
+  ## Protect data
+  - Know what you are handling: use the data classification labels (Public, Internal, Confidential, Restricted) and share only with people who need the data.
+  - Send files through approved tools with access controls, not through personal email or consumer file-sharing services.
+  - Never copy customer data to your own laptop folders, personal cloud storage or chat tools unless the task requires it and policy allows it.
+
+  ## Spot and report problems
+  - Phishing, lost devices, wrong-recipient emails and suspicious account activity are all reportable. **Report quickly and without fear of blame**: speed limits the damage.
+  - If in doubt, ask the security contact before acting, not after.
+
+  ## Physical and social basics
+  - Challenge or report people without badges in secure areas. Do not hold doors for strangers.
+  - Keep screens out of view in public places and clear your desk of printed confidential material.
+questions:
+  - {q: "Which is the best way to handle a work password?", options: ["Share it with a colleague who is covering for you", "Use one strong password and reuse it across work tools to remember it", "Write it on a sticky note under the keyboard", "Use a unique passphrase stored in the approved password manager"], answer: 3}
+  - {q: "A caller says they are from IT support and asks for your MFA code to fix a problem. What do you do?", options: ["Refuse, end the call and report it to the security contact", "Give only the first three digits", "Ask them to email you and then send the code by email", "Read the code out because they are from IT"], answer: 0}
+  - {q: "What is the maximum idle time before your screen should lock automatically?", options: ["It does not matter if the laptop is at home", "15 minutes or less", "60 minutes", "2 hours"], answer: 1}
+  - {q: "You receive a customer's spreadsheet and want to finish it at home. What is the right approach?", options: ["Upload it to a free file-sharing site", "Copy it to a USB stick for the weekend", "Use the approved remote-access or sync tools; do not copy it to personal storage", "Email it to your personal address"], answer: 2}
+  - {q: "You realise you sent a Confidential file to the wrong external recipient. What should you do?", options: ["Delete the sent email and say nothing", "Report it immediately to the security contact so the impact can be assessed", "Ask the recipient to delete it and consider the matter closed", "Wait to see whether the recipient replies"], answer: 1}
+  - {q: "Which MFA method is generally the strongest?", options: ["SMS text message code", "Security questions", "A hardware security key or authenticator app", "A shared team code"], answer: 2}
+  - {q: "Why should operating-system updates be installed promptly?", options: ["They are optional for experienced users", "They fix known vulnerabilities that attackers actively exploit", "They always make the laptop faster", "They are only cosmetic"], answer: 1}
+  - {q: "A person you do not recognise follows you through a badge-controlled door. What is the best response?", options: ["Politely ask who they are or report them to reception/security", "Hold the next door open too", "Give them your badge to avoid awkwardness", "Ignore it, they probably work here"], answer: 0}

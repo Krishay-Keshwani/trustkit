@@ -1,0 +1,24 @@
+{
+  "value": [
+    {
+      "id": "1",
+      "userPrincipalName": "alice@example.com",
+      "isAdmin": true,
+      "isMfaRegistered": true,
+      "isMfaCapable": true,
+      "methodsRegistered": [
+        "microsoftAuthenticatorPush"
+      ],
+      "userType": "member"
+    },
+    {
+      "id": "2",
+      "userPrincipalName": "bob@example.com",
+      "isAdmin": false,
+      "isMfaRegistered": false,
+      "isMfaCapable": false,
+      "methodsRegistered": [],
+      "userType": "member"
+    }
+  ]
+}

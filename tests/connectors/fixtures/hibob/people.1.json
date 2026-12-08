@@ -1,0 +1,38 @@
+{
+  "employees": [
+    {
+      "id": "b1",
+      "email": "alice@example.com",
+      "displayName": "Alice A",
+      "work": {
+        "department": "Engineering",
+        "site": "London",
+        "startDate": "2023-04-03",
+        "reportsTo": {
+          "email": "carol@example.com"
+        }
+      },
+      "internal": {
+        "lifecycleStatus": "Employed",
+        "terminationDate": null
+      }
+    },
+    {
+      "id": "b2",
+      "email": "bob@example.com",
+      "displayName": "Bob B",
+      "work": {
+        "department": "Sales",
+        "site": "Remote",
+        "startDate": "2022-01-10",
+        "reportsTo": {
+          "email": "carol@example.com"
+        }
+      },
+      "internal": {
+        "lifecycleStatus": "Terminated",
+        "terminationDate": "2026-10-31"
+      }
+    }
+  ]
+}

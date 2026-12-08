@@ -1,0 +1,43 @@
+{
+  "data": [
+    {
+      "id": "i-1",
+      "type": "issue",
+      "attributes": {
+        "title": "Prototype Pollution",
+        "effective_severity_level": "high",
+        "status": "open",
+        "created_at": "2026-10-20T10:00:00.000Z",
+        "updated_at": "2026-10-21T10:00:00.000Z"
+      },
+      "relationships": {
+        "scan_item": {
+          "data": {
+            "id": "proj-1",
+            "type": "project"
+          }
+        }
+      }
+    },
+    {
+      "id": "i-2",
+      "type": "issue",
+      "attributes": {
+        "title": "ReDoS",
+        "effective_severity_level": "low",
+        "status": "resolved",
+        "created_at": "2026-09-01T10:00:00.000Z",
+        "updated_at": "2026-09-05T10:00:00.000Z"
+      },
+      "relationships": {
+        "scan_item": {
+          "data": {
+            "id": "proj-2",
+            "type": "project"
+          }
+        }
+      }
+    }
+  ],
+  "links": {}
+}

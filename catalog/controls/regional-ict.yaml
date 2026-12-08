@@ -1,0 +1,256 @@
+# fw-regional controls (ID range 50-89). Manual evidence specs.
+- id: ICT-50
+  domain: ICT Risk & Resilience
+  title: ICT risk management framework
+  statement: "A documented ICT and cyber risk management framework (strategy, policies, procedures, tools) is approved by the management body, reviewed at least annually and after major incidents, and independently audited."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: ICT-50.M1
+    description: Approved ICT risk management framework with review record
+    kind: manual
+    freshness_days: 365
+- id: ICT-51
+  domain: ICT Risk & Resilience
+  title: Management body accountability and cyber training
+  statement: "The management body approves and oversees cybersecurity risk measures, defines roles, allocates budget and its members complete regular cybersecurity training."
+  frequency: annual
+  owner_role: CEO
+  evidence:
+  - id: ICT-51.M1
+    description: Board minutes approving cybersecurity measures
+    kind: manual
+    freshness_days: 365
+  - id: ICT-51.M2
+    description: Management body cybersecurity training records
+    kind: manual
+    freshness_days: 365
+- id: ICT-52
+  domain: ICT Risk & Resilience
+  title: ICT asset inventory and classification
+  statement: "ICT and information assets, their criticality, interdependencies and supporting third parties are inventoried, classified and kept current."
+  frequency: quarterly
+  owner_role: Head of IT
+  evidence:
+  - id: ICT-52.M1
+    description: Asset inventory export with classification and owner
+    kind: manual
+    freshness_days: 100
+- id: ICT-53
+  domain: ICT Risk & Resilience
+  title: Business continuity and disaster recovery
+  statement: "ICT business continuity and disaster recovery plans with RTO and RPO are maintained and tested at least annually (critical systems more often), and crisis management arrangements exist."
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: ICT-53.M1
+    description: Approved BCP and DR plan with RTO and RPO
+    kind: manual
+    freshness_days: 365
+  - id: ICT-53.M2
+    description: DR drill or BCP test report
+    kind: manual
+    freshness_days: 365
+- id: ICT-54
+  domain: ICT Risk & Resilience
+  title: Resilience and penetration testing programme
+  statement: "A risk-based testing programme (vulnerability assessment, penetration tests, scenario tests and threat-led penetration testing where required) runs at least annually with remediation tracked."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: ICT-54.M1
+    description: Testing programme and latest test reports
+    kind: manual
+    freshness_days: 365
+- id: ICT-55
+  domain: ICT Risk & Resilience
+  title: "ICT third-party strategy, contracts and exit"
+  statement: "An ICT third-party risk strategy, pre-contract due diligence, concentration risk assessment, mandatory contract clauses and exit plans exist for ICT services supporting critical functions."
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: ICT-55.M1
+    description: Third-party risk strategy and sample contracts with key clauses
+    kind: manual
+    freshness_days: 365
+  - id: ICT-55.M2
+    description: Exit plans for critical ICT providers
+    kind: manual
+    freshness_days: 365
+- id: ICT-56
+  domain: ICT Risk & Resilience
+  title: Crisis and incident communication
+  statement: "Communication plans cover internal escalation, clients, counterparties, media and authorities during incidents, with designated spokespeople and emergency channels."
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: ICT-56.M1
+    description: Crisis communication plan
+    kind: manual
+    freshness_days: 365
+- id: ICT-57
+  domain: ICT Risk & Resilience
+  title: Incident classification and post-incident review
+  statement: "Incidents and cyber threats are classified by defined criteria (clients affected, duration, geography, data loss, criticality, economic impact) and post-incident reviews feed lessons into controls."
+  frequency: event
+  owner_role: CISO
+  evidence:
+  - id: ICT-57.M1
+    description: Incident classification criteria
+    kind: manual
+    freshness_days: 365
+  - id: ICT-57.M2
+    description: Post-incident review reports
+    kind: manual
+    freshness_days: 180
+- id: ICT-58
+  domain: ICT Risk & Resilience
+  title: Secure configuration and network segmentation
+  statement: "Systems are hardened to documented baselines, networks are segmented by criticality and configuration drift is monitored."
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+  - id: ICT-58.M1
+    description: Hardening baselines and network segmentation diagram
+    kind: manual
+    freshness_days: 180
+- id: ICT-59
+  domain: ICT Risk & Resilience
+  title: Patch and end-of-life management
+  statement: "Security patches are applied within defined timelines by risk, and end-of-life systems are tracked and replaced or isolated."
+  frequency: monthly
+  owner_role: Head of IT
+  evidence:
+  - id: ICT-59.M1
+    description: Patch compliance report
+    kind: manual
+    freshness_days: 35
+  - id: ICT-59.M2
+    description: End-of-life system register with treatment
+    kind: manual
+    freshness_days: 180
+- id: ICT-60
+  domain: ICT Risk & Resilience
+  title: Cryptography and key management
+  statement: "A cryptography policy defines approved algorithms, encryption in transit and at rest, and key lifecycle management."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: ICT-60.M1
+    description: Cryptography policy and key management records
+    kind: manual
+    freshness_days: 365
+- id: ICT-61
+  domain: ICT Risk & Resilience
+  title: Secure development lifecycle
+  statement: "Secure development practices (security requirements, code review, SAST and DAST, dependency scanning and an SBOM for critical software) are applied before release."
+  frequency: event
+  owner_role: Head of Engineering
+  evidence:
+  - id: ICT-61.M1
+    description: SDLC policy and sample security test results
+    kind: manual
+    freshness_days: 180
+- id: ICT-62
+  domain: ICT Risk & Resilience
+  title: Data security and leakage prevention
+  statement: "Data is classified and protected against leakage with DLP, removable media controls and secure disposal."
+  frequency: continuous
+  owner_role: CISO
+  evidence:
+  - id: ICT-62.M1
+    description: DLP configuration or monthly DLP report
+    kind: manual
+    freshness_days: 90
+- id: ICT-63
+  domain: ICT Risk & Resilience
+  title: IT governance structure and CISO
+  statement: "IT governance structures (board IT strategy committee, IT steering committee, head of IT and an independent CISO) are constituted with documented mandates and meet at the defined frequency."
+  frequency: quarterly
+  owner_role: CEO
+  evidence:
+  - id: ICT-63.M1
+    description: Committee charters and latest minutes
+    kind: manual
+    freshness_days: 100
+  - id: ICT-63.M2
+    description: CISO appointment and reporting line
+    kind: manual
+    freshness_days: 365
+- id: ICT-64
+  domain: ICT Risk & Resilience
+  title: Capacity and performance management
+  statement: Capacity of critical systems is monitored and planned against forecast demand.
+  frequency: quarterly
+  owner_role: Head of IT
+  evidence:
+  - id: ICT-64.M1
+    description: Capacity review report
+    kind: manual
+    freshness_days: 100
+- id: ICT-65
+  domain: ICT Risk & Resilience
+  title: Physical and environmental security
+  statement: "Data centres and facilities hosting ICT systems have physical access controls, environmental protections and monitored supporting utilities."
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: ICT-65.M1
+    description: Physical security review or provider attestation
+    kind: manual
+    freshness_days: 365
+- id: ICT-66
+  domain: ICT Risk & Resilience
+  title: Threat intelligence and evolving controls
+  statement: "Threat intelligence relevant to the sector is collected and acted on, and emerging technologies and threats are assessed to evolve controls."
+  frequency: quarterly
+  owner_role: CISO
+  evidence:
+  - id: ICT-66.M1
+    description: Threat intelligence briefings with resulting actions
+    kind: manual
+    freshness_days: 100
+- id: ICT-67
+  domain: ICT Risk & Resilience
+  title: Cyber resilience maturity self-assessment
+  statement: A periodic cyber maturity or capability self-assessment (e.g. SEBI Cyber Capability Index) is performed and reported to the board.
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: ICT-67.M1
+    description: Maturity self-assessment and board submission
+    kind: manual
+    freshness_days: 365
+- id: ICT-68
+  domain: ICT Risk & Resilience
+  title: Security operations centre coverage
+  statement: "A security operations centre (in-house or managed) monitors critical systems around the clock with defined use cases, log correlation and escalation."
+  frequency: continuous
+  owner_role: CISO
+  evidence:
+  - id: ICT-68.M1
+    description: SOC coverage statement and use-case list
+    kind: manual
+    freshness_days: 90
+- id: ICT-69
+  domain: ICT Risk & Resilience
+  title: IT project and data migration controls
+  statement: "IT projects follow a governed methodology with risk assessment, and data migrations are verified for completeness and integrity with sign-off."
+  frequency: event
+  owner_role: Head of IT
+  evidence:
+  - id: ICT-69.M1
+    description: Sample of project and migration sign-offs
+    kind: manual
+    freshness_days: 365
+- id: ICT-70
+  domain: ICT Risk & Resilience
+  title: IT service management
+  statement: "IT service management processes (incident, problem, request, change, configuration) are defined with service levels and reviewed."
+  frequency: quarterly
+  owner_role: Head of IT
+  evidence:
+  - id: ICT-70.M1
+    description: Service management reports against service levels
+    kind: manual
+    freshness_days: 100

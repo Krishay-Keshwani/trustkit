@@ -1,0 +1,2 @@
+{"app": "Slack", "category": null, "first_seen": null, "is_ai": false, "source": "fixture", "users": 50, "vendor": "Salesforce"}
+{"app": "ChatGPT", "category": null, "first_seen": null, "is_ai": true, "source": "fixture", "users": 12, "vendor": "OpenAI"}

@@ -1,0 +1,3 @@
+{"is_admin": null, "last_login": "2026-12-01T00:00:00Z", "mfa": null, "person_id": "p1", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": null, "last_login": null, "mfa": null, "person_id": "p2", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": null, "last_login": "2026-06-01T00:00:00Z", "mfa": null, "person_id": "p3", "source": "fixture", "status": "suspended", "system": "okta", "username": null}

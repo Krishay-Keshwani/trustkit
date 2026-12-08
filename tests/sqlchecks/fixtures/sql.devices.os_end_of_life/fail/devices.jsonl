@@ -1,0 +1,2 @@
+{"antimalware": null, "auto_update": null, "device_id": "d1", "encrypted": null, "firewall": null, "last_seen": null, "os": "windows", "os_version": "10.0.19045.5011", "person_id": null, "screen_lock": null, "source": "fixture"}
+{"antimalware": null, "auto_update": null, "device_id": "d2", "encrypted": null, "firewall": null, "last_seen": null, "os": "macos", "os_version": "13.6", "person_id": null, "screen_lock": null, "source": "fixture"}

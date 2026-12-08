@@ -1,0 +1,14 @@
+{
+  "value": [
+    {
+      "id": "d3",
+      "deviceName": "CAROL-IPHONE",
+      "operatingSystem": "iOS",
+      "osVersion": "17.5",
+      "isEncrypted": true,
+      "complianceState": "compliant",
+      "lastSyncDateTime": "2026-12-06T06:00:00Z",
+      "userPrincipalName": "carol@example.com"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+# Use a workspace/repository access token (Bearer). Members have no email in the API (person_id null) and no 2FA flag; branch restrictions are
+#   per repo (/repositories/{ws}/{repo}/branch-restrictions) -> protected stays null (core_change_request 'per-record sub-requests').
+# Pull-request approvals are per repo, so no changes dataset is shipped. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: bitbucket
+title: Bitbucket Cloud (workspace permissions, repositories)
+category: code
+base_url: https://api.bitbucket.org
+allowed_host_suffix: .bitbucket.org
+auth:
+  type: bearer
+settings_required:
+- workspace
+datasets:
+- name: accounts
+  request:
+    path: /2.0/workspaces/{settings.workspace}/permissions
+    params:
+      pagelen: '100'
+  records: values
+  fields:
+    username: user.nickname
+    is_admin: permission == 'owner'
+  paginate:
+    type: next_url
+    cursor_path: next
+  constants:
+    system: bitbucket
+    status: active
+    mfa: null
+    last_login: null
+    person_id: null
+- name: repos
+  request:
+    path: /2.0/repositories/{settings.workspace}
+    params:
+      pagelen: '100'
+  records: values
+  fields:
+    repo: full_name
+    default_branch: mainbranch.name
+    visibility: is_private && 'private' || 'public'
+  paginate:
+    type: next_url
+    cursor_path: next
+  constants:
+    system: bitbucket
+    protected: null
+    required_reviews: null
+    person_id: null
+docs_url: https://developer.atlassian.com/cloud/bitbucket/rest/api-group-workspaces/#api-workspaces-workspace-permissions-get

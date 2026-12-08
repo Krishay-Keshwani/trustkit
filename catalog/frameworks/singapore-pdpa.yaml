@@ -1,0 +1,30 @@
+# fw-regional digitised framework (no mapping)
+id: singapore-pdpa
+name: Singapore Personal Data Protection Act
+version: PDPA 2012 (as amended 2020)
+source_url: https://sso.agc.gov.sg/Act/PDPA2012
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: the data protection obligations in Parts 3-6A and the Do Not Call duty; definitions and Commission provisions excluded."
+category: privacy
+jurisdiction: SG
+verified: false
+requirements:
+  "s.11": Accountability - designate a data protection officer
+  "s.12": Develop and implement policies and practices and make them available
+  "s.13": Consent obligation
+  "s.14": Provision of consent
+  "s.15": Deemed consent
+  "s.15A": Deemed consent by notification with assessment
+  "s.16": Withdrawal of consent
+  "s.17": "Collection, use and disclosure without consent (exceptions incl. legitimate interests)"
+  "s.18": Purpose limitation
+  "s.20": Notification of purposes
+  "s.21": Access to personal data
+  "s.22": Correction of personal data
+  "s.22A": Preservation of copies of personal data on refusal
+  "s.23": Accuracy obligation
+  "s.24": Protection obligation (reasonable security arrangements)
+  "s.25": Retention limitation obligation
+  "s.26": Transfer limitation obligation
+  "s.26C": Assess whether a data breach is notifiable
+  "s.26D": Notify the Commission within 3 calendar days and affected individuals
+  "s.43": Check Do Not Call registers before sending specified messages
