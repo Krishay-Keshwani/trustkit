@@ -1,0 +1,49 @@
+id: data-protection-dpdp-gdpr
+title: "Data protection: DPDP Act and GDPR"
+minutes: 25
+pass_score: 80
+body_md: |
+  # Data protection: DPDP Act and GDPR
+
+  {{COMPANY}} handles personal data about customers, employees and partners. Two laws shape most of what we do: India's **Digital Personal Data Protection Act, 2023 (DPDP)** and the EU/UK **General Data Protection Regulation (GDPR)**. This is awareness material, not legal advice.
+
+  ## Key terms
+  | Idea | DPDP Act | GDPR |
+  |---|---|---|
+  | Who decides why and how data is used | Data Fiduciary | Controller |
+  | Who acts on that party's behalf | Data Processor | Processor |
+  | The individual | Data Principal | Data subject |
+
+  **Personal data** is any information about an identifiable person: names, emails, phone numbers, IDs, device identifiers, location and online identifiers.
+
+  ## Core principles
+  - **Lawful and transparent**: have a valid basis (usually consent under DPDP; GDPR offers six bases such as contract or legitimate interests) and give a clear notice.
+  - **Purpose limitation**: use data only for the purpose it was collected for.
+  - **Data minimisation**: collect and keep only what you need.
+  - **Accuracy and storage limitation**: fix errors; delete data when the purpose ends or the retention period expires.
+  - **Security**: apply reasonable safeguards such as encryption, access control and logging.
+  - **Accountability**: be able to show what you did.
+
+  ## Consent (DPDP)
+  Consent must be free, specific, informed, unconditional and unambiguous, given by a clear affirmative action, and it can be withdrawn as easily as it was given. Children's data (under 18) requires verifiable consent of a parent or guardian.
+
+  ## Individuals' rights
+  Access to information, correction and erasure, grievance redressal, and nominating someone to act for them (DPDP); GDPR adds portability, restriction and objection. Pass any such request to the privacy contact the same day; there are statutory deadlines.
+
+  ## Breaches
+  A personal data breach must be reported internally **immediately**. Regulators and affected individuals may have to be told: under GDPR the authority must be notified within **72 hours** of becoming aware where there is a risk to individuals; under DPDP the Data Protection Board and affected Data Principals must be informed. Penalties are serious: up to INR 250 crore under DPDP for failure to take reasonable security safeguards, and up to EUR 20 million or 4% of worldwide turnover under GDPR.
+
+  ## Everyday rules
+  - Do not export personal data to spreadsheets or personal tools without approval.
+  - Use production data in test environments only if it has been anonymised.
+  - Transfers to new vendors or countries need privacy review first.
+questions:
+  - {q: "Under the DPDP Act, who is the Data Fiduciary?", options: ["The government regulator", "The cloud server that stores the data", "The individual whose data is processed", "The party that decides the purpose and means of processing personal data"], answer: 3}
+  - {q: "Which statement about consent under DPDP is correct?", options: ["Silence or a pre-ticked box is enough", "It is only needed for health data", "It can never be withdrawn", "It must be free, specific, informed, unconditional and unambiguous, and can be withdrawn"], answer: 3}
+  - {q: "Within how long must GDPR breaches that risk individuals be notified to the supervisory authority?", options: ["7 days", "30 days", "Only when the breach is confirmed after the investigation", "72 hours from becoming aware"], answer: 3}
+  - {q: "What does data minimisation mean?", options: ["Store data only on one server", "Delete all data every night", "Collect and keep only the personal data you need for the purpose", "Compress data to save storage"], answer: 2}
+  - {q: "A customer asks you to delete their data. What do you do?", options: ["Pass it to the privacy contact immediately because statutory deadlines apply", "Ignore it unless they ask twice", "Delete a few fields and reply that it is done", "Tell them it is not possible"], answer: 0}
+  - {q: "What is required for processing a child's personal data under the DPDP Act?", options: ["A signed NDA", "The child's own consent", "No special requirement", "Verifiable consent of a parent or guardian"], answer: 3}
+  - {q: "Which is the appropriate use of production customer data in a test environment?", options: ["Always allowed to get realistic tests", "Only if it has been anonymised or explicitly approved", "Allowed if the tester is senior", "Allowed if the test lasts under a week"], answer: 1}
+  - {q: "What is purpose limitation?", options: ["Restricting data to one country", "Using personal data only for the purposes it was collected for", "Limiting how many people have laptops", "Capping the number of records per database"], answer: 1}
+  - {q: "What is the maximum penalty under the DPDP Act for failing to take reasonable security safeguards?", options: ["Up to INR 250 crore", "A written warning only", "No financial penalty", "Up to INR 10,000"], answer: 0}

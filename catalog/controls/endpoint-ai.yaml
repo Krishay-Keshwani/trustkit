@@ -1,0 +1,8 @@
+- id: AIG-100
+  domain: AI Governance
+  title: AI systems inventoried, risk-tiered and approved
+  statement: AI systems and AI-enabled SaaS used by the organisation are inventoried, assigned a risk tier, approved by a named owner and reviewed on a schedule; high-risk uses have human oversight.
+  frequency: quarterly
+  owner_role: Head of Engineering
+  evidence:
+    - {id: AIG-100.M1, description: "AI systems register (risk tier, approval, review date, oversight) validated by trust ai validate", kind: manual, freshness_days: 100}

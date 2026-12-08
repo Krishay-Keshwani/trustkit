@@ -1,0 +1,125 @@
+# AI tools and vendors for shadow-AI discovery. Matching: exact name/alias (normalised) or domain suffix.
+# data_risk = typical risk if staff paste confidential/personal data (low|medium|high); a starting point, not a verdict.
+# Maintained by hand; verify before relying on it in an assessment.
+- {name: "Ada", vendor: "Ada Support", category: "customer-service", data_risk: "high", domains: ["ada.cx"], aliases: [], risk_note: "Customer-facing chatbot processing customer conversations"}
+- {name: "Adobe Firefly", vendor: "Adobe", category: "image", data_risk: "low", domains: ["firefly.adobe.com"], aliases: [], risk_note: "Generative image tools inside a creative suite"}
+- {name: "AI21 Labs", vendor: "AI21 Labs", category: "platform", data_risk: "medium", domains: ["ai21.com", "wordtune.com"], aliases: ["wordtune", "jamba"], risk_note: "Language-model API and writing assistant"}
+- {name: "Amazon Bedrock", vendor: "Amazon Web Services", category: "platform", data_risk: "medium", domains: ["bedrock.amazonaws.com", "bedrock-runtime.amazonaws.com"], aliases: ["aws bedrock"], risk_note: "Application data sent to hosted foundation models inside the customer's AWS account"}
+- {name: "Amazon Q", vendor: "Amazon Web Services", category: "assistant", data_risk: "medium", domains: ["q.aws.amazon.com"], aliases: ["amazon q developer", "amazon q business"], risk_note: "Reads connected enterprise data and source code"}
+- {name: "Anthropic API", vendor: "Anthropic", category: "platform", data_risk: "high", domains: ["api.anthropic.com", "console.anthropic.com"], aliases: ["anthropic"], risk_note: "Application data sent to a third-party model API"}
+- {name: "Anyscale", vendor: "Anyscale", category: "platform", data_risk: "medium", domains: ["anyscale.com"], aliases: [], risk_note: "Managed Ray compute; workloads run in a third-party cloud"}
+- {name: "Azure OpenAI", vendor: "Microsoft", category: "platform", data_risk: "medium", domains: ["oai.azure.com", "openai.azure.com"], aliases: ["azure openai service"], risk_note: "Application data sent to a model endpoint in the customer's own Azure tenant"}
+- {name: "Beautiful.ai", vendor: "Beautiful.ai", category: "productivity", data_risk: "low", domains: ["beautiful.ai"], aliases: [], risk_note: "Presentation generator"}
+- {name: "Bito", vendor: "Bito", category: "coding", data_risk: "high", domains: ["bito.ai"], aliases: [], risk_note: "Code review and chat; code context sent to model providers"}
+- {name: "Bolt", vendor: "StackBlitz", category: "coding", data_risk: "high", domains: ["bolt.new", "stackblitz.com"], aliases: ["bolt.new"], risk_note: "App generator in the browser; code and prompts"}
+- {name: "Cerebras", vendor: "Cerebras", category: "platform", data_risk: "medium", domains: ["cerebras.ai", "cloud.cerebras.ai"], aliases: [], risk_note: "Hosted inference"}
+- {name: "Character.AI", vendor: "Character Technologies", category: "assistant", data_risk: "medium", domains: ["character.ai", "beta.character.ai"], aliases: [], risk_note: "Consumer chat; personal data shared in conversations"}
+- {name: "ChatGLM", vendor: "Zhipu AI", category: "assistant", data_risk: "high", domains: ["chatglm.cn", "z.ai", "zhipuai.cn"], aliases: ["zhipu", "glm"], risk_note: "Hosted in China; consumer assistant"}
+- {name: "ChatGPT", vendor: "OpenAI", category: "assistant", data_risk: "high", domains: ["chatgpt.com", "chat.openai.com"], aliases: ["chat gpt", "openai chatgpt"], risk_note: "Prompts and uploaded files may contain confidential or personal data; consumer tiers may train on inputs unless disabled"}
+- {name: "Claude", vendor: "Anthropic", category: "assistant", data_risk: "high", domains: ["claude.ai"], aliases: ["anthropic claude"], risk_note: "Prompts and uploaded files may contain confidential or personal data"}
+- {name: "Clay", vendor: "Clay Labs", category: "sales", data_risk: "high", domains: ["clay.com"], aliases: [], risk_note: "Enrichment and outreach automation; prospect personal data"}
+- {name: "Clipdrop", vendor: "Jasper AI", category: "image", data_risk: "low", domains: ["clipdrop.co"], aliases: [], risk_note: "Image editing; uploaded photos"}
+- {name: "CodeRabbit", vendor: "CodeRabbit", category: "coding", data_risk: "high", domains: ["coderabbit.ai"], aliases: [], risk_note: "Automated pull-request review with repository read access"}
+- {name: "Cohere", vendor: "Cohere", category: "platform", data_risk: "medium", domains: ["cohere.com", "cohere.ai"], aliases: [], risk_note: "Application data sent to a hosted model API"}
+- {name: "Consensus", vendor: "Consensus", category: "research", data_risk: "low", domains: ["consensus.app"], aliases: [], risk_note: "Academic literature search"}
+- {name: "Continue", vendor: "Continue", category: "coding", data_risk: "medium", domains: ["continue.dev"], aliases: [], risk_note: "Open-source assistant; risk depends on the configured model endpoint"}
+- {name: "Copy.ai", vendor: "Copy.ai", category: "writing", data_risk: "medium", domains: ["copy.ai"], aliases: [], risk_note: "Marketing copy and workflow automation; customer lists may be uploaded"}
+- {name: "Cursor", vendor: "Anysphere", category: "coding", data_risk: "high", domains: ["cursor.com", "cursor.sh", "anysphere.co"], aliases: ["cursor ide"], risk_note: "AI IDE; source code and repository context sent to model providers"}
+- {name: "D-ID", vendor: "D-ID", category: "video", data_risk: "medium", domains: ["d-id.com"], aliases: [], risk_note: "Avatar video; face imagery"}
+- {name: "Decagon", vendor: "Decagon", category: "customer-service", data_risk: "high", domains: ["decagon.ai"], aliases: [], risk_note: "Customer-facing agents processing support tickets"}
+- {name: "DeepL", vendor: "DeepL", category: "translation", data_risk: "medium", domains: ["deepl.com", "deepl-translator.com"], aliases: ["deepl write", "deepl translator"], risk_note: "Pasted documents leave the environment; free tier terms differ from Pro"}
+- {name: "DeepSeek", vendor: "DeepSeek", category: "assistant", data_risk: "high", domains: ["deepseek.com", "chat.deepseek.com", "platform.deepseek.com"], aliases: ["deepseek chat"], risk_note: "Hosted in China; data-residency and government-access risk for confidential data"}
+- {name: "Descript", vendor: "Descript", category: "video", data_risk: "medium", domains: ["descript.com"], aliases: [], risk_note: "Audio and video editing with transcription; recordings may contain confidential speech"}
+- {name: "Devin", vendor: "Cognition", category: "coding", data_risk: "high", domains: ["devin.ai", "cognition.ai"], aliases: ["cognition devin"], risk_note: "Autonomous coding agent with repository and credential access"}
+- {name: "Doubao", vendor: "ByteDance", category: "assistant", data_risk: "high", domains: ["doubao.com"], aliases: [], risk_note: "Hosted in China; consumer assistant"}
+- {name: "Dust", vendor: "Dust", category: "platform", data_risk: "medium", domains: ["dust.tt"], aliases: [], risk_note: "Assistant platform connected to company knowledge bases"}
+- {name: "ElevenLabs", vendor: "ElevenLabs", category: "audio", data_risk: "medium", domains: ["elevenlabs.io"], aliases: [], risk_note: "Voice synthesis and cloning; voice samples are biometric-like data"}
+- {name: "Elicit", vendor: "Elicit", category: "research", data_risk: "low", domains: ["elicit.com"], aliases: [], risk_note: "Literature review assistant; uploaded papers"}
+- {name: "Ernie Bot", vendor: "Baidu", category: "assistant", data_risk: "high", domains: ["yiyan.baidu.com"], aliases: ["wenxin yiyan", "ernie"], risk_note: "Hosted in China; consumer assistant"}
+- {name: "Fathom", vendor: "Fathom Video", category: "meeting", data_risk: "high", domains: ["fathom.video"], aliases: [], risk_note: "Meeting recorder and summariser"}
+- {name: "Fireflies.ai", vendor: "Fireflies.ai", category: "meeting", data_risk: "high", domains: ["fireflies.ai"], aliases: ["fireflies"], risk_note: "Meeting bot records and transcribes calls"}
+- {name: "Fireworks AI", vendor: "Fireworks AI", category: "platform", data_risk: "medium", domains: ["fireworks.ai", "api.fireworks.ai"], aliases: [], risk_note: "Hosted open-model inference"}
+- {name: "Gamma", vendor: "Gamma", category: "productivity", data_risk: "medium", domains: ["gamma.app"], aliases: [], risk_note: "Presentation generator; source documents and strategy content"}
+- {name: "GitHub Copilot", vendor: "GitHub (Microsoft)", category: "coding", data_risk: "high", domains: ["githubcopilot.com", "copilot.github.com", "api.githubcopilot.com"], aliases: ["copilot"], risk_note: "Source code context is sent to a model service; check business tier and public-code filter"}
+- {name: "Glean", vendor: "Glean", category: "search", data_risk: "medium", domains: ["glean.com"], aliases: [], risk_note: "Enterprise search that indexes connected SaaS content; inherits source permissions"}
+- {name: "Google AI Studio", vendor: "Google", category: "platform", data_risk: "high", domains: ["aistudio.google.com", "generativelanguage.googleapis.com"], aliases: ["ai studio"], risk_note: "Free-tier API usage may be used to improve models"}
+- {name: "Google Gemini", vendor: "Google", category: "assistant", data_risk: "high", domains: ["gemini.google.com", "bard.google.com"], aliases: ["gemini", "bard"], risk_note: "Prompts and files shared with a consumer or workspace assistant; check workspace data-use settings"}
+- {name: "Grammarly", vendor: "Grammarly", category: "writing", data_risk: "high", domains: ["grammarly.com", "app.grammarly.com"], aliases: [], risk_note: "Browser extension reads text typed into any web page, including confidential content"}
+- {name: "Granola", vendor: "Granola", category: "meeting", data_risk: "high", domains: ["granola.ai"], aliases: [], risk_note: "Meeting notes from device audio"}
+- {name: "Greptile", vendor: "Greptile", category: "coding", data_risk: "high", domains: ["greptile.com"], aliases: [], risk_note: "Indexes repositories for AI code review"}
+- {name: "Grok", vendor: "xAI", category: "assistant", data_risk: "high", domains: ["x.ai", "grok.com"], aliases: ["xai grok"], risk_note: "Consumer assistant tied to a social platform; data-use terms differ from enterprise tools"}
+- {name: "Groq", vendor: "Groq", category: "platform", data_risk: "medium", domains: ["groq.com", "api.groq.com", "console.groq.com"], aliases: ["groqcloud"], risk_note: "Hosted inference; application data leaves the environment"}
+- {name: "Harvey", vendor: "Harvey", category: "legal", data_risk: "high", domains: ["harvey.ai"], aliases: [], risk_note: "Legal assistant; privileged and client-confidential documents"}
+- {name: "HeyGen", vendor: "HeyGen", category: "video", data_risk: "medium", domains: ["heygen.com"], aliases: [], risk_note: "Avatar video; voice and likeness data"}
+- {name: "Hugging Face", vendor: "Hugging Face", category: "platform", data_risk: "medium", domains: ["huggingface.co", "hf.co"], aliases: ["huggingchat"], risk_note: "Model hub and hosted inference; uploaded datasets may be public by mistake"}
+- {name: "Ideogram", vendor: "Ideogram", category: "image", data_risk: "low", domains: ["ideogram.ai"], aliases: [], risk_note: "Image generation"}
+- {name: "Jasper", vendor: "Jasper AI", category: "writing", data_risk: "medium", domains: ["jasper.ai"], aliases: [], risk_note: "Marketing copy generation; brand and campaign data"}
+- {name: "JetBrains AI Assistant", vendor: "JetBrains", category: "coding", data_risk: "high", domains: ["jetbrains.ai", "api.jetbrains.ai"], aliases: ["jetbrains ai"], risk_note: "IDE assistant; code context sent to model providers"}
+- {name: "Kimi", vendor: "Moonshot AI", category: "assistant", data_risk: "high", domains: ["kimi.com", "moonshot.cn"], aliases: ["moonshot"], risk_note: "Hosted in China; long-document uploads are common"}
+- {name: "Kling", vendor: "Kuaishou", category: "video", data_risk: "medium", domains: ["klingai.com"], aliases: [], risk_note: "Hosted in China; video generation"}
+- {name: "Krea", vendor: "Krea", category: "image", data_risk: "low", domains: ["krea.ai"], aliases: [], risk_note: "Image and video generation"}
+- {name: "Krisp", vendor: "Krisp", category: "meeting", data_risk: "medium", domains: ["krisp.ai"], aliases: [], risk_note: "Noise cancellation with meeting notes; processes call audio"}
+- {name: "Labelbox", vendor: "Labelbox", category: "data", data_risk: "high", domains: ["labelbox.com"], aliases: [], risk_note: "Data labelling; datasets shared with annotators"}
+- {name: "LangSmith", vendor: "LangChain", category: "mlops", data_risk: "high", domains: ["smith.langchain.com", "langchain.com"], aliases: [], risk_note: "Traces store full prompts and outputs, often containing user data"}
+- {name: "Leonardo AI", vendor: "Leonardo.Ai", category: "image", data_risk: "low", domains: ["leonardo.ai"], aliases: [], risk_note: "Image generation; uploaded brand assets"}
+- {name: "Lex", vendor: "Lex", category: "writing", data_risk: "low", domains: ["lex.page"], aliases: [], risk_note: "AI writing editor"}
+- {name: "LlamaIndex", vendor: "LlamaIndex", category: "platform", data_risk: "medium", domains: ["llamaindex.ai", "cloud.llamaindex.ai"], aliases: [], risk_note: "Document parsing and indexing; uploaded documents"}
+- {name: "Lovable", vendor: "Lovable", category: "coding", data_risk: "high", domains: ["lovable.dev", "lovable.app"], aliases: [], risk_note: "App generator; prompts, specs and connected backends"}
+- {name: "Luma AI", vendor: "Luma Labs", category: "video", data_risk: "low", domains: ["lumalabs.ai"], aliases: [], risk_note: "Video and 3D generation"}
+- {name: "MeetGeek", vendor: "MeetGeek", category: "meeting", data_risk: "high", domains: ["meetgeek.ai"], aliases: [], risk_note: "Meeting recorder and summariser"}
+- {name: "Mem", vendor: "Mem Labs", category: "productivity", data_risk: "medium", domains: ["mem.ai"], aliases: [], risk_note: "AI notes; free-form company notes"}
+- {name: "Merlin", vendor: "Foyer Work", category: "extension", data_risk: "high", domains: ["getmerlin.in"], aliases: [], risk_note: "Browser extension assistant that can read page content"}
+- {name: "Meta AI", vendor: "Meta", category: "assistant", data_risk: "high", domains: ["meta.ai"], aliases: ["meta ai"], risk_note: "Consumer assistant; prompts may be used for product improvement"}
+- {name: "Microsoft 365 Copilot", vendor: "Microsoft", category: "assistant", data_risk: "medium", domains: ["copilot.cloud.microsoft", "m365.cloud.microsoft"], aliases: ["m365 copilot"], risk_note: "Reads everything the user can access in the tenant; oversharing in SharePoint becomes exposure"}
+- {name: "Microsoft Copilot", vendor: "Microsoft", category: "assistant", data_risk: "high", domains: ["copilot.microsoft.com"], aliases: ["bing chat"], risk_note: "Consumer assistant; prompts and files leave the tenant boundary unless signed in with work account"}
+- {name: "Midjourney", vendor: "Midjourney", category: "image", data_risk: "low", domains: ["midjourney.com"], aliases: [], risk_note: "Prompts may be public by default on lower tiers"}
+- {name: "MiniMax", vendor: "MiniMax", category: "assistant", data_risk: "high", domains: ["minimax.io", "minimaxi.com", "hailuoai.com"], aliases: ["hailuo"], risk_note: "Hosted in China; consumer assistant and video generation"}
+- {name: "Mistral Le Chat", vendor: "Mistral AI", category: "assistant", data_risk: "medium", domains: ["chat.mistral.ai", "mistral.ai"], aliases: ["le chat", "mistral"], risk_note: "Prompts and files go to a third-party model provider"}
+- {name: "Modal", vendor: "Modal Labs", category: "platform", data_risk: "medium", domains: ["modal.com"], aliases: [], risk_note: "Serverless GPU compute; code and data run in a third-party cloud"}
+- {name: "Monica", vendor: "Butterfly Effect", category: "extension", data_risk: "high", domains: ["monica.im"], aliases: [], risk_note: "Browser extension assistant that can read page content"}
+- {name: "Motion", vendor: "Motion", category: "productivity", data_risk: "medium", domains: ["usemotion.com", "app.usemotion.com"], aliases: [], risk_note: "Task and calendar assistant"}
+- {name: "Murf", vendor: "Murf AI", category: "audio", data_risk: "low", domains: ["murf.ai"], aliases: [], risk_note: "Voice-over generation"}
+- {name: "NotebookLM", vendor: "Google", category: "research", data_risk: "high", domains: ["notebooklm.google.com"], aliases: [], risk_note: "Uploaded source documents are processed by a hosted LLM"}
+- {name: "OpenAI API", vendor: "OpenAI", category: "platform", data_risk: "high", domains: ["api.openai.com", "platform.openai.com"], aliases: ["openai"], risk_note: "Application data sent to a third-party model API; check retention and zero-data-retention terms"}
+- {name: "OpenRouter", vendor: "OpenRouter", category: "platform", data_risk: "high", domains: ["openrouter.ai"], aliases: [], risk_note: "Router that forwards prompts to many upstream providers with differing retention terms"}
+- {name: "Opus Clip", vendor: "Opus", category: "video", data_risk: "low", domains: ["opus.pro"], aliases: [], risk_note: "Video repurposing; uploaded footage"}
+- {name: "Otter.ai", vendor: "Otter.ai", category: "meeting", data_risk: "high", domains: ["otter.ai"], aliases: ["otter"], risk_note: "Meeting bot records and transcribes calls, including external parties and confidential discussion"}
+- {name: "Perplexity", vendor: "Perplexity AI", category: "search", data_risk: "medium", domains: ["perplexity.ai"], aliases: ["perplexity ai"], risk_note: "Queries and attached files go to a third-party answer engine"}
+- {name: "Phind", vendor: "Phind", category: "coding", data_risk: "medium", domains: ["phind.com"], aliases: [], risk_note: "Developer search and chat; pasted code leaves the environment"}
+- {name: "Photoroom", vendor: "Photoroom", category: "image", data_risk: "low", domains: ["photoroom.com"], aliases: [], risk_note: "Photo editing; uploaded product images"}
+- {name: "Pi", vendor: "Inflection AI", category: "assistant", data_risk: "medium", domains: ["pi.ai", "inflection.ai"], aliases: [], risk_note: "Consumer chat assistant"}
+- {name: "Pika", vendor: "Pika Labs", category: "video", data_risk: "low", domains: ["pika.art"], aliases: [], risk_note: "Video generation"}
+- {name: "Pinecone", vendor: "Pinecone", category: "data", data_risk: "high", domains: ["pinecone.io"], aliases: [], risk_note: "Vector database holding embeddings derived from company data"}
+- {name: "Poe", vendor: "Quora", category: "assistant", data_risk: "medium", domains: ["poe.com"], aliases: [], risk_note: "Aggregator that forwards prompts to several third-party model providers"}
+- {name: "Qodo", vendor: "Qodo", category: "coding", data_risk: "high", domains: ["qodo.ai", "codium.ai"], aliases: ["codiumai"], risk_note: "Code review and test generation; repository access"}
+- {name: "QuillBot", vendor: "Learneo", category: "writing", data_risk: "medium", domains: ["quillbot.com"], aliases: [], risk_note: "Paraphrasing tool; pasted text leaves the environment"}
+- {name: "Qwen", vendor: "Alibaba Cloud", category: "assistant", data_risk: "high", domains: ["chat.qwen.ai", "qwen.ai", "dashscope.aliyun.com", "tongyi.aliyun.com"], aliases: ["tongyi qianwen", "qwen chat"], risk_note: "Hosted by a China-based provider; check data residency"}
+- {name: "Read AI", vendor: "Read AI", category: "meeting", data_risk: "high", domains: ["read.ai"], aliases: [], risk_note: "Meeting and email analytics with transcripts"}
+- {name: "Reclaim.ai", vendor: "Reclaim.ai", category: "productivity", data_risk: "medium", domains: ["reclaim.ai"], aliases: [], risk_note: "Calendar assistant with access to calendars"}
+- {name: "Replicate", vendor: "Replicate", category: "platform", data_risk: "medium", domains: ["replicate.com"], aliases: [], risk_note: "Hosted models; inputs may be stored for a retention window"}
+- {name: "Replit", vendor: "Replit", category: "coding", data_risk: "high", domains: ["replit.com", "replit.app"], aliases: ["replit agent"], risk_note: "Cloud IDE and agent; code and secrets can be stored in the workspace"}
+- {name: "Runway", vendor: "Runway AI", category: "video", data_risk: "medium", domains: ["runwayml.com", "runway.com"], aliases: ["runway ml"], risk_note: "Video generation; uploaded footage"}
+- {name: "Rytr", vendor: "Rytr", category: "writing", data_risk: "low", domains: ["rytr.me"], aliases: [], risk_note: "Short-form text generation"}
+- {name: "SambaNova", vendor: "SambaNova Systems", category: "platform", data_risk: "medium", domains: ["sambanova.ai", "cloud.sambanova.ai"], aliases: [], risk_note: "Hosted inference"}
+- {name: "Scale AI", vendor: "Scale AI", category: "data", data_risk: "high", domains: ["scale.com"], aliases: ["scale"], risk_note: "Data labelling vendor; datasets are shared with human annotators"}
+- {name: "Sider", vendor: "Sider", category: "extension", data_risk: "high", domains: ["sider.ai"], aliases: [], risk_note: "Browser extension that can read page content from any site"}
+- {name: "Sierra", vendor: "Sierra", category: "customer-service", data_risk: "high", domains: ["sierra.ai"], aliases: [], risk_note: "Customer-facing agents processing customer conversations"}
+- {name: "Sourcegraph Cody", vendor: "Sourcegraph", category: "coding", data_risk: "high", domains: ["sourcegraph.com", "cody.dev"], aliases: ["cody"], risk_note: "Indexes repositories and sends context to model providers"}
+- {name: "Stability AI", vendor: "Stability AI", category: "image", data_risk: "low", domains: ["stability.ai", "dreamstudio.ai"], aliases: ["dreamstudio", "stable diffusion"], risk_note: "Image generation; prompts and uploaded images"}
+- {name: "Suno", vendor: "Suno", category: "audio", data_risk: "low", domains: ["suno.com", "suno.ai"], aliases: [], risk_note: "Music generation"}
+- {name: "Supernormal", vendor: "Supernormal", category: "meeting", data_risk: "high", domains: ["supernormal.com"], aliases: [], risk_note: "Meeting notes generator"}
+- {name: "Synthesia", vendor: "Synthesia", category: "video", data_risk: "medium", domains: ["synthesia.io"], aliases: [], risk_note: "Avatar video; scripts and likeness data"}
+- {name: "Tabnine", vendor: "Tabnine", category: "coding", data_risk: "medium", domains: ["tabnine.com"], aliases: [], risk_note: "Code completion; self-hosted option exists"}
+- {name: "Taskade", vendor: "Taskade", category: "productivity", data_risk: "medium", domains: ["taskade.com"], aliases: [], risk_note: "AI workspace with agents"}
+- {name: "Textio", vendor: "Textio", category: "writing", data_risk: "medium", domains: ["textio.com"], aliases: [], risk_note: "Analyses job posts and performance feedback (HR data)"}
+- {name: "tl;dv", vendor: "tl;dv", category: "meeting", data_risk: "high", domains: ["tldv.io"], aliases: [], risk_note: "Meeting recorder and transcripts"}
+- {name: "Together AI", vendor: "Together AI", category: "platform", data_risk: "medium", domains: ["together.ai", "api.together.xyz", "together.xyz"], aliases: [], risk_note: "Hosted open-model inference; application data leaves the environment"}
+- {name: "Udio", vendor: "Udio", category: "audio", data_risk: "low", domains: ["udio.com"], aliases: [], risk_note: "Music generation"}
+- {name: "v0", vendor: "Vercel", category: "coding", data_risk: "medium", domains: ["v0.dev", "v0.app"], aliases: [], risk_note: "UI generator; prompts and design assets"}
+- {name: "Voyage AI", vendor: "Voyage AI", category: "platform", data_risk: "medium", domains: ["voyageai.com"], aliases: [], risk_note: "Embedding and rerank APIs; text sent for embedding"}
+- {name: "Weaviate", vendor: "Weaviate", category: "data", data_risk: "medium", domains: ["weaviate.io"], aliases: [], risk_note: "Vector database holding embeddings derived from company data"}
+- {name: "Weights & Biases", vendor: "Weights & Biases (CoreWeave)", category: "mlops", data_risk: "medium", domains: ["wandb.ai", "wandb.com"], aliases: ["wandb"], risk_note: "Experiment tracking; datasets and model artefacts"}
+- {name: "Windsurf", vendor: "Cognition", category: "coding", data_risk: "high", domains: ["windsurf.com", "codeium.com"], aliases: ["codeium"], risk_note: "AI IDE; source code sent to model providers"}
+- {name: "Writer", vendor: "Writer", category: "writing", data_risk: "medium", domains: ["writer.com", "app.writer.com"], aliases: [], risk_note: "Enterprise writing assistant; ingests style guides and drafts"}
+- {name: "Writesonic", vendor: "Writesonic", category: "writing", data_risk: "medium", domains: ["writesonic.com", "app.writesonic.com"], aliases: [], risk_note: "Marketing copy generation"}
+- {name: "You.com", vendor: "You.com", category: "search", data_risk: "medium", domains: ["you.com"], aliases: [], risk_note: "AI search; queries and attachments"}

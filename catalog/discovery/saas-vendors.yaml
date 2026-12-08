@@ -1,0 +1,265 @@
+# Common SaaS for discovery classification. Matching: exact name/alias (normalised) or domain suffix.
+# data_sensitivity = default sensitivity of data typically held (low|medium|high); drives suggested vendor tier.
+# trust_url is filled only where the public trust/security page is well known; confirm before citing it.
+- {name: "15Five", vendor: "15Five", category: "hr", data_sensitivity: "medium", domains: ["15five.com"], aliases: [], trust_url: ""}
+- {name: "1Password", vendor: "1Password", category: "identity", data_sensitivity: "high", domains: ["1password.com"], aliases: [], trust_url: ""}
+- {name: "ActiveCampaign", vendor: "ActiveCampaign", category: "marketing", data_sensitivity: "high", domains: ["activecampaign.com"], aliases: [], trust_url: ""}
+- {name: "Adobe Acrobat Sign", vendor: "Adobe", category: "legal", data_sensitivity: "high", domains: ["adobesign.com", "echosign.com"], aliases: ["adobe sign"], trust_url: ""}
+- {name: "Adobe Creative Cloud", vendor: "Adobe", category: "design", data_sensitivity: "medium", domains: ["adobe.com", "creativecloud.adobe.com"], aliases: ["photoshop", "illustrator"], trust_url: ""}
+- {name: "ADP", vendor: "ADP", category: "hr", data_sensitivity: "high", domains: ["adp.com"], aliases: [], trust_url: ""}
+- {name: "Adyen", vendor: "Adyen", category: "finance", data_sensitivity: "high", domains: ["adyen.com"], aliases: [], trust_url: ""}
+- {name: "Ahrefs", vendor: "Ahrefs", category: "marketing", data_sensitivity: "low", domains: ["ahrefs.com"], aliases: [], trust_url: ""}
+- {name: "Airtable", vendor: "Airtable", category: "productivity", data_sensitivity: "high", domains: ["airtable.com"], aliases: [], trust_url: ""}
+- {name: "Algolia", vendor: "Algolia", category: "devtools", data_sensitivity: "medium", domains: ["algolia.com", "algolianet.com"], aliases: [], trust_url: ""}
+- {name: "Amazon Web Services", vendor: "Amazon", category: "cloud", data_sensitivity: "high", domains: ["aws.amazon.com", "amazonaws.com"], aliases: ["aws"], trust_url: ""}
+- {name: "Amplitude", vendor: "Amplitude", category: "analytics", data_sensitivity: "medium", domains: ["amplitude.com"], aliases: [], trust_url: ""}
+- {name: "Apollo.io", vendor: "Apollo", category: "sales", data_sensitivity: "high", domains: ["apollo.io"], aliases: ["apollo"], trust_url: ""}
+- {name: "Asana", vendor: "Asana", category: "project-management", data_sensitivity: "medium", domains: ["asana.com"], aliases: [], trust_url: "https://asana.com/trust"}
+- {name: "Ashby", vendor: "Ashby", category: "hr", data_sensitivity: "high", domains: ["ashbyhq.com"], aliases: [], trust_url: ""}
+- {name: "Attio", vendor: "Attio", category: "crm", data_sensitivity: "high", domains: ["attio.com"], aliases: [], trust_url: ""}
+- {name: "Auth0", vendor: "Okta", category: "identity", data_sensitivity: "high", domains: ["auth0.com"], aliases: [], trust_url: ""}
+- {name: "AuthBridge", vendor: "AuthBridge", category: "hr", data_sensitivity: "high", domains: ["authbridge.com"], aliases: [], trust_url: ""}
+- {name: "Avalara", vendor: "Avalara", category: "finance", data_sensitivity: "high", domains: ["avalara.com"], aliases: [], trust_url: ""}
+- {name: "BambooHR", vendor: "BambooHR", category: "hr", data_sensitivity: "high", domains: ["bamboohr.com"], aliases: [], trust_url: ""}
+- {name: "Basecamp", vendor: "37signals", category: "project-management", data_sensitivity: "medium", domains: ["basecamp.com"], aliases: [], trust_url: ""}
+- {name: "BigCommerce", vendor: "BigCommerce", category: "ecommerce", data_sensitivity: "high", domains: ["bigcommerce.com"], aliases: [], trust_url: ""}
+- {name: "BigQuery", vendor: "Google", category: "data", data_sensitivity: "high", domains: ["bigquery.googleapis.com"], aliases: ["bigquery"], trust_url: ""}
+- {name: "Bill.com", vendor: "Bill", category: "finance", data_sensitivity: "high", domains: ["bill.com"], aliases: [], trust_url: ""}
+- {name: "Bitbucket", vendor: "Atlassian", category: "devtools", data_sensitivity: "high", domains: ["bitbucket.org"], aliases: [], trust_url: ""}
+- {name: "Bitwarden", vendor: "Bitwarden", category: "identity", data_sensitivity: "high", domains: ["bitwarden.com"], aliases: [], trust_url: ""}
+- {name: "Box", vendor: "Box", category: "storage", data_sensitivity: "high", domains: ["box.com", "boxcdn.net"], aliases: [], trust_url: ""}
+- {name: "Braintree", vendor: "PayPal", category: "finance", data_sensitivity: "high", domains: ["braintreegateway.com", "braintreepayments.com"], aliases: [], trust_url: ""}
+- {name: "Braze", vendor: "Braze", category: "marketing", data_sensitivity: "high", domains: ["braze.com"], aliases: [], trust_url: ""}
+- {name: "Brevo", vendor: "Brevo", category: "marketing", data_sensitivity: "high", domains: ["brevo.com", "sendinblue.com"], aliases: ["sendinblue"], trust_url: ""}
+- {name: "Brex", vendor: "Brex", category: "finance", data_sensitivity: "high", domains: ["brex.com"], aliases: [], trust_url: ""}
+- {name: "Buffer", vendor: "Buffer", category: "marketing", data_sensitivity: "low", domains: ["buffer.com"], aliases: [], trust_url: ""}
+- {name: "Bugcrowd", vendor: "Bugcrowd", category: "security", data_sensitivity: "medium", domains: ["bugcrowd.com"], aliases: [], trust_url: ""}
+- {name: "Calendly", vendor: "Calendly", category: "productivity", data_sensitivity: "medium", domains: ["calendly.com"], aliases: [], trust_url: ""}
+- {name: "Canva", vendor: "Canva", category: "design", data_sensitivity: "medium", domains: ["canva.com"], aliases: [], trust_url: ""}
+- {name: "Carta", vendor: "Carta", category: "finance", data_sensitivity: "high", domains: ["carta.com"], aliases: [], trust_url: ""}
+- {name: "Chargebee", vendor: "Chargebee", category: "finance", data_sensitivity: "high", domains: ["chargebee.com"], aliases: [], trust_url: ""}
+- {name: "Checkr", vendor: "Checkr", category: "hr", data_sensitivity: "high", domains: ["checkr.com"], aliases: [], trust_url: ""}
+- {name: "CircleCI", vendor: "CircleCI", category: "devtools", data_sensitivity: "high", domains: ["circleci.com"], aliases: [], trust_url: ""}
+- {name: "Clerk", vendor: "Clerk", category: "identity", data_sensitivity: "high", domains: ["clerk.com", "clerk.dev"], aliases: [], trust_url: ""}
+- {name: "ClickUp", vendor: "ClickUp", category: "project-management", data_sensitivity: "medium", domains: ["clickup.com"], aliases: [], trust_url: ""}
+- {name: "Close", vendor: "Close", category: "crm", data_sensitivity: "high", domains: ["close.com"], aliases: ["close crm"], trust_url: ""}
+- {name: "Cloudflare", vendor: "Cloudflare", category: "security", data_sensitivity: "medium", domains: ["cloudflare.com"], aliases: [], trust_url: "https://www.cloudflare.com/trust-hub/"}
+- {name: "Coda", vendor: "Coda", category: "productivity", data_sensitivity: "medium", domains: ["coda.io"], aliases: [], trust_url: ""}
+- {name: "Confluence", vendor: "Atlassian", category: "productivity", data_sensitivity: "high", domains: ["atlassian.net"], aliases: ["jira confluence"], trust_url: "https://www.atlassian.com/trust"}
+- {name: "Constant Contact", vendor: "Constant Contact", category: "marketing", data_sensitivity: "medium", domains: ["constantcontact.com"], aliases: [], trust_url: ""}
+- {name: "Contentful", vendor: "Contentful", category: "devtools", data_sensitivity: "medium", domains: ["contentful.com"], aliases: [], trust_url: ""}
+- {name: "Coupa", vendor: "Coupa", category: "finance", data_sensitivity: "high", domains: ["coupa.com"], aliases: [], trust_url: ""}
+- {name: "Coursera", vendor: "Coursera", category: "hr", data_sensitivity: "low", domains: ["coursera.org"], aliases: [], trust_url: ""}
+- {name: "Crisp", vendor: "Crisp", category: "support", data_sensitivity: "medium", domains: ["crisp.chat"], aliases: [], trust_url: ""}
+- {name: "CrowdStrike", vendor: "CrowdStrike", category: "security", data_sensitivity: "high", domains: ["crowdstrike.com"], aliases: ["falcon"], trust_url: ""}
+- {name: "Culture Amp", vendor: "Culture Amp", category: "hr", data_sensitivity: "high", domains: ["cultureamp.com"], aliases: [], trust_url: ""}
+- {name: "Customer.io", vendor: "Customer.io", category: "marketing", data_sensitivity: "high", domains: ["customer.io"], aliases: [], trust_url: ""}
+- {name: "Dashlane", vendor: "Dashlane", category: "identity", data_sensitivity: "high", domains: ["dashlane.com"], aliases: [], trust_url: ""}
+- {name: "Databricks", vendor: "Databricks", category: "data", data_sensitivity: "high", domains: ["databricks.com", "cloud.databricks.com"], aliases: [], trust_url: ""}
+- {name: "Datadog", vendor: "Datadog", category: "observability", data_sensitivity: "medium", domains: ["datadoghq.com", "datadoghq.eu"], aliases: [], trust_url: "https://www.datadoghq.com/security/"}
+- {name: "dbt Cloud", vendor: "dbt Labs", category: "data", data_sensitivity: "medium", domains: ["getdbt.com", "cloud.getdbt.com"], aliases: ["dbt"], trust_url: ""}
+- {name: "Deel", vendor: "Deel", category: "hr", data_sensitivity: "high", domains: ["deel.com"], aliases: [], trust_url: ""}
+- {name: "DigitalOcean", vendor: "DigitalOcean", category: "cloud", data_sensitivity: "high", domains: ["digitalocean.com"], aliases: [], trust_url: ""}
+- {name: "Discord", vendor: "Discord", category: "communication", data_sensitivity: "medium", domains: ["discord.com", "discordapp.com"], aliases: [], trust_url: ""}
+- {name: "Docebo", vendor: "Docebo", category: "hr", data_sensitivity: "medium", domains: ["docebo.com"], aliases: [], trust_url: ""}
+- {name: "Docker Hub", vendor: "Docker", category: "devtools", data_sensitivity: "medium", domains: ["docker.com", "hub.docker.com"], aliases: ["docker"], trust_url: ""}
+- {name: "DocuSign", vendor: "DocuSign", category: "legal", data_sensitivity: "high", domains: ["docusign.com", "docusign.net"], aliases: [], trust_url: "https://www.docusign.com/trust"}
+- {name: "Drata", vendor: "Drata", category: "security", data_sensitivity: "high", domains: ["drata.com"], aliases: [], trust_url: ""}
+- {name: "Drift", vendor: "Salesloft", category: "support", data_sensitivity: "high", domains: ["drift.com"], aliases: [], trust_url: ""}
+- {name: "Dropbox", vendor: "Dropbox", category: "storage", data_sensitivity: "high", domains: ["dropbox.com", "dropboxapi.com"], aliases: [], trust_url: "https://www.dropbox.com/trust"}
+- {name: "Dropbox Sign", vendor: "Dropbox", category: "legal", data_sensitivity: "high", domains: ["hellosign.com", "sign.dropbox.com"], aliases: ["hellosign"], trust_url: ""}
+- {name: "Duo Security", vendor: "Cisco", category: "identity", data_sensitivity: "high", domains: ["duosecurity.com", "duo.com"], aliases: ["duo"], trust_url: ""}
+- {name: "Dynatrace", vendor: "Dynatrace", category: "observability", data_sensitivity: "medium", domains: ["dynatrace.com"], aliases: [], trust_url: ""}
+- {name: "Egnyte", vendor: "Egnyte", category: "storage", data_sensitivity: "high", domains: ["egnyte.com"], aliases: [], trust_url: ""}
+- {name: "Elastic Cloud", vendor: "Elastic", category: "observability", data_sensitivity: "high", domains: ["elastic.co", "elastic-cloud.com"], aliases: ["elasticsearch"], trust_url: ""}
+- {name: "Evernote", vendor: "Evernote", category: "productivity", data_sensitivity: "medium", domains: ["evernote.com"], aliases: [], trust_url: ""}
+- {name: "Expensify", vendor: "Expensify", category: "finance", data_sensitivity: "high", domains: ["expensify.com"], aliases: [], trust_url: ""}
+- {name: "Figma", vendor: "Figma", category: "design", data_sensitivity: "medium", domains: ["figma.com"], aliases: [], trust_url: ""}
+- {name: "Firebase", vendor: "Google", category: "devtools", data_sensitivity: "high", domains: ["firebase.google.com", "firebaseio.com"], aliases: [], trust_url: ""}
+- {name: "Fivetran", vendor: "Fivetran", category: "data", data_sensitivity: "high", domains: ["fivetran.com"], aliases: [], trust_url: ""}
+- {name: "Fly.io", vendor: "Fly.io", category: "devtools", data_sensitivity: "medium", domains: ["fly.io"], aliases: [], trust_url: ""}
+- {name: "Framer", vendor: "Framer", category: "design", data_sensitivity: "low", domains: ["framer.com"], aliases: [], trust_url: ""}
+- {name: "Freshdesk", vendor: "Freshworks", category: "support", data_sensitivity: "high", domains: ["freshdesk.com"], aliases: ["freshworks"], trust_url: ""}
+- {name: "Freshsales", vendor: "Freshworks", category: "crm", data_sensitivity: "high", domains: ["freshsales.io"], aliases: [], trust_url: ""}
+- {name: "Front", vendor: "Front", category: "support", data_sensitivity: "high", domains: ["frontapp.com"], aliases: [], trust_url: ""}
+- {name: "FullStory", vendor: "FullStory", category: "observability", data_sensitivity: "high", domains: ["fullstory.com"], aliases: [], trust_url: ""}
+- {name: "Gather", vendor: "Gather", category: "communication", data_sensitivity: "low", domains: ["gather.town"], aliases: [], trust_url: ""}
+- {name: "GitHub", vendor: "Microsoft", category: "devtools", data_sensitivity: "high", domains: ["github.com", "githubusercontent.com"], aliases: ["github enterprise"], trust_url: ""}
+- {name: "GitLab", vendor: "GitLab", category: "devtools", data_sensitivity: "high", domains: ["gitlab.com"], aliases: [], trust_url: ""}
+- {name: "Gong", vendor: "Gong", category: "sales", data_sensitivity: "high", domains: ["gong.io"], aliases: [], trust_url: ""}
+- {name: "Google Analytics", vendor: "Google", category: "analytics", data_sensitivity: "medium", domains: ["analytics.google.com", "google-analytics.com"], aliases: [], trust_url: ""}
+- {name: "Google Cloud", vendor: "Google", category: "cloud", data_sensitivity: "high", domains: ["cloud.google.com", "console.cloud.google.com", "googleapis.com"], aliases: ["gcp"], trust_url: ""}
+- {name: "Google Meet", vendor: "Google", category: "communication", data_sensitivity: "high", domains: ["meet.google.com"], aliases: [], trust_url: ""}
+- {name: "Google Workspace", vendor: "Google", category: "productivity", data_sensitivity: "high", domains: ["workspace.google.com", "docs.google.com", "drive.google.com", "mail.google.com", "calendar.google.com"], aliases: ["google docs", "google drive", "gmail"], trust_url: ""}
+- {name: "Gorgias", vendor: "Gorgias", category: "support", data_sensitivity: "high", domains: ["gorgias.com"], aliases: [], trust_url: ""}
+- {name: "Grafana Cloud", vendor: "Grafana Labs", category: "observability", data_sensitivity: "medium", domains: ["grafana.com", "grafana.net"], aliases: [], trust_url: ""}
+- {name: "Greenhouse", vendor: "Greenhouse Software", category: "hr", data_sensitivity: "high", domains: ["greenhouse.io"], aliases: [], trust_url: ""}
+- {name: "Gusto", vendor: "Gusto", category: "hr", data_sensitivity: "high", domains: ["gusto.com"], aliases: [], trust_url: ""}
+- {name: "HackerOne", vendor: "HackerOne", category: "security", data_sensitivity: "medium", domains: ["hackerone.com"], aliases: [], trust_url: ""}
+- {name: "Heap", vendor: "Contentsquare", category: "analytics", data_sensitivity: "medium", domains: ["heap.io", "heapanalytics.com"], aliases: [], trust_url: ""}
+- {name: "Help Scout", vendor: "Help Scout", category: "support", data_sensitivity: "high", domains: ["helpscout.com", "helpscout.net"], aliases: [], trust_url: ""}
+- {name: "Heroku", vendor: "Salesforce", category: "devtools", data_sensitivity: "high", domains: ["heroku.com", "herokuapp.com"], aliases: [], trust_url: ""}
+- {name: "HiBob", vendor: "Bob", category: "hr", data_sensitivity: "high", domains: ["hibob.com"], aliases: ["bob"], trust_url: ""}
+- {name: "Hireright", vendor: "HireRight", category: "hr", data_sensitivity: "high", domains: ["hireright.com"], aliases: [], trust_url: ""}
+- {name: "Honeycomb", vendor: "Honeycomb", category: "observability", data_sensitivity: "medium", domains: ["honeycomb.io"], aliases: [], trust_url: ""}
+- {name: "Hootsuite", vendor: "Hootsuite", category: "marketing", data_sensitivity: "medium", domains: ["hootsuite.com"], aliases: [], trust_url: ""}
+- {name: "Hotjar", vendor: "Contentsquare", category: "analytics", data_sensitivity: "medium", domains: ["hotjar.com"], aliases: [], trust_url: ""}
+- {name: "HubSpot", vendor: "HubSpot", category: "crm", data_sensitivity: "high", domains: ["hubspot.com", "hubapi.com"], aliases: [], trust_url: ""}
+- {name: "IFTTT", vendor: "IFTTT", category: "automation", data_sensitivity: "medium", domains: ["ifttt.com"], aliases: [], trust_url: ""}
+- {name: "Intercom", vendor: "Intercom", category: "support", data_sensitivity: "high", domains: ["intercom.com", "intercom.io"], aliases: [], trust_url: ""}
+- {name: "Intune", vendor: "Microsoft", category: "security", data_sensitivity: "high", domains: ["intune.microsoft.com", "manage.microsoft.com"], aliases: ["microsoft intune"], trust_url: ""}
+- {name: "InVision", vendor: "InVision", category: "design", data_sensitivity: "low", domains: ["invisionapp.com"], aliases: [], trust_url: ""}
+- {name: "Ironclad", vendor: "Ironclad", category: "legal", data_sensitivity: "high", domains: ["ironcladapp.com"], aliases: [], trust_url: ""}
+- {name: "Iterable", vendor: "Iterable", category: "marketing", data_sensitivity: "high", domains: ["iterable.com"], aliases: [], trust_url: ""}
+- {name: "Jamf", vendor: "Jamf", category: "security", data_sensitivity: "high", domains: ["jamf.com"], aliases: [], trust_url: ""}
+- {name: "Jenkins", vendor: "CloudBees", category: "devtools", data_sensitivity: "medium", domains: ["cloudbees.com"], aliases: [], trust_url: ""}
+- {name: "JFrog", vendor: "JFrog", category: "devtools", data_sensitivity: "high", domains: ["jfrog.io", "jfrog.com"], aliases: ["artifactory"], trust_url: ""}
+- {name: "Jira", vendor: "Atlassian", category: "project-management", data_sensitivity: "medium", domains: ["jira.com"], aliases: ["jira software"], trust_url: "https://www.atlassian.com/trust"}
+- {name: "Jira Service Management", vendor: "Atlassian", category: "itsm", data_sensitivity: "high", domains: ["jsm.atlassian.com"], aliases: ["jsm"], trust_url: ""}
+- {name: "JumpCloud", vendor: "JumpCloud", category: "identity", data_sensitivity: "high", domains: ["jumpcloud.com"], aliases: [], trust_url: ""}
+- {name: "Justworks", vendor: "Justworks", category: "hr", data_sensitivity: "high", domains: ["justworks.com"], aliases: [], trust_url: ""}
+- {name: "Kandji", vendor: "Kandji", category: "security", data_sensitivity: "high", domains: ["kandji.io"], aliases: [], trust_url: ""}
+- {name: "Keeper", vendor: "Keeper Security", category: "identity", data_sensitivity: "high", domains: ["keepersecurity.com"], aliases: [], trust_url: ""}
+- {name: "Klaviyo", vendor: "Klaviyo", category: "marketing", data_sensitivity: "high", domains: ["klaviyo.com"], aliases: [], trust_url: ""}
+- {name: "KnowBe4", vendor: "KnowBe4", category: "security", data_sensitivity: "medium", domains: ["knowbe4.com"], aliases: [], trust_url: ""}
+- {name: "LastPass", vendor: "GoTo", category: "identity", data_sensitivity: "high", domains: ["lastpass.com"], aliases: [], trust_url: ""}
+- {name: "Lattice", vendor: "Lattice", category: "hr", data_sensitivity: "high", domains: ["lattice.com"], aliases: [], trust_url: ""}
+- {name: "LaunchDarkly", vendor: "LaunchDarkly", category: "devtools", data_sensitivity: "medium", domains: ["launchdarkly.com"], aliases: [], trust_url: ""}
+- {name: "Lever", vendor: "Employ", category: "hr", data_sensitivity: "high", domains: ["lever.co"], aliases: [], trust_url: ""}
+- {name: "Linear", vendor: "Linear", category: "project-management", data_sensitivity: "medium", domains: ["linear.app"], aliases: [], trust_url: ""}
+- {name: "LinkedIn Sales Navigator", vendor: "Microsoft", category: "sales", data_sensitivity: "medium", domains: ["linkedin.com"], aliases: ["linkedin"], trust_url: ""}
+- {name: "Linode", vendor: "Akamai", category: "cloud", data_sensitivity: "high", domains: ["linode.com"], aliases: ["akamai cloud"], trust_url: ""}
+- {name: "LiveChat", vendor: "LiveChat Software", category: "support", data_sensitivity: "medium", domains: ["livechat.com", "livechatinc.com"], aliases: [], trust_url: ""}
+- {name: "LogRocket", vendor: "LogRocket", category: "observability", data_sensitivity: "high", domains: ["logrocket.com"], aliases: [], trust_url: ""}
+- {name: "Looker", vendor: "Google", category: "data", data_sensitivity: "high", domains: ["looker.com", "lookerstudio.google.com"], aliases: ["looker studio"], trust_url: ""}
+- {name: "Loom", vendor: "Atlassian", category: "communication", data_sensitivity: "medium", domains: ["loom.com"], aliases: [], trust_url: ""}
+- {name: "Lucidchart", vendor: "Lucid Software", category: "design", data_sensitivity: "medium", domains: ["lucid.app", "lucidchart.com"], aliases: ["lucid"], trust_url: ""}
+- {name: "Lusha", vendor: "Lusha", category: "sales", data_sensitivity: "high", domains: ["lusha.com"], aliases: [], trust_url: ""}
+- {name: "Mailchimp", vendor: "Intuit", category: "marketing", data_sensitivity: "high", domains: ["mailchimp.com", "list-manage.com"], aliases: [], trust_url: ""}
+- {name: "Mailgun", vendor: "Sinch", category: "communication", data_sensitivity: "medium", domains: ["mailgun.com"], aliases: [], trust_url: ""}
+- {name: "Make", vendor: "Celonis", category: "automation", data_sensitivity: "high", domains: ["make.com", "integromat.com"], aliases: ["integromat"], trust_url: ""}
+- {name: "Marketo", vendor: "Adobe", category: "marketing", data_sensitivity: "high", domains: ["marketo.com"], aliases: [], trust_url: ""}
+- {name: "Mercury", vendor: "Mercury", category: "finance", data_sensitivity: "high", domains: ["mercury.com"], aliases: [], trust_url: ""}
+- {name: "Metabase", vendor: "Metabase", category: "data", data_sensitivity: "high", domains: ["metabase.com"], aliases: [], trust_url: ""}
+- {name: "Microsoft 365", vendor: "Microsoft", category: "productivity", data_sensitivity: "high", domains: ["office.com", "microsoft365.com", "sharepoint.com", "onedrive.live.com", "outlook.office.com", "outlook.office365.com"], aliases: ["office 365", "sharepoint", "onedrive", "outlook"], trust_url: "https://servicetrust.microsoft.com"}
+- {name: "Microsoft Azure", vendor: "Microsoft", category: "cloud", data_sensitivity: "high", domains: ["azure.com", "portal.azure.com", "azure.microsoft.com"], aliases: ["azure"], trust_url: ""}
+- {name: "Microsoft Entra ID", vendor: "Microsoft", category: "identity", data_sensitivity: "high", domains: ["login.microsoftonline.com", "entra.microsoft.com"], aliases: ["azure ad", "azure active directory"], trust_url: ""}
+- {name: "Microsoft Teams", vendor: "Microsoft", category: "communication", data_sensitivity: "high", domains: ["teams.microsoft.com", "teams.live.com"], aliases: ["teams"], trust_url: ""}
+- {name: "Miro", vendor: "Miro", category: "design", data_sensitivity: "medium", domains: ["miro.com"], aliases: [], trust_url: ""}
+- {name: "Mixpanel", vendor: "Mixpanel", category: "analytics", data_sensitivity: "medium", domains: ["mixpanel.com"], aliases: [], trust_url: ""}
+- {name: "Mode", vendor: "ThoughtSpot", category: "data", data_sensitivity: "high", domains: ["mode.com"], aliases: [], trust_url: ""}
+- {name: "Monday.com", vendor: "monday.com", category: "project-management", data_sensitivity: "medium", domains: ["monday.com"], aliases: ["monday"], trust_url: ""}
+- {name: "MongoDB Atlas", vendor: "MongoDB", category: "data", data_sensitivity: "high", domains: ["mongodb.com", "cloud.mongodb.com"], aliases: ["mongodb"], trust_url: "https://www.mongodb.com/trust"}
+- {name: "n8n", vendor: "n8n", category: "automation", data_sensitivity: "high", domains: ["n8n.io", "n8n.cloud"], aliases: [], trust_url: ""}
+- {name: "Navan", vendor: "Navan", category: "finance", data_sensitivity: "medium", domains: ["navan.com", "tripactions.com"], aliases: ["tripactions"], trust_url: ""}
+- {name: "Netlify", vendor: "Netlify", category: "devtools", data_sensitivity: "medium", domains: ["netlify.com", "netlify.app"], aliases: [], trust_url: ""}
+- {name: "NetSuite", vendor: "Oracle", category: "finance", data_sensitivity: "high", domains: ["netsuite.com"], aliases: [], trust_url: ""}
+- {name: "New Relic", vendor: "New Relic", category: "observability", data_sensitivity: "medium", domains: ["newrelic.com"], aliases: [], trust_url: ""}
+- {name: "Notion", vendor: "Notion Labs", category: "productivity", data_sensitivity: "high", domains: ["notion.so", "notion.com", "notion.site"], aliases: [], trust_url: ""}
+- {name: "npm", vendor: "GitHub (Microsoft)", category: "devtools", data_sensitivity: "low", domains: ["npmjs.com"], aliases: [], trust_url: ""}
+- {name: "Obsidian Sync", vendor: "Obsidian", category: "productivity", data_sensitivity: "low", domains: ["obsidian.md"], aliases: [], trust_url: ""}
+- {name: "Okta", vendor: "Okta", category: "identity", data_sensitivity: "high", domains: ["okta.com", "oktapreview.com"], aliases: [], trust_url: "https://trust.okta.com"}
+- {name: "OneLogin", vendor: "One Identity", category: "identity", data_sensitivity: "high", domains: ["onelogin.com"], aliases: [], trust_url: ""}
+- {name: "Opsgenie", vendor: "Atlassian", category: "itsm", data_sensitivity: "medium", domains: ["opsgenie.com"], aliases: [], trust_url: ""}
+- {name: "Oracle Cloud", vendor: "Oracle", category: "cloud", data_sensitivity: "high", domains: ["oraclecloud.com", "oracle.com"], aliases: ["oci"], trust_url: ""}
+- {name: "Outreach", vendor: "Outreach", category: "sales", data_sensitivity: "high", domains: ["outreach.io"], aliases: [], trust_url: ""}
+- {name: "Paddle", vendor: "Paddle", category: "finance", data_sensitivity: "high", domains: ["paddle.com"], aliases: [], trust_url: ""}
+- {name: "PagerDuty", vendor: "PagerDuty", category: "itsm", data_sensitivity: "medium", domains: ["pagerduty.com"], aliases: [], trust_url: ""}
+- {name: "Palo Alto Networks", vendor: "Palo Alto Networks", category: "security", data_sensitivity: "high", domains: ["paloaltonetworks.com"], aliases: [], trust_url: ""}
+- {name: "PandaDoc", vendor: "PandaDoc", category: "legal", data_sensitivity: "high", domains: ["pandadoc.com"], aliases: [], trust_url: ""}
+- {name: "Papaya Global", vendor: "Papaya Global", category: "hr", data_sensitivity: "high", domains: ["papayaglobal.com"], aliases: [], trust_url: ""}
+- {name: "Paychex", vendor: "Paychex", category: "hr", data_sensitivity: "high", domains: ["paychex.com"], aliases: [], trust_url: ""}
+- {name: "Paylocity", vendor: "Paylocity", category: "hr", data_sensitivity: "high", domains: ["paylocity.com"], aliases: [], trust_url: ""}
+- {name: "PayPal", vendor: "PayPal", category: "finance", data_sensitivity: "high", domains: ["paypal.com"], aliases: [], trust_url: ""}
+- {name: "Personio", vendor: "Personio", category: "hr", data_sensitivity: "high", domains: ["personio.de", "personio.com"], aliases: [], trust_url: ""}
+- {name: "Pilot", vendor: "Pilot", category: "finance", data_sensitivity: "high", domains: ["pilot.com"], aliases: [], trust_url: ""}
+- {name: "Ping Identity", vendor: "Ping Identity", category: "identity", data_sensitivity: "high", domains: ["pingidentity.com"], aliases: [], trust_url: ""}
+- {name: "Pipedrive", vendor: "Pipedrive", category: "crm", data_sensitivity: "high", domains: ["pipedrive.com"], aliases: [], trust_url: ""}
+- {name: "Plausible", vendor: "Plausible Insights", category: "analytics", data_sensitivity: "low", domains: ["plausible.io"], aliases: [], trust_url: ""}
+- {name: "PostHog", vendor: "PostHog", category: "analytics", data_sensitivity: "medium", domains: ["posthog.com"], aliases: [], trust_url: ""}
+- {name: "Postman", vendor: "Postman", category: "devtools", data_sensitivity: "medium", domains: ["postman.com", "getpostman.com"], aliases: [], trust_url: ""}
+- {name: "Postmark", vendor: "ActiveCampaign", category: "communication", data_sensitivity: "medium", domains: ["postmarkapp.com"], aliases: [], trust_url: ""}
+- {name: "Power BI", vendor: "Microsoft", category: "data", data_sensitivity: "high", domains: ["powerbi.com", "app.powerbi.com"], aliases: [], trust_url: ""}
+- {name: "Proton", vendor: "Proton", category: "communication", data_sensitivity: "high", domains: ["proton.me", "protonmail.com"], aliases: ["protonmail"], trust_url: ""}
+- {name: "Qualtrics", vendor: "Qualtrics", category: "marketing", data_sensitivity: "high", domains: ["qualtrics.com"], aliases: [], trust_url: ""}
+- {name: "Qualys", vendor: "Qualys", category: "security", data_sensitivity: "high", domains: ["qualys.com"], aliases: [], trust_url: ""}
+- {name: "QuickBooks", vendor: "Intuit", category: "finance", data_sensitivity: "high", domains: ["quickbooks.intuit.com", "intuit.com"], aliases: ["quickbooks online"], trust_url: ""}
+- {name: "Ramp", vendor: "Ramp", category: "finance", data_sensitivity: "high", domains: ["ramp.com"], aliases: [], trust_url: ""}
+- {name: "Rapid7", vendor: "Rapid7", category: "security", data_sensitivity: "high", domains: ["rapid7.com"], aliases: [], trust_url: ""}
+- {name: "Razorpay", vendor: "Razorpay", category: "finance", data_sensitivity: "high", domains: ["razorpay.com"], aliases: [], trust_url: ""}
+- {name: "Recurly", vendor: "Recurly", category: "finance", data_sensitivity: "high", domains: ["recurly.com"], aliases: [], trust_url: ""}
+- {name: "Redis Cloud", vendor: "Redis", category: "data", data_sensitivity: "high", domains: ["redis.com", "redislabs.com", "redis.io"], aliases: ["redis"], trust_url: ""}
+- {name: "Remote", vendor: "Remote.com", category: "hr", data_sensitivity: "high", domains: ["remote.com"], aliases: [], trust_url: ""}
+- {name: "Render", vendor: "Render", category: "devtools", data_sensitivity: "medium", domains: ["render.com", "onrender.com"], aliases: [], trust_url: ""}
+- {name: "Retool", vendor: "Retool", category: "automation", data_sensitivity: "high", domains: ["retool.com"], aliases: [], trust_url: ""}
+- {name: "RingCentral", vendor: "RingCentral", category: "communication", data_sensitivity: "high", domains: ["ringcentral.com"], aliases: [], trust_url: ""}
+- {name: "Rippling", vendor: "Rippling", category: "hr", data_sensitivity: "high", domains: ["rippling.com"], aliases: [], trust_url: ""}
+- {name: "Sage Intacct", vendor: "Sage", category: "finance", data_sensitivity: "high", domains: ["intacct.com", "sage.com"], aliases: [], trust_url: ""}
+- {name: "Salesforce", vendor: "Salesforce", category: "crm", data_sensitivity: "high", domains: ["salesforce.com", "force.com", "my.salesforce.com"], aliases: [], trust_url: "https://trust.salesforce.com"}
+- {name: "Salesloft", vendor: "Salesloft", category: "sales", data_sensitivity: "high", domains: ["salesloft.com"], aliases: [], trust_url: ""}
+- {name: "Sanity", vendor: "Sanity", category: "devtools", data_sensitivity: "medium", domains: ["sanity.io"], aliases: [], trust_url: ""}
+- {name: "Secureframe", vendor: "Secureframe", category: "security", data_sensitivity: "high", domains: ["secureframe.com"], aliases: [], trust_url: ""}
+- {name: "Segment", vendor: "Twilio", category: "data", data_sensitivity: "high", domains: ["segment.com", "segment.io"], aliases: [], trust_url: ""}
+- {name: "Semrush", vendor: "Semrush", category: "marketing", data_sensitivity: "low", domains: ["semrush.com"], aliases: [], trust_url: ""}
+- {name: "SendGrid", vendor: "Twilio", category: "communication", data_sensitivity: "medium", domains: ["sendgrid.com"], aliases: [], trust_url: ""}
+- {name: "SentinelOne", vendor: "SentinelOne", category: "security", data_sensitivity: "high", domains: ["sentinelone.com"], aliases: [], trust_url: ""}
+- {name: "Sentry", vendor: "Functional Software", category: "devtools", data_sensitivity: "medium", domains: ["sentry.io"], aliases: [], trust_url: ""}
+- {name: "ServiceNow", vendor: "ServiceNow", category: "itsm", data_sensitivity: "high", domains: ["service-now.com", "servicenow.com"], aliases: [], trust_url: ""}
+- {name: "Shopify", vendor: "Shopify", category: "ecommerce", data_sensitivity: "high", domains: ["shopify.com", "myshopify.com"], aliases: [], trust_url: ""}
+- {name: "Slack", vendor: "Salesforce", category: "communication", data_sensitivity: "high", domains: ["slack.com", "slack-edge.com"], aliases: [], trust_url: "https://slack.com/trust"}
+- {name: "Slido", vendor: "Cisco", category: "communication", data_sensitivity: "low", domains: ["slido.com"], aliases: [], trust_url: ""}
+- {name: "Smartsheet", vendor: "Smartsheet", category: "project-management", data_sensitivity: "medium", domains: ["smartsheet.com"], aliases: [], trust_url: ""}
+- {name: "Snowflake", vendor: "Snowflake", category: "data", data_sensitivity: "high", domains: ["snowflakecomputing.com", "snowflake.com"], aliases: [], trust_url: ""}
+- {name: "Snyk", vendor: "Snyk", category: "security", data_sensitivity: "high", domains: ["snyk.io"], aliases: [], trust_url: ""}
+- {name: "Splunk", vendor: "Cisco", category: "security", data_sensitivity: "high", domains: ["splunk.com", "splunkcloud.com"], aliases: [], trust_url: ""}
+- {name: "Sprinto", vendor: "Sprinto", category: "security", data_sensitivity: "high", domains: ["sprinto.com"], aliases: [], trust_url: ""}
+- {name: "Sprout Social", vendor: "Sprout Social", category: "marketing", data_sensitivity: "medium", domains: ["sproutsocial.com"], aliases: [], trust_url: ""}
+- {name: "Square", vendor: "Block", category: "finance", data_sensitivity: "high", domains: ["squareup.com", "square.com"], aliases: [], trust_url: ""}
+- {name: "Squarespace", vendor: "Squarespace", category: "design", data_sensitivity: "low", domains: ["squarespace.com"], aliases: [], trust_url: ""}
+- {name: "Stack Overflow for Teams", vendor: "Stack Overflow", category: "devtools", data_sensitivity: "low", domains: ["stackoverflow.com", "stackoverflow.co"], aliases: [], trust_url: ""}
+- {name: "Statuspage", vendor: "Atlassian", category: "itsm", data_sensitivity: "low", domains: ["statuspage.io"], aliases: [], trust_url: ""}
+- {name: "Sterling", vendor: "Sterling Check", category: "hr", data_sensitivity: "high", domains: ["sterlingcheck.com"], aliases: [], trust_url: ""}
+- {name: "Stripe", vendor: "Stripe", category: "finance", data_sensitivity: "high", domains: ["stripe.com"], aliases: [], trust_url: "https://stripe.com/docs/security"}
+- {name: "Supabase", vendor: "Supabase", category: "devtools", data_sensitivity: "high", domains: ["supabase.com", "supabase.co"], aliases: [], trust_url: ""}
+- {name: "SurveyMonkey", vendor: "Momentive", category: "marketing", data_sensitivity: "medium", domains: ["surveymonkey.com"], aliases: [], trust_url: ""}
+- {name: "Tableau", vendor: "Salesforce", category: "data", data_sensitivity: "high", domains: ["tableau.com", "online.tableau.com"], aliases: [], trust_url: ""}
+- {name: "Tailscale", vendor: "Tailscale", category: "security", data_sensitivity: "high", domains: ["tailscale.com"], aliases: [], trust_url: ""}
+- {name: "Tally", vendor: "Tally Solutions", category: "finance", data_sensitivity: "high", domains: ["tallysolutions.com"], aliases: [], trust_url: ""}
+- {name: "Teamwork", vendor: "Teamwork.com", category: "project-management", data_sensitivity: "low", domains: ["teamwork.com"], aliases: [], trust_url: ""}
+- {name: "Tenable", vendor: "Tenable", category: "security", data_sensitivity: "high", domains: ["tenable.com"], aliases: [], trust_url: ""}
+- {name: "Terraform Cloud", vendor: "HashiCorp", category: "devtools", data_sensitivity: "high", domains: ["app.terraform.io", "hashicorp.com", "terraform.io"], aliases: ["hcp terraform"], trust_url: ""}
+- {name: "Todoist", vendor: "Doist", category: "project-management", data_sensitivity: "low", domains: ["todoist.com"], aliases: [], trust_url: ""}
+- {name: "Travis CI", vendor: "Idera", category: "devtools", data_sensitivity: "medium", domains: ["travis-ci.com", "travis-ci.org"], aliases: [], trust_url: ""}
+- {name: "Tray.io", vendor: "Tray.io", category: "automation", data_sensitivity: "high", domains: ["tray.io"], aliases: [], trust_url: ""}
+- {name: "Trello", vendor: "Atlassian", category: "project-management", data_sensitivity: "medium", domains: ["trello.com"], aliases: [], trust_url: ""}
+- {name: "TriNet", vendor: "TriNet", category: "hr", data_sensitivity: "high", domains: ["trinet.com"], aliases: [], trust_url: ""}
+- {name: "Twilio", vendor: "Twilio", category: "communication", data_sensitivity: "high", domains: ["twilio.com"], aliases: [], trust_url: ""}
+- {name: "Typeform", vendor: "Typeform", category: "marketing", data_sensitivity: "medium", domains: ["typeform.com"], aliases: [], trust_url: ""}
+- {name: "Udemy Business", vendor: "Udemy", category: "hr", data_sensitivity: "low", domains: ["udemy.com"], aliases: [], trust_url: ""}
+- {name: "Unbounce", vendor: "Unbounce", category: "marketing", data_sensitivity: "low", domains: ["unbounce.com"], aliases: [], trust_url: ""}
+- {name: "Vanta", vendor: "Vanta", category: "security", data_sensitivity: "high", domains: ["vanta.com"], aliases: [], trust_url: ""}
+- {name: "Vercel", vendor: "Vercel", category: "devtools", data_sensitivity: "high", domains: ["vercel.com", "vercel.app"], aliases: [], trust_url: ""}
+- {name: "Vimeo", vendor: "Vimeo", category: "communication", data_sensitivity: "low", domains: ["vimeo.com"], aliases: [], trust_url: ""}
+- {name: "Webex", vendor: "Cisco", category: "communication", data_sensitivity: "high", domains: ["webex.com"], aliases: ["cisco webex"], trust_url: ""}
+- {name: "Webflow", vendor: "Webflow", category: "design", data_sensitivity: "medium", domains: ["webflow.com"], aliases: [], trust_url: ""}
+- {name: "WeTransfer", vendor: "WeTransfer", category: "storage", data_sensitivity: "high", domains: ["wetransfer.com"], aliases: [], trust_url: ""}
+- {name: "Wise", vendor: "Wise", category: "finance", data_sensitivity: "high", domains: ["wise.com", "transferwise.com"], aliases: ["transferwise"], trust_url: ""}
+- {name: "Wix", vendor: "Wix", category: "design", data_sensitivity: "low", domains: ["wix.com"], aliases: [], trust_url: ""}
+- {name: "Wiz", vendor: "Wiz", category: "security", data_sensitivity: "high", domains: ["wiz.io"], aliases: [], trust_url: ""}
+- {name: "WooCommerce", vendor: "Automattic", category: "ecommerce", data_sensitivity: "high", domains: ["woocommerce.com"], aliases: [], trust_url: ""}
+- {name: "WordPress.com", vendor: "Automattic", category: "ecommerce", data_sensitivity: "medium", domains: ["wordpress.com"], aliases: [], trust_url: ""}
+- {name: "Workable", vendor: "Workable", category: "hr", data_sensitivity: "high", domains: ["workable.com"], aliases: [], trust_url: ""}
+- {name: "Workato", vendor: "Workato", category: "automation", data_sensitivity: "high", domains: ["workato.com"], aliases: [], trust_url: ""}
+- {name: "Workday", vendor: "Workday", category: "hr", data_sensitivity: "high", domains: ["workday.com", "myworkday.com"], aliases: [], trust_url: ""}
+- {name: "Wrike", vendor: "Wrike", category: "project-management", data_sensitivity: "medium", domains: ["wrike.com"], aliases: [], trust_url: ""}
+- {name: "Xero", vendor: "Xero", category: "finance", data_sensitivity: "high", domains: ["xero.com"], aliases: [], trust_url: ""}
+- {name: "YouTube", vendor: "Google", category: "communication", data_sensitivity: "low", domains: ["youtube.com"], aliases: [], trust_url: ""}
+- {name: "Zapier", vendor: "Zapier", category: "automation", data_sensitivity: "high", domains: ["zapier.com"], aliases: [], trust_url: ""}
+- {name: "Zendesk", vendor: "Zendesk", category: "support", data_sensitivity: "high", domains: ["zendesk.com"], aliases: [], trust_url: ""}
+- {name: "Zenefits", vendor: "Zenefits", category: "hr", data_sensitivity: "high", domains: ["zenefits.com"], aliases: [], trust_url: ""}
+- {name: "Zoho Books", vendor: "Zoho", category: "finance", data_sensitivity: "high", domains: ["books.zoho.com"], aliases: [], trust_url: ""}
+- {name: "Zoho CRM", vendor: "Zoho", category: "crm", data_sensitivity: "high", domains: ["zoho.com", "zohocrm.com"], aliases: ["zoho"], trust_url: ""}
+- {name: "Zoho Mail", vendor: "Zoho", category: "communication", data_sensitivity: "high", domains: ["zohomail.com", "zoho.eu"], aliases: [], trust_url: ""}
+- {name: "Zoom", vendor: "Zoom Video Communications", category: "communication", data_sensitivity: "high", domains: ["zoom.us", "zoom.com"], aliases: ["zoom meetings"], trust_url: "https://trust.zoom.us"}
+- {name: "ZoomInfo", vendor: "ZoomInfo", category: "sales", data_sensitivity: "high", domains: ["zoominfo.com"], aliases: [], trust_url: ""}
+- {name: "Zscaler", vendor: "Zscaler", category: "security", data_sensitivity: "high", domains: ["zscaler.com"], aliases: [], trust_url: ""}

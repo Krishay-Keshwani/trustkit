@@ -1,0 +1,42 @@
+id: phishing-and-social-engineering
+title: "Phishing and social engineering"
+minutes: 20
+pass_score: 80
+body_md: |
+  # Phishing and social engineering
+
+  Phishing is the most common way attackers get in. They rely on urgency, authority and curiosity, not on technical skill.
+
+  ## Common forms
+  - **Email phishing**: messages that imitate a bank, a cloud provider, HR or an executive.
+  - **Spear phishing**: targeted at you, using details from LinkedIn or earlier leaks.
+  - **Smishing and vishing**: the same trick over SMS or phone calls.
+  - **Business email compromise (BEC)**: a fake instruction from a boss or supplier to pay an invoice or change bank details.
+  - **MFA fatigue**: repeated approval prompts until you tap "Approve" to make them stop.
+  - **Consent phishing**: a genuine-looking "Sign in with Google/Microsoft" screen that grants a malicious app access to your mailbox or files.
+
+  ## Warning signs
+  1. Pressure: "urgent", "within the hour", "account will be closed".
+  2. Unexpected attachments, QR codes or login links.
+  3. Sender address that nearly matches a real one (rn vs m, a different domain after the @).
+  4. Requests to bypass the normal process: new bank details, gift cards, secrecy.
+  5. Links whose real destination (hover or long-press to see it) differs from the text.
+
+  ## What to do
+  - **Stop.** Do not click, open or reply. Do not forward to colleagues.
+  - **Verify** through a second channel you already trust: call the person on a known number, or open the service by typing its address yourself.
+  - **Report** using the report-phishing button or the security mailbox. Reporting a simulation or a real attack is always the right move.
+  - If you already clicked or entered a password: **change it, tell the security contact immediately** and do not wait to see what happens.
+
+  ## Payment and data requests
+  Any change to bank details, and any request for bulk personal data, needs verification by phone with a known contact and a second approver. No executive will ever ask for gift cards.
+questions:
+  - {q: "An email from your CEO asks you to urgently buy gift cards and keep it confidential. What do you do?", options: ["Buy the cards because the CEO asked", "Reply asking for more details", "Treat it as a likely scam, verify by a known channel and report it", "Forward it to the team to see who can help"], answer: 2}
+  - {q: "You get ten MFA approval prompts you did not trigger. What should you do?", options: ["Reply to the prompts with a message", "Ignore them; they will expire", "Deny them all, change your password and report it", "Approve one so the prompts stop"], answer: 2}
+  - {q: "What is the safest way to check whether a link in an email is genuine?", options: ["Click it and look at the page", "Check that the email has the company logo", "Check the real destination without clicking, or go to the site by typing its address", "Trust it if the sender's display name looks right"], answer: 2}
+  - {q: "You clicked a link and typed your password into a page that looked odd. What now?", options: ["Delete the email and tell no one", "Wait a day to see if anything happens", "Do nothing unless something visibly breaks", "Change the password from a clean device and report immediately"], answer: 3}
+  - {q: "What is Business Email Compromise?", options: ["A spam filter setting", "A virus that deletes email", "A fraudulent instruction, often impersonating an executive or supplier, to move money or change payment details", "A type of password manager"], answer: 2}
+  - {q: "A supplier emails new bank details for the next invoice. What is required before paying?", options: ["Reply to the email to confirm", "Update the details if the email signature looks right", "Verify by phone using a contact you already hold, with a second approver", "Pay the next invoice and check afterwards"], answer: 2}
+  - {q: "Which is a typical warning sign of phishing?", options: ["A message sent during working hours", "A polite greeting", "Artificial urgency and a request to bypass the normal process", "An email with a company footer"], answer: 2}
+  - {q: "An app asks for permission to read all your mail after a sign-in screen. What is the risk?", options: ["Only a risk if you reuse passwords", "Consent phishing: a malicious app could gain lasting access without your password", "It only affects the app's own data", "None, since you signed in with a trusted provider"], answer: 1}
+  - {q: "Why should you not forward a suspicious email to colleagues to ask if it looks real?", options: ["It is the fastest way to confirm", "It prevents the email from being deleted", "It is required by policy", "It spreads the risk; use the report button so the security team can handle it"], answer: 3}
