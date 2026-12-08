@@ -195,7 +195,7 @@ def logout(request: Request, form=Depends(post_form)):
     return redirect(request, "/")
 
 
-# ------------------------------------------------------------------ OIDC (authlib)
+# ------------------------------------------------------------------ OIDC (authlib PKCE helpers, httpx transport)
 def oidc_enabled(p: Portal) -> bool:
     import os
     o = p.cfg.oidc
@@ -253,7 +253,6 @@ def oidc_start(request: Request):
 
 def _oidc_finish(request: Request, code: str, state: str):
     import os
-    from authlib.integrations.httpx_client import OAuth2Client
     p = portal_of(request)
     o = p.cfg.oidc
     deny = HTTPException(403, "sign-in was not authorised")
@@ -271,11 +270,15 @@ def _oidc_finish(request: Request, code: str, state: str):
     try:
         disc = _discovery(p)
         client_id = os.environ[o.client_id_env]
-        with OAuth2Client(client_id, os.environ[o.client_secret_env], timeout=15,
-                          transport=getattr(p, "oidc_transport", None)) as oc:
-            tok = oc.fetch_token(disc["token_endpoint"], code=code, redirect_uri=_redirect_uri(p),
-                                 code_verifier=flow["verifier"], grant_type="authorization_code")
+        # Token exchange (client_secret_basic + PKCE) on the same httpx client as discovery/JWKS,
+        # so the flow never depends on which HTTP library authlib picks at import time.
         with _http(p) as c:
+            r = c.post(disc["token_endpoint"], auth=(client_id, os.environ[o.client_secret_env]),
+                       data={"grant_type": "authorization_code", "code": code,
+                             "redirect_uri": _redirect_uri(p), "code_verifier": flow["verifier"]},
+                       headers={"Accept": "application/json"})
+            r.raise_for_status()
+            tok = r.json()
             jwks = c.get(disc["jwks_uri"]).json()
         claims = jose_jwt.decode(tok["id_token"], KeySet.import_key_set(jwks),
                                  algorithms=["RS256", "PS256", "ES256"]).claims
