@@ -1,0 +1,355 @@
+# fw-regional controls (ID range 50-89). Manual evidence specs.
+- id: PRV-50
+  domain: Privacy
+  title: Records of processing and personal data inventory
+  statement: "A record of processing activities and personal data inventory (categories, purposes, recipients, retention, transfers, systems) is maintained and reviewed at least annually."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-50.M1
+    description: Record of processing activities export with review date
+    kind: manual
+    freshness_days: 365
+  - id: PRV-50.M2
+    description: Personal data flow or system inventory
+    kind: manual
+    freshness_days: 365
+- id: PRV-51
+  domain: Privacy
+  title: Lawful basis and purpose limitation
+  statement: "Each processing purpose has a documented lawful basis (consent, contract, legal obligation, legitimate interests or legitimate use) and personal data is not used for incompatible purposes."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-51.M1
+    description: Lawful basis and purpose register
+    kind: manual
+    freshness_days: 365
+  - id: PRV-51.M2
+    description: Sample of legitimate interests or compatibility assessments
+    kind: manual
+    freshness_days: 365
+- id: PRV-52
+  domain: Privacy
+  title: "Consent capture, records and withdrawal"
+  statement: "Where consent is relied on it is free, specific, informed and unambiguous, recorded with timestamp and notice version, and can be withdrawn as easily as given; withdrawal stops processing including by processors, and consent manager integrations are supported where applicable."
+  frequency: continuous
+  owner_role: Product Lead
+  evidence:
+  - id: PRV-52.M1
+    description: Sample of consent records showing timestamp and notice version
+    kind: manual
+    freshness_days: 90
+  - id: PRV-52.M2
+    description: Consent withdrawal test record showing downstream stop
+    kind: manual
+    freshness_days: 180
+- id: PRV-53
+  domain: Privacy
+  title: Privacy notices and privacy policy
+  statement: "Clear notices are given at or before collection and a privacy policy is published and kept current, covering purposes, categories, rights, retention, recipients, transfers and contacts."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-53.M1
+    description: Current privacy policy with approval date
+    kind: manual
+    freshness_days: 365
+  - id: PRV-53.M2
+    description: Screenshots of notices at collection points
+    kind: manual
+    freshness_days: 365
+- id: PRV-54
+  domain: Privacy
+  title: Data subject rights request handling
+  statement: "Requests to access, correct, erase, port, restrict, object, opt out, appeal or nominate are verified, logged and answered within statutory deadlines, and request records are retained."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-54.M1
+    description: "Rights request log with received, verified and closed dates"
+    kind: manual
+    freshness_days: 90
+  - id: PRV-54.M2
+    description: Rights handling procedure with statutory deadlines by jurisdiction
+    kind: manual
+    freshness_days: 365
+- id: PRV-55
+  domain: Privacy
+  title: Retention schedule and erasure
+  statement: "Personal data has a documented retention schedule; data is erased or anonymised when the purpose is served or consent is withdrawn, processors are instructed to erase, and any prescribed advance notice is given."
+  frequency: quarterly
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-55.M1
+    description: Approved retention schedule
+    kind: manual
+    freshness_days: 365
+  - id: PRV-55.M2
+    description: Erasure job run record or deletion certificates
+    kind: manual
+    freshness_days: 100
+- id: PRV-56
+  domain: Privacy
+  title: Data protection impact assessments
+  statement: "Impact assessments are performed before high-risk processing and on significant change, mitigations are tracked, and prior consultation with the authority is sought when residual risk stays high."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-56.M1
+    description: DPIA register with completed assessments
+    kind: manual
+    freshness_days: 365
+- id: PRV-57
+  domain: Privacy
+  title: Privacy by design and data minimisation
+  statement: "New systems and material changes pass a privacy review applying data minimisation, pseudonymisation and privacy-protective defaults."
+  frequency: event
+  owner_role: Head of Engineering
+  evidence:
+  - id: PRV-57.M1
+    description: Sample of privacy design review records
+    kind: manual
+    freshness_days: 180
+- id: PRV-58
+  domain: Privacy
+  title: Processor and service provider terms
+  statement: "Processors, service providers, contractors and third parties receiving personal data are bound by written terms covering instructions, confidentiality, security, sub-processing, assistance, deletion and audit."
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: PRV-58.M1
+    description: Data processing agreement register with signed terms
+    kind: manual
+    freshness_days: 365
+- id: PRV-59
+  domain: Privacy
+  title: Cross-border transfer safeguards
+  statement: "Transfers of personal data outside the originating jurisdiction are inventoried and rely on a valid mechanism (adequacy, standard clauses, binding corporate rules, derogation or permitted country) with transfer risk assessments where required, and localisation rules are respected."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-59.M1
+    description: Transfer register with mechanism per flow
+    kind: manual
+    freshness_days: 365
+  - id: PRV-59.M2
+    description: Transfer impact assessments
+    kind: manual
+    freshness_days: 365
+- id: PRV-60
+  domain: Privacy
+  title: Data protection officer and privacy contacts
+  statement: "A data protection officer or privacy officer (and grievance officer where required) is appointed with independence and resources, and contact details are published and notified to authorities where required."
+  frequency: annual
+  owner_role: CEO
+  evidence:
+  - id: PRV-60.M1
+    description: Appointment record and published contact details
+    kind: manual
+    freshness_days: 365
+- id: PRV-61
+  domain: Privacy
+  title: Breach notification to data protection authority
+  statement: Personal data breaches are assessed and recorded in a breach register; notifiable breaches are reported to the competent data protection authority within the statutory clock (e.g. 72 hours under GDPR).
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-61.M1
+    description: Breach response procedure with notification clocks by jurisdiction
+    kind: manual
+    freshness_days: 365
+  - id: PRV-61.M2
+    description: Breach register with detection and notification timestamps or nil return
+    kind: manual
+    freshness_days: 90
+- id: PRV-62
+  domain: Privacy
+  title: Breach notification to individuals
+  statement: "Affected individuals are notified without undue delay when a breach is likely to result in high risk or significant harm, using approved templates and channels."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-62.M1
+    description: Individual notification templates and procedure
+    kind: manual
+    freshness_days: 365
+- id: PRV-63
+  domain: Privacy
+  title: Children's and guardian-consent data
+  statement: "Age is assessed; verifiable parental or guardian consent is obtained before processing data of children or persons needing a guardian; tracking, behavioural monitoring and targeted advertising directed at children are disabled."
+  frequency: continuous
+  owner_role: Product Lead
+  evidence:
+  - id: PRV-63.M1
+    description: Age assurance and parental consent flow evidence
+    kind: manual
+    freshness_days: 180
+  - id: PRV-63.M2
+    description: Advertising configuration showing no targeting of children
+    kind: manual
+    freshness_days: 180
+- id: PRV-64
+  domain: Privacy
+  title: Opt-out of sale or sharing and sensitive data limits
+  statement: "Consumers can opt out of sale, sharing or targeted advertising and limit use of sensitive personal information through the required links, and opt-out preference signals such as Global Privacy Control are honoured."
+  frequency: continuous
+  owner_role: Product Lead
+  evidence:
+  - id: PRV-64.M1
+    description: Opt-out preference signal test record
+    kind: manual
+    freshness_days: 90
+  - id: PRV-64.M2
+    description: Opt-out and limit request log
+    kind: manual
+    freshness_days: 90
+- id: PRV-65
+  domain: Privacy
+  title: Personal data accuracy
+  statement: "Personal data used for decisions or disclosed to others is kept accurate, complete and up to date, and corrections are propagated to recipients."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-65.M1
+    description: Data quality review record
+    kind: manual
+    freshness_days: 365
+- id: PRV-66
+  domain: Privacy
+  title: Privacy programme governance and accountability
+  statement: "An approved privacy policy and programme define roles, accountability and training for staff handling personal data, and records demonstrate how privacy obligations are met."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-66.M1
+    description: Approved privacy policy and programme charter
+    kind: manual
+    freshness_days: 365
+  - id: PRV-66.M2
+    description: Privacy training completion for personal data handlers
+    kind: manual
+    freshness_days: 365
+- id: PRV-67
+  domain: Privacy
+  title: Automated decision-making safeguards
+  statement: "Automated decisions and profiling with legal or similarly significant effects are identified; pre-use notices, human review, opt-out or appeal and explanations are provided where required."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-67.M1
+    description: Automated decision-making inventory with notices and review procedure
+    kind: manual
+    freshness_days: 365
+- id: PRV-68
+  domain: Privacy
+  title: DPDP breach intimation to the Data Protection Board
+  statement: "Personal data breaches affecting Data Principals in India are intimated to the Data Protection Board of India without delay with a detailed report within 72 hours, and each affected Data Principal is informed without delay."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-68.M1
+    description: DPDP breach playbook with Board and Data Principal intimation steps
+    kind: manual
+    freshness_days: 365
+  - id: PRV-68.M2
+    description: Board intimation log with detection and submission timestamps or nil return
+    kind: manual
+    freshness_days: 90
+- id: PRV-69
+  domain: Privacy
+  title: Significant Data Fiduciary duties
+  statement: "If notified as a Significant Data Fiduciary: an India-based DPO reports to the board, an independent data auditor is appointed, DPIA and audit run annually with findings reported to the Board, algorithmic software is subject to due diligence and specified data is localised."
+  frequency: annual
+  owner_role: CEO
+  evidence:
+  - id: PRV-69.M1
+    description: Significant Data Fiduciary applicability assessment
+    kind: manual
+    freshness_days: 365
+  - id: PRV-69.M2
+    description: Annual DPIA and independent data audit report
+    kind: manual
+    freshness_days: 365
+  - id: PRV-69.M3
+    description: Algorithmic software due diligence record
+    kind: manual
+    freshness_days: 365
+- id: PRV-70
+  domain: Privacy
+  title: Non-discrimination and financial incentives
+  statement: "Consumers exercising privacy rights are not discriminated against, and any financial incentive has a notice and a documented good-faith valuation."
+  frequency: annual
+  owner_role: Legal Counsel
+  evidence:
+  - id: PRV-70.M1
+    description: Financial incentive notice and valuation method or nil statement
+    kind: manual
+    freshness_days: 365
+- id: PRV-71
+  domain: Privacy
+  title: Local representative designation
+  statement: "Where the organisation is established outside a jurisdiction that requires it, a local representative is designated in writing and published."
+  frequency: annual
+  owner_role: Legal Counsel
+  evidence:
+  - id: PRV-71.M1
+    description: Representative mandate and published contact or not-applicable statement
+    kind: manual
+    freshness_days: 365
+- id: PRV-72
+  domain: Privacy
+  title: "Complaints, grievances and regulator cooperation"
+  statement: "Complaints and grievances are handled through a published mechanism within deadlines, and regulator enquiries are answered in time and recorded."
+  frequency: event
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-72.M1
+    description: Complaint and grievance log with response dates
+    kind: manual
+    freshness_days: 90
+  - id: PRV-72.M2
+    description: Regulator correspondence log
+    kind: manual
+    freshness_days: 365
+- id: PRV-73
+  domain: Privacy
+  title: Annual cybersecurity audit (California)
+  statement: "Where CPPA thresholds are met, an independent cybersecurity audit is completed annually and the certification of completion is submitted to the CPPA."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: PRV-73.M1
+    description: Independent cybersecurity audit report
+    kind: manual
+    freshness_days: 365
+  - id: PRV-73.M2
+    description: CPPA certification of completion submission receipt
+    kind: manual
+    freshness_days: 365
+- id: PRV-74
+  domain: Privacy
+  title: Privacy risk assessments (California)
+  statement: "Risk assessments are completed before processing that presents significant risk (selling or sharing, sensitive data, automated decision-making for significant decisions), reviewed periodically, and required information is submitted to the CPPA."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-74.M1
+    description: Completed risk assessments
+    kind: manual
+    freshness_days: 365
+  - id: PRV-74.M2
+    description: CPPA risk assessment submission receipt
+    kind: manual
+    freshness_days: 365
+- id: PRV-75
+  domain: Privacy
+  title: Special category and sensitive data conditions
+  statement: "Processing of special category, sensitive or criminal-offence data has an additional documented condition and enhanced safeguards."
+  frequency: annual
+  owner_role: Data Protection Officer
+  evidence:
+  - id: PRV-75.M1
+    description: Sensitive data register with processing conditions
+    kind: manual
+    freshness_days: 365

@@ -1,0 +1,26 @@
+[
+  {
+    "enrollment_id": 1,
+    "content_type": "Training Module",
+    "module_name": "Security Awareness 2026",
+    "user": {
+      "id": 1,
+      "email": "alice@example.com"
+    },
+    "enrollment_date": "2026-01-05T00:00:00.000Z",
+    "completion_date": "2026-01-20T10:00:00.000Z",
+    "status": "Passed"
+  },
+  {
+    "enrollment_id": 2,
+    "content_type": "Training Module",
+    "module_name": "Security Awareness 2026",
+    "user": {
+      "id": 2,
+      "email": "bob@example.com"
+    },
+    "enrollment_date": "2026-01-05T00:00:00.000Z",
+    "completion_date": null,
+    "status": "Past Due"
+  }
+]

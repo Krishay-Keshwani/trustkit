@@ -1,0 +1,42 @@
+id: incident-reporting
+title: "Incident reporting"
+minutes: 15
+pass_score: 80
+body_md: |
+  # Incident reporting
+
+  A **security incident** is any event that harms, or could harm, the confidentiality, integrity or availability of {{COMPANY}} systems or data. A **personal data breach** is an incident involving personal data. Everyone is a first responder: speed of reporting is the biggest factor in limiting damage.
+
+  ## What to report
+  - Lost or stolen laptop, phone, badge or security key
+  - Suspected phishing, a link clicked, or a password entered on a suspicious page
+  - Data sent to the wrong person, or shared publicly by mistake
+  - Unexpected behaviour: ransom notes, unfamiliar admin accounts, MFA prompts you did not start, disabled security tools
+  - Vendor notifications about breaches affecting us
+  - Anything that makes you think "this does not look right"
+
+  ## How to report
+  1. **Do not investigate or delete anything.** Preserve evidence: leave devices as they are, keep emails.
+  2. **Report immediately** to the security contact via the incident channel or mailbox listed on the intranet. Include what you saw, when, which systems or data, and what you have done so far. Never include passwords in the report.
+  3. Follow instructions from the incident lead. Disconnect a suspected infected device from the network only if told to, or if it is clearly safe to do so.
+  4. Do not discuss the incident on public channels or social media.
+
+  ## What happens next
+  The incident lead assigns a severity, contains the issue, investigates, and records the timeline. Lessons learned are reviewed and fed back into controls. Reporting in good faith is never punished.
+
+  ## External deadlines
+  Some reports must reach authorities fast, and the clock starts when we become aware, not when the investigation ends:
+  - **CERT-In (India)**: certain cyber incidents must be reported within **6 hours** of noticing.
+  - **GDPR**: personal data breaches that risk individuals must be notified to the supervisory authority within **72 hours**.
+  - Customer contracts often set their own notification windows.
+
+  This is why you must report internally at once, even if you are unsure.
+questions:
+  - {q: "Within what time does CERT-In expect reportable cyber incidents to be reported?", options: ["Within 6 hours of noticing", "Within 72 hours", "Within 30 days", "Whenever the investigation ends"], answer: 0}
+  - {q: "You think you clicked a phishing link. What is the right first step?", options: ["Report it to the security contact immediately", "Reboot and carry on", "Wait to see if anything happens", "Delete the browser history"], answer: 0}
+  - {q: "What should you do with a suspected compromised laptop?", options: ["Keep using it normally", "Leave it as it is, report it and follow the incident lead's instructions", "Wipe it yourself to be safe", "Hand it to a colleague to look at"], answer: 1}
+  - {q: "When does the 72-hour GDPR clock start?", options: ["When the regulator contacts us", "When the organisation becomes aware of the breach", "When the investigation is complete", "When customers complain"], answer: 1}
+  - {q: "Which is reportable as an incident?", options: ["A lost company phone", "A scheduled maintenance window", "A new starter's laptop setup", "A planned password reset"], answer: 0}
+  - {q: "Should you include your password in an incident report?", options: ["Yes, if the system is down", "Only if the report is sent by email", "Yes, so IT can check it", "No, never"], answer: 3}
+  - {q: "Is it acceptable to discuss an ongoing incident on social media?", options: ["Yes, if you are off duty", "No, communications go through the designated lead", "Yes, to warn others quickly", "Yes, if you do not name the company"], answer: 1}
+  - {q: "What is the consequence of reporting an incident you caused by mistake?", options: ["Loss of system access for a month", "Automatic disciplinary action", "Good-faith reporting is encouraged and not punished", "Nothing is ever done with the report"], answer: 2}

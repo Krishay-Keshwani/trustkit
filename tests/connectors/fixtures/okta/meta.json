@@ -1,0 +1,14 @@
+{
+  "settings": {
+    "domain": "acme.okta.com"
+  },
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "suspended",
+        "deprovisioned"
+      ]
+    }
+  }
+}

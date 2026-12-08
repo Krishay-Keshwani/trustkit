@@ -1,0 +1,32 @@
+# Jamf bearer tokens come from POST /api/v1/auth/token (basic or OAuth client-credentials) and expire in 30 min: supply a fresh token via
+#   the secret env var -> core_change_request 'OAuth token exchange'. Query string is embedded in the path because the model cannot repeat
+#   the 'section' parameter; page-size=2000 with no pagination (page is 0-based) -> fleets >2000 computers are truncated ('offset pagination').
+# Self-hosted Jamf on a non-jamfcloud.com domain is refused by the host suffix. Mobile devices (/api/v2/mobile-devices) not included. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: jamf-pro
+title: Jamf Pro (computer inventory)
+category: mdm
+base_url: https://{settings.domain}
+allowed_host_suffix: .jamfcloud.com
+auth:
+  type: bearer
+settings_required:
+- domain
+datasets:
+- name: devices
+  request:
+    path: /api/v1/computers-inventory?section=GENERAL&section=OPERATING_SYSTEM&section=DISK_ENCRYPTION&section=SECURITY&section=USER_AND_LOCATION&page=0&page-size=2000
+  records: results
+  fields:
+    device_id: id
+    email: userAndLocation.email
+    os_version: operatingSystem.version
+    encrypted: diskEncryption.bootPartitionEncryptionDetails.partitionFileVault2State == 'ENCRYPTED'
+    firewall: security.firewallEnabled
+    last_seen: general.lastContactTime
+  constants:
+    os: macos
+    screen_lock: null
+    antimalware: null
+    auto_update: null
+    person_id: null
+docs_url: https://developer.jamf.com/jamf-pro/reference/get_v1-computers-inventory

@@ -1,0 +1,38 @@
+id: vendor-ai
+title: "Vendor AI due-diligence questionnaire"
+sections:
+  - title: "AI inventory and governance"
+    questions:
+      - {id: VAI-GOV-01, text: "Do you maintain an inventory of AI systems and models used in or alongside the service?", type: yesno, maps_to: [AIG-100]}
+      - {id: VAI-GOV-02, text: "Is there a named owner accountable for AI risk and approvals?", type: yesno, maps_to: [AIG-100, GOV-01]}
+      - {id: VAI-GOV-03, text: "Do you assign each AI use case a risk tier (for example under the EU AI Act categories)?", type: yesno, maps_to: [AIG-100]}
+      - {id: VAI-GOV-04, text: "What is the EU AI Act risk category of the AI features offered to us?", type: choice, options: ["Minimal risk", "Limited risk (transparency obligations)", "High risk", "Not assessed"], maps_to: [AIG-100]}
+      - {id: VAI-GOV-05, text: "Is there an AI acceptable-use policy for personnel?", type: yesno, maps_to: [POL-01, AIG-100]}
+  - title: "Models and providers"
+    questions:
+      - {id: VAI-MOD-01, text: "Which models power the service and who provides them?", type: text, maps_to: [AIG-100, VEN-01]}
+      - {id: VAI-MOD-02, text: "Do third-party model providers act as subprocessors, and are they listed?", type: yesno, maps_to: [VEN-01]}
+      - {id: VAI-MOD-03, text: "Are model provider terms reviewed for data use, retention and training?", type: yesno, maps_to: [VEN-01]}
+      - {id: VAI-MOD-04, text: "Can customers choose or restrict which models or regions are used?", type: yesno, maps_to: [VEN-01]}
+  - title: "Data use and retention"
+    questions:
+      - {id: VAI-DAT-01, text: "Is customer data used to train or fine-tune models?", type: choice, options: ["Never", "Only with explicit opt-in", "Yes, with opt-out", "Yes, by default"], maps_to: [AIG-100, CRY-01]}
+      - {id: VAI-DAT-02, text: "Is customer data sent to model providers retained, and if so for how long?", type: text, maps_to: [VEN-01, CRY-01]}
+      - {id: VAI-DAT-03, text: "Are prompts, outputs and embeddings encrypted at rest and in transit?", type: yesno, maps_to: [CRY-01]}
+      - {id: VAI-DAT-04, text: "Is customer data logically isolated in retrieval indexes and vector stores?", type: yesno, maps_to: [IAM-02]}
+      - {id: VAI-DAT-05, text: "Can customer data be deleted from prompt logs, indexes and fine-tuned artefacts on request?", type: yesno, maps_to: [POL-01]}
+  - title: "Safety, quality and oversight"
+    questions:
+      - {id: VAI-SAF-01, text: "Do you evaluate models for accuracy, hallucination and harmful output before release and after changes?", type: yesno, maps_to: [AIG-100, CHG-01]}
+      - {id: VAI-SAF-02, text: "Is there human oversight for decisions that significantly affect individuals?", type: yesno, maps_to: [AIG-100]}
+      - {id: VAI-SAF-03, text: "Do you test for bias or discriminatory outcomes where individuals are affected?", type: yesno, maps_to: [AIG-100]}
+      - {id: VAI-SAF-04, text: "Do you disclose to users when they interact with AI or receive AI-generated content?", type: yesno, maps_to: [AIG-100]}
+      - {id: VAI-SAF-05, text: "Do users have a way to challenge or report incorrect AI outputs?", type: yesno, maps_to: [AIG-100, INC-01]}
+  - title: "Security of AI features"
+    questions:
+      - {id: VAI-SEC-01, text: "Do you test for prompt injection, data exfiltration and jailbreak risks?", type: yesno, maps_to: [VUL-01, AIG-100]}
+      - {id: VAI-SEC-02, text: "Do agents or plug-ins operate with least privilege and require approval for sensitive actions?", type: yesno, maps_to: [IAM-04, AIG-100]}
+      - {id: VAI-SEC-03, text: "Are model, prompt and configuration changes under change control with review?", type: yesno, maps_to: [CHG-01]}
+      - {id: VAI-SEC-04, text: "Are AI-specific incidents (data leakage, harmful output, model compromise) covered by incident response?", type: yesno, maps_to: [INC-01]}
+      - {id: VAI-SEC-05, text: "Do you provide IP indemnification for AI-generated output?", type: yesno, maps_to: [VEN-01]}
+      - {id: VAI-SEC-06, text: "Do you hold or plan an AI management certification or independent assessment (for example ISO/IEC 42001)?", type: choice, options: ["Certified", "In progress", "Planned", "No plans"], maps_to: [GOV-01, AIG-100]}

@@ -1,0 +1,42 @@
+# fw-regional mapped framework
+id: sebi-cscrf-2024
+name: SEBI Cybersecurity and Cyber Resilience Framework
+version: SEBI circular of 20 August 2024 (CSCRF) with later clarifications
+source_url: https://www.sebi.gov.in/legal/circulars/aug-2024/cybersecurity-and-cyber-resilience-framework-cscrf-for-sebi-regulated-entities-res-_85964.html
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: standards at function/category section level (Govern, Identify, Protect, Detect, Respond, Recover, Evolve) plus cross-cutting mandatory obligations stated in the circular; applicability and depth vary by RE category (MII, qualified, mid-size, small-size, self-certification). IDs are local to this catalog."
+category: financial
+jurisdiction: IN
+verified: false
+requirements:
+  "GV.OC": Govern - organisational context for cybersecurity
+  "GV.RM": Govern - risk management strategy
+  "GV.RR": "Govern - roles, responsibilities and authorities incl. CISO and IT committee"
+  "GV.PO": Govern - board-approved cybersecurity and cyber resilience policy
+  "GV.OV": Govern - oversight and review of cybersecurity strategy
+  "GV.SC": Govern - cybersecurity supply chain risk management
+  "ID.AM": Identify - asset management and classification
+  "ID.RA": Identify - risk assessment and vulnerability identification
+  "PR.AA": "Protect - identity management, authentication and access control"
+  "PR.AT": Protect - awareness and training
+  "PR.DS": Protect - data security
+  "PR.PS": "Protect - platform security (configuration, patching, secure software)"
+  "PR.IR": Protect - technology infrastructure resilience
+  "DE.CM": Detect - continuous monitoring
+  "DE.AE": Detect - adverse event analysis
+  "RS.MA": Respond - incident management
+  "RS.AN": Respond - incident analysis and root cause
+  "RS.CO": Respond - incident reporting and communication
+  "RS.MI": Respond - incident mitigation
+  "RC.RP": Recover - incident recovery plan execution
+  "RC.CO": Recover - incident recovery communication
+  "EV": Evolve - adapt to emerging technologies and threats
+  "CSCRF-VAPT": VAPT by CERT-In empanelled auditors with closure within timelines
+  "CSCRF-AUDIT": Periodic cybersecurity audit by CERT-In empanelled auditor with report to SEBI
+  "CSCRF-CCI": Cyber Capability Index self or third-party assessment
+  "CSCRF-SOC": "Security operations centre coverage (own, group or market SOC)"
+  "CSCRF-INC": Report cyber incidents to SEBI and CERT-In within 6 hours
+  "CSCRF-CCMP": Cyber crisis management plan
+  "CSCRF-SBOM": Software bill of materials for core and critical systems
+  "CSCRF-LOG": Log collection and retention in line with CERT-In requirements
+  "CSCRF-DATA": Data localisation of regulatory data within India
+  "CSCRF-CLOUD": Cloud adoption in line with SEBI cloud framework

@@ -1,0 +1,94 @@
+id: vendor-security-lite
+title: "Vendor security questionnaire (lite)"
+sections:
+  - title: "Governance and policies"
+    questions:
+      - {id: VSL-GOV-01, text: "Do you maintain a written information security policy approved by management and reviewed at least annually?", type: yesno, maps_to: [POL-01]}
+      - {id: VSL-GOV-02, text: "Is there a named person or team accountable for information security?", type: yesno, maps_to: [POL-01, GOV-01]}
+      - {id: VSL-GOV-03, text: "Do all personnel acknowledge the security policies when they join and at least annually?", type: yesno, maps_to: [POL-01]}
+      - {id: VSL-GOV-04, text: "Do you hold an independent security attestation or certification currently in force?", type: choice, options: ["SOC 2 Type II", "ISO/IEC 27001", "Both", "Neither"], maps_to: [GOV-01, POL-01]}
+      - {id: VSL-GOV-05, text: "If you hold SOC 2 or ISO 27001, please provide the report or certificate date and scope.", type: text, maps_to: [GOV-01]}
+      - {id: VSL-GOV-06, text: "Do you perform an internal audit or management review of security controls at least annually?", type: yesno, maps_to: [GOV-01]}
+      - {id: VSL-GOV-07, text: "Do you perform a documented security risk assessment at least annually?", type: yesno, maps_to: [RSK-01]}
+  - title: "Access control and identity"
+    questions:
+      - {id: VSL-IAM-01, text: "Is multi-factor authentication enforced for all workforce access to production systems and cloud consoles?", type: yesno, maps_to: [IAM-01]}
+      - {id: VSL-IAM-02, text: "Is multi-factor authentication enforced for access to source code repositories?", type: yesno, maps_to: [IAM-01]}
+      - {id: VSL-IAM-03, text: "Is MFA offered or enforced for customer users of your service?", type: choice, options: ["Enforced for all", "Available, optional", "Not available"], maps_to: [IAM-01]}
+      - {id: VSL-IAM-04, text: "Is access granted on documented approval based on least privilege?", type: yesno, maps_to: [IAM-02]}
+      - {id: VSL-IAM-05, text: "Are user access rights reviewed at least quarterly?", type: yesno, maps_to: [IAM-02]}
+      - {id: VSL-IAM-06, text: "Is access removed within one business day of an employee leaving?", type: yesno, maps_to: [IAM-03]}
+      - {id: VSL-IAM-07, text: "Are administrative accounts limited to named individuals and reviewed?", type: yesno, maps_to: [IAM-04]}
+      - {id: VSL-IAM-08, text: "Is cloud root or super-admin access protected by MFA and free of long-lived access keys?", type: yesno, maps_to: [IAM-01, IAM-04]}
+      - {id: VSL-IAM-09, text: "Do you use single sign-on for internal business applications?", type: yesno, maps_to: [IAM-01, IAM-02]}
+      - {id: VSL-IAM-10, text: "Describe your password and authentication standards for workforce accounts.", type: text, maps_to: [IAM-01]}
+  - title: "Data protection and encryption"
+    questions:
+      - {id: VSL-CRY-01, text: "Is customer data encrypted at rest in production databases and object storage?", type: yesno, maps_to: [CRY-01]}
+      - {id: VSL-CRY-02, text: "Is customer data encrypted in transit using TLS 1.2 or higher?", type: yesno, maps_to: [CRY-01]}
+      - {id: VSL-CRY-03, text: "Are encryption keys managed in a managed key service or HSM with restricted access?", type: yesno, maps_to: [CRY-01, IAM-04]}
+      - {id: VSL-CRY-04, text: "Is public access to cloud storage blocked by default at account level?", type: yesno, maps_to: [NET-01]}
+      - {id: VSL-CRY-05, text: "Is customer data logically segregated from other customers' data?", type: yesno, maps_to: [IAM-02, CRY-01]}
+      - {id: VSL-CRY-06, text: "Do you classify data and apply handling rules per classification?", type: yesno, maps_to: [POL-01]}
+      - {id: VSL-CRY-07, text: "Do you restrict or anonymise production data used in non-production environments?", type: yesno, maps_to: [CHG-01, CRY-01]}
+      - {id: VSL-CRY-08, text: "Can customer data be exported and deleted on request or at contract end?", type: yesno, maps_to: [POL-01, VEN-01]}
+      - {id: VSL-CRY-09, text: "State the regions or countries where customer data is stored and processed.", type: text, maps_to: [CRY-01, VEN-01]}
+  - title: "Network and infrastructure"
+    questions:
+      - {id: VSL-NET-01, text: "Is production separated from corporate and development networks?", type: yesno, maps_to: [NET-01]}
+      - {id: VSL-NET-02, text: "Are inbound network rules restricted to required ports and reviewed periodically?", type: yesno, maps_to: [NET-01]}
+      - {id: VSL-NET-03, text: "Is a web application firewall or equivalent protection used for internet-facing applications?", type: yesno, maps_to: [NET-01, MON-01]}
+      - {id: VSL-NET-04, text: "Do you use a recognised cloud provider with its own independent attestations?", type: yesno, maps_to: [VEN-01]}
+      - {id: VSL-NET-05, text: "Is infrastructure defined as code and changed through reviewed pipelines?", type: yesno, maps_to: [CHG-01]}
+      - {id: VSL-NET-06, text: "Which cloud providers host the service?", type: text, maps_to: [VEN-01]}
+  - title: "Secure development and change management"
+    questions:
+      - {id: VSL-CHG-01, text: "Do production code changes require review and approval by someone other than the author?", type: yesno, maps_to: [CHG-01]}
+      - {id: VSL-CHG-02, text: "Are automated tests required to pass before deployment?", type: yesno, maps_to: [CHG-01]}
+      - {id: VSL-CHG-03, text: "Do you scan code and dependencies for vulnerabilities in your pipeline?", type: yesno, maps_to: [VUL-01, CHG-01]}
+      - {id: VSL-CHG-04, text: "Are secrets kept out of source code and protected with secret scanning?", type: yesno, maps_to: [CHG-01, IAM-04]}
+      - {id: VSL-CHG-05, text: "Do developers receive secure-coding training at least annually?", type: yesno, maps_to: [HR-01]}
+      - {id: VSL-CHG-06, text: "Is there a documented emergency change process with after-the-fact review?", type: yesno, maps_to: [CHG-01]}
+  - title: "Vulnerability and patch management"
+    questions:
+      - {id: VSL-VUL-01, text: "Do you scan production systems for vulnerabilities at least monthly?", type: yesno, maps_to: [VUL-01]}
+      - {id: VSL-VUL-02, text: "Do you remediate critical vulnerabilities within a defined SLA of 30 days or less?", type: yesno, maps_to: [VUL-01]}
+      - {id: VSL-VUL-03, text: "Do you commission an independent penetration test at least annually?", type: yesno, maps_to: [VUL-01]}
+      - {id: VSL-VUL-04, text: "Do you share a summary of the latest penetration test with customers on request?", type: yesno, maps_to: [VUL-01]}
+      - {id: VSL-VUL-05, text: "Do you operate a vulnerability disclosure or bug bounty programme?", type: yesno, maps_to: [VUL-01]}
+  - title: "Logging and monitoring"
+    questions:
+      - {id: VSL-LOG-01, text: "Are control-plane and application security events logged centrally?", type: yesno, maps_to: [LOG-01]}
+      - {id: VSL-LOG-02, text: "Are logs protected against tampering and retained for at least 12 months?", type: yesno, maps_to: [LOG-01]}
+      - {id: VSL-LOG-03, text: "Is there automated threat detection with alerts triaged by a named owner?", type: yesno, maps_to: [MON-01]}
+      - {id: VSL-LOG-04, text: "Is there 24x7 coverage or an on-call process for high-severity alerts?", type: yesno, maps_to: [MON-01, INC-01]}
+  - title: "Incident response"
+    questions:
+      - {id: VSL-INC-01, text: "Do you have a documented incident response plan tested at least annually?", type: yesno, maps_to: [INC-01]}
+      - {id: VSL-INC-02, text: "Do you notify affected customers of a confirmed breach affecting their data?", type: yesno, maps_to: [INC-01]}
+      - {id: VSL-INC-03, text: "What is your contractual customer notification window for security incidents?", type: choice, options: ["24 hours or less", "48 hours", "72 hours", "More than 72 hours", "Not defined"], maps_to: [INC-01]}
+      - {id: VSL-INC-04, text: "Do you record incidents and track corrective actions to completion?", type: yesno, maps_to: [INC-01, GOV-01]}
+      - {id: VSL-INC-05, text: "Have you had a security incident affecting customer data in the past 24 months?", type: yesno, maps_to: [INC-01]}
+      - {id: VSL-INC-06, text: "Provide a link or contact for security incident reporting.", type: text, maps_to: [INC-01]}
+  - title: "Business continuity and resilience"
+    questions:
+      - {id: VSL-BCK-01, text: "Is production data backed up on a defined schedule?", type: yesno, maps_to: [BCK-01]}
+      - {id: VSL-BCK-02, text: "Are backups encrypted and stored separately from the primary environment?", type: yesno, maps_to: [BCK-01, CRY-01]}
+      - {id: VSL-BCK-03, text: "Are restores tested at least annually?", type: yesno, maps_to: [BCK-01]}
+      - {id: VSL-BCK-04, text: "Do you have documented recovery time (RTO) and recovery point (RPO) objectives?", type: yesno, maps_to: [BCK-01]}
+      - {id: VSL-BCK-05, text: "State the RTO and RPO for the service in hours.", type: text, maps_to: [BCK-01]}
+      - {id: VSL-BCK-06, text: "Is the service deployed across multiple availability zones or data centres?", type: yesno, maps_to: [BCK-01]}
+  - title: "People and endpoints"
+    questions:
+      - {id: VSL-HR-01, text: "Are employees and contractors screened before access, in line with local law?", type: yesno, maps_to: [HR-02]}
+      - {id: VSL-HR-02, text: "Do all personnel complete security awareness training at onboarding and annually?", type: yesno, maps_to: [HR-01]}
+      - {id: VSL-HR-03, text: "Do personnel sign confidentiality obligations?", type: yesno, maps_to: [HR-02, POL-01]}
+      - {id: VSL-HR-04, text: "Do workforce devices have disk encryption, screen lock and anti-malware enforced through management tooling?", type: yesno, maps_to: [END-01]}
+      - {id: VSL-HR-05, text: "Is there a process to lock or wipe lost or stolen devices?", type: yesno, maps_to: [END-01]}
+      - {id: VSL-HR-06, text: "Is phishing awareness or simulation run for staff?", type: yesno, maps_to: [HR-01]}
+  - title: "Third parties and AI"
+    questions:
+      - {id: VSL-VEN-01, text: "Do you assess the security of vendors that handle customer data before onboarding and annually?", type: yesno, maps_to: [VEN-01]}
+      - {id: VSL-VEN-02, text: "Do you maintain a list of subprocessors and notify customers of changes?", type: yesno, maps_to: [VEN-01]}
+      - {id: VSL-VEN-03, text: "Do you use AI or machine learning features that process customer data?", type: yesno, maps_to: [AIG-100, VEN-01]}
+      - {id: VSL-VEN-04, text: "Is customer data used to train models without customer opt-in?", type: yesno, maps_to: [AIG-100]}

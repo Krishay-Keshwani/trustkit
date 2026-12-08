@@ -1,0 +1,64 @@
+- id: QMS-10
+  domain: "Quality Management"
+  title: "Quality policy and objectives"
+  statement: "A quality policy and measurable quality objectives are approved, communicated and reviewed."
+  frequency: annual
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-10.M1, description: "Quality policy and objectives", kind: manual, freshness_days: 365}
+- id: QMS-11
+  domain: "Quality Management"
+  title: "Process definition"
+  statement: "Management system processes, their interactions, owners and performance indicators are defined."
+  frequency: annual
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-11.M1, description: "Process map with owners and KPIs", kind: manual, freshness_days: 365}
+- id: QMS-12
+  domain: "Quality Management"
+  title: "Customer requirements review"
+  statement: "Customer requirements are determined and reviewed before commitment and changes are controlled."
+  frequency: event
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-12.M1, description: "Contract or order review records", kind: manual, freshness_days: 365}
+- id: QMS-13
+  domain: "Quality Management"
+  title: "Design and development control"
+  statement: "Design and development is planned with inputs, reviews, verification, validation and controlled changes."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: QMS-13.M1, description: "Design review and validation records", kind: manual, freshness_days: 365}
+- id: QMS-14
+  domain: "Quality Management"
+  title: "Controlled service delivery"
+  statement: "Service delivery is carried out under controlled conditions with traceability and care of customer property."
+  frequency: continuous
+  owner_role: "Head of Operations"
+  evidence:
+    - {id: QMS-14.M1, description: "Service delivery procedure and traceability records", kind: manual, freshness_days: 365}
+- id: QMS-15
+  domain: "Quality Management"
+  title: "Nonconforming outputs"
+  statement: "Nonconforming outputs are identified, controlled and dispositioned with records."
+  frequency: event
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-15.M1, description: "Nonconforming output log", kind: manual, freshness_days: 365}
+- id: QMS-16
+  domain: "Quality Management"
+  title: "Customer satisfaction"
+  statement: "Customer satisfaction and feedback are measured and analysed."
+  frequency: quarterly
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-16.M1, description: "Customer satisfaction results", kind: manual, freshness_days: 120}
+- id: QMS-17
+  domain: "Quality Management"
+  title: "Monitoring resources and organisational knowledge"
+  statement: "Monitoring and measuring resources are fit for purpose and organisational knowledge is maintained."
+  frequency: annual
+  owner_role: "Quality Lead"
+  evidence:
+    - {id: QMS-17.M1, description: "Calibration or tool validation records and knowledge base", kind: manual, freshness_days: 365}

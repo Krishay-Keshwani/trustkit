@@ -1,0 +1,31 @@
+# Token needs security_events / Dependabot alerts read on the org. All states (open, fixed, dismissed, auto_dismissed) are read; anything not
+#   'open' maps to closed. Alert numbers repeat per repo, so html_url is the finding id. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: github-dependabot
+title: GitHub Dependabot alerts (organisation)
+category: security
+base_url: https://api.github.com
+allowed_host_suffix: .github.com
+auth:
+  type: bearer
+settings_required:
+- org
+datasets:
+- name: findings
+  request:
+    path: /orgs/{settings.org}/dependabot/alerts
+    params:
+      per_page: '100'
+  records: '@'
+  fields:
+    finding_id: html_url
+    severity: security_advisory.severity
+    title: security_advisory.summary
+    asset: repository.full_name
+    status: state == 'open' && 'open' || 'closed'
+    opened_at: created_at
+    closed_at: fixed_at || dismissed_at || `null`
+  paginate:
+    type: link_header
+  constants:
+    person_id: null
+docs_url: https://docs.github.com/en/rest/dependabot/alerts#list-dependabot-alerts-for-an-organization

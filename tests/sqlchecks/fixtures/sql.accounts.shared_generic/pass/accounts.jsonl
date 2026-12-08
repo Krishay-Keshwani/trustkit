@@ -1,0 +1,3 @@
+{"is_admin": null, "last_login": null, "mfa": null, "person_id": null, "source": "fixture", "status": "active", "system": "github", "username": "alice-dev"}
+{"is_admin": null, "last_login": null, "mfa": null, "person_id": null, "source": "fixture", "status": "suspended", "system": "github", "username": "admin"}
+{"is_admin": null, "last_login": null, "mfa": null, "person_id": null, "source": "fixture", "status": "active", "system": "github", "username": "administrative"}

@@ -1,0 +1,34 @@
+# fw-regional digitised framework (no mapping)
+id: au-essential-eight
+name: ASD Essential Eight Maturity Model
+version: Essential Eight Maturity Model (November 2023 revision)
+source_url: https://www.cyber.gov.au/resources-business-and-government/essential-cyber-security/essential-eight/essential-eight-maturity-model
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: one requirement per mitigation strategy per maturity level (ML1-ML3), with paraphrased summaries of the level's intent."
+category: security
+jurisdiction: AU
+verified: false
+requirements:
+  "AC-ML1": Application control - prevent execution of unapproved programs in user profile and temp folders
+  "AC-ML2": Application control - extend to all workstation and internet-facing server locations with logging
+  "AC-ML3": "Application control - all servers, drivers and Microsoft recommended block rules, validated annually"
+  "PA-ML1": Patch applications - internet-facing services within 2 weeks and common apps within 2 weeks; remove unsupported apps
+  "PA-ML2": Patch applications - more frequent scanning and patching of a wider set of applications
+  "PA-ML3": Patch applications - exploited vulnerabilities within 48 hours and remove all unsupported apps
+  "MS-ML1": Office macros - disabled for users without a business need; internet macros blocked
+  "MS-ML2": Office macros - macros scanned by antivirus and execution logged
+  "MS-ML3": "Office macros - only trusted, signed macros from trusted locations may run"
+  "UH-ML1": User application hardening - browsers do not process Java or web ads; IE11 disabled
+  "UH-ML2": "User application hardening - Office, PDF and PowerShell hardening with logging"
+  "UH-ML3": User application hardening - .NET 3.5 and PowerShell 2.0 removed; constrained language mode
+  "RA-ML1": Restrict admin privileges - validated requests; privileged accounts cannot browse or email
+  "RA-ML2": Restrict admin privileges - privileged access disabled after inactivity and logged
+  "RA-ML3": Restrict admin privileges - just-in-time administration and Credential Guard
+  "PO-ML1": Patch operating systems - internet-facing within 2 weeks; remove unsupported OS
+  "PO-ML2": "Patch operating systems - all workstations, servers and network devices within 1 month"
+  "PO-ML3": Patch operating systems - exploited vulnerabilities within 48 hours; latest or N-1 release
+  "MF-ML1": MFA - online services and internet-facing systems used by users
+  "MF-ML2": MFA - privileged users and phishing-resistant MFA for online customer services; logged
+  "MF-ML3": MFA - phishing-resistant MFA for all users and data repositories
+  "RB-ML1": "Regular backups - performed, retained, restorable and tested per business criticality"
+  "RB-ML2": Regular backups - unprivileged accounts cannot access or modify other backups
+  "RB-ML3": Regular backups - privileged accounts other than backup admins cannot modify or delete backups

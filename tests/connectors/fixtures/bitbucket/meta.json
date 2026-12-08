@@ -1,0 +1,19 @@
+{
+  "settings": {
+    "workspace": "acme"
+  },
+  "expect": {
+    "accounts": {
+      "is_admin": [
+        true,
+        false
+      ]
+    },
+    "repos": {
+      "visibility": [
+        "private",
+        "public"
+      ]
+    }
+  }
+}

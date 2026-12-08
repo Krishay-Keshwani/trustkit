@@ -1,0 +1,28 @@
+{
+  "data": {
+    "viewer": {
+      "organizations": {
+        "nodes": [
+          {
+            "membersWithRole": {
+              "pageInfo": {
+                "hasNextPage": false,
+                "endCursor": "Y3Vyc29yOjM="
+              },
+              "edges": [
+                {
+                  "role": "MEMBER",
+                  "hasTwoFactorEnabled": null,
+                  "node": {
+                    "login": "carol-dev",
+                    "email": null
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

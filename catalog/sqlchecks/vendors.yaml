@@ -1,0 +1,10 @@
+- id: sql.vendors.high_usage_discovered
+  title: No discovered vendor has more than 25 users (add it to the vendor register)
+  requires:
+  - vendors_discovered
+  query: select vendor, app, evidence, users from vendors_discovered where users > 25
+- id: sql.vendors.oauth_grant_wide
+  title: No OAuth grant is held by more than 10 users
+  requires:
+  - vendors_discovered
+  query: select vendor, app, users from vendors_discovered where evidence = 'oauth-grant' and users > 10

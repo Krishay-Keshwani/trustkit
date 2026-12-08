@@ -1,0 +1,64 @@
+# fw-regional mapped framework
+id: dpdp-2023
+name: India Digital Personal Data Protection Act and Rules
+version: DPDP Act 2023 + DPDP Rules 2025
+source_url: https://www.meity.gov.in/data-protection-framework
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: section/sub-section and rule level, only provisions imposing obligations on Data Fiduciaries, Significant Data Fiduciaries or consent managers; definitions, Board/appellate institutional provisions, exemptions and Data Principal duties are excluded. Rule numbers follow the notified 2025 Rules and must be re-checked."
+category: privacy
+jurisdiction: IN
+verified: false
+requirements:
+  "S.4": Process personal data only for a lawful purpose with consent or for a legitimate use
+  "S.5": Give notice to the Data Principal with or before the request for consent
+  "S.6(1)": "Consent is free, specific, informed, unconditional and unambiguous with clear affirmative action"
+  "S.6(4)": Data Principal can withdraw consent with ease comparable to giving it
+  "S.6(6)": Cease processing (and cause processors to cease) within reasonable time after withdrawal
+  "S.6(7)": "Support giving, managing, reviewing and withdrawing consent through a registered consent manager"
+  "S.6(10)": Be able to prove that notice was given and consent obtained
+  "S.7": Process without consent only for the specified legitimate uses
+  "S.8(1)": Data Fiduciary remains responsible for compliance including processing by its processors
+  "S.8(2)": Engage a Data Processor only under a valid contract
+  "S.8(3)": "Ensure completeness, accuracy and consistency where data is used for decisions or disclosed"
+  "S.8(4)": Implement appropriate technical and organisational measures
+  "S.8(5)": Protect personal data with reasonable security safeguards to prevent breach
+  "S.8(6)": Intimate personal data breaches to the Board and each affected Data Principal
+  "S.8(7)": Erase personal data on withdrawal or when the purpose is no longer served and cause processors to erase
+  "S.8(9)": Publish business contact information of the DPO or person answering Data Principal questions
+  "S.8(10)": Establish an effective grievance redressal mechanism
+  "S.9(1)": Obtain verifiable consent of parent or lawful guardian for children and persons with disability
+  "S.9(2)": Do not process children's data in a manner likely to cause detrimental effect on well-being
+  "S.9(3)": "No tracking, behavioural monitoring or targeted advertising directed at children"
+  "S.10(2)(a)": Significant Data Fiduciary appoints an India-based DPO responsible to the board
+  "S.10(2)(b)": Significant Data Fiduciary appoints an independent data auditor
+  "S.10(2)(c)": Significant Data Fiduciary undertakes periodic DPIA and periodic audit
+  "S.11": Provide summary of personal data processed and recipients on request (right to access)
+  "S.12": "Correct, complete, update and erase personal data on request"
+  "S.13": Respond to grievances within the prescribed period
+  "S.14": Give effect to nomination by the Data Principal
+  "S.16": Respect restrictions on transfer of personal data outside India
+  "S.36": Furnish information called for by the Central Government
+  "R.3": "Notice is standalone, itemised, in clear and plain language with withdrawal and rights links"
+  "R.4": Consent manager registration and obligations (where acting as consent manager)
+  "R.6(1)(a)": "Secure personal data through encryption, obfuscation, masking or virtual tokens"
+  "R.6(1)(b)": Control access to computer resources used for processing
+  "R.6(1)(c)": "Maintain visibility of access through logs, monitoring and review"
+  "R.6(1)(d)": Ensure continued processing on compromise including through backups
+  "R.6(1)(e)": "Retain logs and personal data for detection, investigation and remediation for one year"
+  "R.6(1)(f)": Include security safeguard obligations in contracts with Data Processors
+  "R.6(1)(g)": Technical and organisational measures for effective observance of safeguards
+  "R.7(1)": Inform each affected Data Principal of a breach without delay
+  "R.7(2)(a)": Intimate the breach to the Board without delay
+  "R.7(2)(b)": Submit a detailed breach report to the Board within 72 hours
+  "R.8(1)": Erase data of inactive users after the period specified for the class of Data Fiduciary
+  "R.8(2)": Inform the Data Principal at least 48 hours before erasure
+  "R.8(3)": "Retain personal data, traffic data and logs for at least one year for specified purposes"
+  "R.9": Prominently publish business contact information of DPO or responsible person
+  "R.10": Verifiable consent of parent before processing a child's personal data
+  "R.11": Verifiable consent of lawful guardian for persons with disability
+  "R.13(1)": Significant Data Fiduciary DPIA and audit every twelve months with report to the Board
+  "R.13(3)": Significant Data Fiduciary due diligence on algorithmic software risk to Data Principal rights
+  "R.13(4)": Significant Data Fiduciary localisation of specified personal and traffic data
+  "R.14(1)": Publish the means for Data Principals to exercise rights and identifiers required
+  "R.14(3)": Respond to grievances within ninety days
+  "R.15": Meet Government requirements for making personal data available outside India
+  "R.22": Furnish information called for by the Government in the specified manner

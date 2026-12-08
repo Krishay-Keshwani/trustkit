@@ -1,0 +1,10 @@
+- id: sql.apps.ai_discovered
+  title: No AI application was discovered (list for review against the approved-use register)
+  requires:
+  - apps
+  query: select app, vendor, users, cast(first_seen as varchar) as first_seen from apps where is_ai = true
+- id: sql.apps.unknown_vendor
+  title: Every discovered application has an identified vendor
+  requires:
+  - apps
+  query: select app, users, category from apps where vendor is null or trim(vendor) = ''

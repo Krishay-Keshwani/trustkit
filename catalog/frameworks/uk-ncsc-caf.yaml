@@ -1,0 +1,49 @@
+# fw-regional digitised framework (no mapping)
+id: uk-ncsc-caf
+name: NCSC Cyber Assessment Framework
+version: CAF v3.2
+source_url: https://www.ncsc.gov.uk/collection/cyber-assessment-framework
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: contributing-outcome level (A1.a ... D2.b) under the four objectives; check against the current CAF version."
+category: security
+jurisdiction: UK
+verified: false
+requirements:
+  "A1.a": Board direction
+  "A1.b": Roles and responsibilities
+  "A1.c": Decision-making
+  "A2.a": Risk management process
+  "A2.b": Assurance
+  "A3.a": Asset management
+  "A4.a": Supply chain
+  "B1.a": Policy and process development
+  "B1.b": Policy and process implementation
+  "B2.a": "Identity verification, authentication and authorisation"
+  "B2.b": Device management
+  "B2.c": Privileged user management
+  "B2.d": Identity and access management
+  "B3.a": Understanding data
+  "B3.b": Data in transit
+  "B3.c": Stored data
+  "B3.d": Mobile data
+  "B3.e": Media and equipment sanitisation
+  "B4.a": Secure by design
+  "B4.b": Secure configuration
+  "B4.c": Secure management
+  "B4.d": Vulnerability management
+  "B5.a": Resilience preparation
+  "B5.b": Design for resilience
+  "B5.c": Backups
+  "B6.a": Cyber security culture
+  "B6.b": Cyber security training
+  "C1.a": Monitoring coverage
+  "C1.b": Securing logs
+  "C1.c": Generating alerts
+  "C1.d": Identifying security incidents
+  "C1.e": Monitoring tools and skills
+  "C2.a": System abnormalities for attack detection
+  "C2.b": Proactive attack discovery
+  "D1.a": Response plan
+  "D1.b": Response and recovery capability
+  "D1.c": Testing and exercising
+  "D2.a": Incident root cause analysis
+  "D2.b": Using incidents to drive improvements

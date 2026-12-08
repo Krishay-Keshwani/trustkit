@@ -7,6 +7,7 @@
   evidence:
     - {id: IAM-01.A1, description: Cloud root account has MFA, kind: automated, check: aws.iam.root_mfa, freshness_days: 7}
     - {id: IAM-01.A2, description: Source-control org requires 2FA, kind: automated, check: github.org.2fa_required, freshness_days: 7}
+    - {id: IAM-01.A3, description: Active accounts have MFA where the system reports it, kind: automated, check: sql.accounts.no_mfa, freshness_days: 7}
     - {id: IAM-01.M1, description: IdP MFA policy export or screenshot, kind: manual, freshness_days: 90}
 - id: IAM-02
   domain: Identity & Access
@@ -15,6 +16,7 @@
   frequency: quarterly
   owner_role: Head of Engineering
   evidence:
+    - {id: IAM-02.A1, description: No active account unused for more than 90 days, kind: automated, check: sql.accounts.dormant_90d, freshness_days: 7}
     - {id: IAM-02.M1, description: Completed quarterly access review with reviewer sign-off, kind: manual, freshness_days: 100}
     - {id: IAM-02.M2, description: Sample of approved access requests, kind: manual, freshness_days: 90}
 - id: IAM-03
@@ -24,6 +26,7 @@
   frequency: event
   owner_role: People Lead
   evidence:
+    - {id: IAM-03.A1, description: Terminated people have no active account, kind: automated, check: sql.people.leaver_active_account, freshness_days: 7}
     - {id: IAM-03.M1, description: Sample of leaver checklists or tickets with revocation timestamps, kind: manual, freshness_days: 90}
 - id: IAM-04
   domain: Identity & Access
@@ -33,6 +36,7 @@
   owner_role: Head of Engineering
   evidence:
     - {id: IAM-04.A1, description: Root account has no access keys, kind: automated, check: aws.iam.no_root_access_keys, freshness_days: 7}
+    - {id: IAM-04.A2, description: Every active administrator has MFA, kind: automated, check: sql.accounts.admin_without_mfa, freshness_days: 7}
     - {id: IAM-04.M1, description: Reviewed list of administrators, kind: manual, freshness_days: 100}
 - id: CHG-01
   domain: Change Management
@@ -42,6 +46,9 @@
   owner_role: Head of Engineering
   evidence:
     - {id: CHG-01.A1, description: Default branches require an approving review, kind: automated, check: github.repo.review_required, freshness_days: 7}
+    - {id: CHG-01.A2, description: No change approved only by its own author, kind: automated, check: sql.change.self_approved, freshness_days: 7}
+    - {id: CHG-01.A3, description: No change merged without an approval, kind: automated, check: sql.change.merged_without_review, freshness_days: 7}
+    - {id: CHG-01.A4, description: Every default branch is protected, kind: automated, check: sql.repos.default_branch_unprotected, freshness_days: 7}
     - {id: CHG-01.M1, description: Sample of merged PRs showing approval, kind: manual, freshness_days: 90}
 - id: LOG-01
   domain: Logging & Monitoring
@@ -67,6 +74,7 @@
   frequency: monthly
   owner_role: Head of Engineering
   evidence:
+    - {id: VUL-01.A1, description: No open finding older than its severity SLA, kind: automated, check: sql.vuln.sla_breach, freshness_days: 7}
     - {id: VUL-01.M1, description: Latest scan report plus remediation tracker, kind: manual, freshness_days: 35}
 - id: CRY-01
   domain: Cryptography
@@ -125,6 +133,7 @@
   frequency: annual
   owner_role: People Lead
   evidence:
+    - {id: HR-01.A1, description: Every active person completed security training in the last 365 days, kind: automated, check: sql.people.no_training_365d, freshness_days: 35}
     - {id: HR-01.M1, description: Training completion report, kind: manual, freshness_days: 365}
 - id: HR-02
   domain: People
@@ -133,6 +142,7 @@
   frequency: event
   owner_role: People Lead
   evidence:
+    - {id: HR-02.A1, description: Every active person has a background-verification record, kind: automated, check: sql.people.no_bgv, freshness_days: 35}
     - {id: HR-02.M1, description: Sample of screening records, kind: manual, freshness_days: 365}
 - id: INC-01
   domain: Incident Management
@@ -141,6 +151,7 @@
   frequency: annual
   owner_role: Head of Engineering
   evidence:
+    - {id: INC-01.A1, description: Incidents reported to CERT-In within 6 hours (when cert-in is a program regulator), kind: automated, check: sql.incidents.cert_in_6h, freshness_days: 7}
     - {id: INC-01.M1, description: Approved incident response plan, kind: manual, freshness_days: 365}
     - {id: INC-01.M2, description: Tabletop exercise record with lessons learned, kind: manual, freshness_days: 365}
 - id: END-01
@@ -150,6 +161,8 @@
   frequency: continuous
   owner_role: Head of IT
   evidence:
+    - {id: END-01.A1, description: All devices have disk encryption, kind: automated, check: sql.devices.unencrypted, freshness_days: 7}
+    - {id: END-01.A2, description: No device silent for more than 14 days, kind: automated, check: sql.devices.stale_checkin_14d, freshness_days: 7}
     - {id: END-01.M1, description: "MDM compliance export (encryption, screen lock, anti-malware)", kind: manual, freshness_days: 35}
 - id: GOV-01
   domain: Governance

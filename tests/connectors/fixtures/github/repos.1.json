@@ -1,0 +1,38 @@
+{
+  "data": {
+    "viewer": {
+      "repositories": {
+        "pageInfo": {
+          "hasNextPage": false,
+          "endCursor": "Y3Vyc29yOjI="
+        },
+        "nodes": [
+          {
+            "nameWithOwner": "acme/web",
+            "visibility": "PRIVATE",
+            "defaultBranchRef": {
+              "name": "main",
+              "branchProtectionRule": {
+                "requiredApprovingReviewCount": 1,
+                "requiresApprovingReviews": true
+              }
+            }
+          },
+          {
+            "nameWithOwner": "acme/docs",
+            "visibility": "PUBLIC",
+            "defaultBranchRef": {
+              "name": "main",
+              "branchProtectionRule": null
+            }
+          },
+          {
+            "nameWithOwner": "acme/empty",
+            "visibility": "INTERNAL",
+            "defaultBranchRef": null
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(id,userPrincipalName)",
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/users?$select=id,userPrincipalName,accountEnabled,userType,signInActivity&$top=999&$skiptoken=abc",
+  "value": [
+    {
+      "id": "1",
+      "userPrincipalName": "alice@example.com",
+      "accountEnabled": true,
+      "userType": "Member",
+      "signInActivity": {
+        "lastSignInDateTime": "2026-12-02T07:00:00Z"
+      }
+    },
+    {
+      "id": "2",
+      "userPrincipalName": "bob@example.com",
+      "accountEnabled": false,
+      "userType": "Member",
+      "signInActivity": {
+        "lastSignInDateTime": "2026-05-02T07:00:00Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+{
+  "link": "<https://api.github.com/orgs/acme/dependabot/alerts?per_page=100&after=abc>; rel=\"next\""
+}

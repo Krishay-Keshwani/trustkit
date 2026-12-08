@@ -1,0 +1,43 @@
+id: ai-acceptable-use
+title: "Acceptable use of AI tools"
+minutes: 20
+pass_score: 80
+body_md: |
+  # Acceptable use of AI tools
+
+  Generative AI can save hours of work and can also leak data, produce wrong answers and create legal exposure. These rules apply to chatbots, coding assistants, meeting recorders, image tools and AI features inside other software.
+
+  ## 1. Use approved tools for work
+  Use only tools on {{COMPANY}}'s approved AI list, signed in with your work account. Free consumer tools may use what you enter to train models. Ask the security or IT contact before adopting a new one. The AI systems register records who approved each tool and for what purpose.
+
+  ## 2. What you may not paste into an unapproved tool
+  - Customer data or any personal data
+  - Source code, credentials, API keys, internal architecture or security findings
+  - Confidential contracts, financials, unreleased plans, legal advice
+  - Anything classified Confidential or Restricted
+
+  Approved tools may be used with Internal data, and with more sensitive data only where the register explicitly permits it.
+
+  ## 3. Check what the AI gives you
+  Models state falsehoods confidently ("hallucination"). You remain responsible for anything you send, ship or decide. Verify facts, citations, calculations and code; run tests; review licences of generated code.
+
+  ## 4. People decisions need people
+  Do not use AI to make or finalise decisions that significantly affect individuals (hiring, firing, performance, credit, access to services) without documented human review and approval from the register owner. Some of these uses are classed as high-risk under laws such as the EU AI Act.
+
+  ## 5. Be transparent
+  Follow customer contracts and law on disclosing AI use. Do not present AI-generated material as verified fact or as someone's personal work where that would mislead. Get consent before recording meetings with AI note-takers.
+
+  ## 6. Watch for prompt injection
+  Content you feed to an AI (web pages, documents, emails) can contain hidden instructions. Do not give agents broader access than the task needs, and review actions before they are executed.
+
+  ## 7. Report problems
+  If you pasted something you should not have, or an AI output caused harm or a leak, report it to the security contact straight away. Reporting early is treated as good practice, not misconduct.
+questions:
+  - {q: "Which tools may you use with company data?", options: ["Tools on the approved AI list, signed in with your work account", "Whichever tool gives the best answer", "Any free chatbot, if you delete the chat afterwards", "Personal accounts, to keep work and personal separate"], answer: 0}
+  - {q: "Which of these must never be pasted into an unapproved AI tool?", options: ["A generic question about a programming concept", "A public product brochure", "Customer personal data or source code", "A public press release"], answer: 2}
+  - {q: "An AI assistant gives you a legal-sounding citation. What should you do?", options: ["Assume it is correct if it sounds specific", "Cite it, adding a note that AI wrote it", "Use it because AI is usually right", "Verify it independently before using it"], answer: 3}
+  - {q: "Can you use AI alone to shortlist job applicants?", options: ["Yes, if the tool is popular", "Only with documented human review and approval; it can be a high-risk use", "Yes, as long as results are not stored", "Yes, it removes bias entirely"], answer: 1}
+  - {q: "What is prompt injection?", options: ["A paid tier of an AI product", "A type of database attack", "A way of speeding up prompts", "Hidden instructions in content that manipulate an AI tool's behaviour"], answer: 3}
+  - {q: "You accidentally pasted customer data into a public chatbot. What do you do?", options: ["Ask the chatbot to forget it", "Report it to the security contact immediately", "Wait to see if there is any consequence", "Delete the conversation and say nothing"], answer: 1}
+  - {q: "Who is responsible for the accuracy of AI-assisted work you submit?", options: ["You are", "Whoever asked for the work", "The AI vendor", "Nobody, since it is automated"], answer: 0}
+  - {q: "Before recording a call with an AI note-taker, what is appropriate?", options: ["Only tell the external participants after the call", "Tell participants and get their consent where required", "It is allowed whenever the call is internal", "Start the bot silently"], answer: 1}

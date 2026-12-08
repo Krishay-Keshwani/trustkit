@@ -1,0 +1,2 @@
+{"approvals": 1, "approvers": ["bob"], "author": "alice", "change_id": 1, "merged_at": null, "repo": "acme/web", "source": "fixture", "system": "github", "ticket_ref": null}
+{"approvals": 0, "approvers": [], "author": "alice", "change_id": 2, "merged_at": "2026-12-01T00:00:00Z", "repo": "acme/web", "source": "fixture", "system": "github", "ticket_ref": null}

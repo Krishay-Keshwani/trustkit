@@ -1,0 +1,34 @@
+# fw-regional digitised framework (no mapping)
+id: south-africa-popia
+name: South Africa Protection of Personal Information Act (POPIA)
+version: Act 4 of 2013
+source_url: https://www.gov.za/documents/protection-personal-information-act
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: section-level conditions for lawful processing and related responsible-party duties; definitions and Regulator provisions excluded."
+category: privacy
+jurisdiction: ZA
+verified: false
+requirements:
+  "s.8": Condition 1 - Accountability
+  "s.9": Condition 2 - Lawful processing
+  "s.10": Minimality
+  "s.11": "Consent, justification and objection"
+  "s.12": Collection directly from data subject
+  "s.13": Condition 3 - Collection for specific purpose
+  "s.14": Retention and restriction of records
+  "s.15": Condition 4 - Further processing limitation
+  "s.16": Condition 5 - Information quality
+  "s.17": Condition 6 - Documentation of processing operations
+  "s.18": Notification to data subject when collecting
+  "s.19": Condition 7 - Security measures on integrity and confidentiality
+  "s.20": Information processed by operator or person acting under authority
+  "s.21": Security measures regarding information processed by operator
+  "s.22": Notification of security compromises
+  "s.23": Condition 8 - Access to personal information
+  "s.24": Correction of personal information
+  "s.26": Prohibition on processing special personal information
+  "s.34": Prohibition on processing personal information of children
+  "s.55": Duties of the Information Officer (and registration with the Regulator)
+  "s.57": Prior authorisation for specified processing
+  "s.69": Direct marketing by electronic communications
+  "s.71": Automated decision making
+  "s.72": Transfers of personal information outside the Republic

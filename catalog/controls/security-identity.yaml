@@ -1,0 +1,72 @@
+- id: IAM-10
+  domain: "Identity & Access"
+  title: "Unique identities"
+  statement: "Every user and administrator has a unique identity managed in a central identity provider; shared accounts are prohibited or individually controlled."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: IAM-10.M1, description: "Identity provider user export showing unique accounts", kind: manual, freshness_days: 90}
+- id: IAM-11
+  domain: "Identity & Access"
+  title: "Authentication and password standard"
+  statement: "Password and authenticator rules (length, deny-list, lockout, no default credentials, secure reset) are enforced technically."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: IAM-11.M1, description: "Identity provider password and lockout policy export", kind: manual, freshness_days: 180}
+- id: IAM-12
+  domain: "Identity & Access"
+  title: "Least privilege and role-based access"
+  statement: "Access rights are assigned through roles following least privilege and need-to-know."
+  frequency: continuous
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: IAM-12.M1, description: "Role definitions with assigned permissions", kind: manual, freshness_days: 180}
+- id: IAM-13
+  domain: "Identity & Access"
+  title: "Session timeout and screen lock"
+  statement: "Sessions and devices lock or terminate after a defined period of inactivity and require re-authentication."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: IAM-13.M1, description: "Session timeout and idle lock configuration", kind: manual, freshness_days: 180}
+- id: IAM-14
+  domain: "Identity & Access"
+  title: "Non-human accounts and secrets"
+  statement: "Service accounts, API keys and secrets are inventoried, stored in a secrets manager, least-privileged and rotated."
+  frequency: quarterly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: IAM-14.M1, description: "Secrets manager inventory and rotation report", kind: manual, freshness_days: 100}
+- id: IAM-15
+  domain: "Identity & Access"
+  title: "Secure remote access"
+  statement: "Remote administrative and network access uses encrypted channels with MFA and is logged."
+  frequency: continuous
+  owner_role: "Head of IT"
+  evidence:
+    - {id: IAM-15.M1, description: "Remote access (VPN or zero-trust) configuration with MFA", kind: manual, freshness_days: 180}
+- id: IAM-16
+  domain: "Identity & Access"
+  title: "Emergency access"
+  statement: "Break-glass accounts are documented, protected, monitored and reviewed after each use."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: IAM-16.M1, description: "Break-glass procedure and last-use review", kind: manual, freshness_days: 365}
+- id: IAM-17
+  domain: "Identity & Access"
+  title: "Source code access restricted"
+  statement: "Write access to source code repositories is restricted to authorised engineers and reviewed quarterly."
+  frequency: quarterly
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: IAM-17.M1, description: "Repository access list review", kind: manual, freshness_days: 100}
+- id: IAM-18
+  domain: "Identity & Access"
+  title: "System use notification"
+  statement: "Systems display an approved use notice or users accept terms before access where required."
+  frequency: annual
+  owner_role: "Head of IT"
+  evidence:
+    - {id: IAM-18.M1, description: "Screenshot of system use banner or terms acceptance", kind: manual, freshness_days: 365}

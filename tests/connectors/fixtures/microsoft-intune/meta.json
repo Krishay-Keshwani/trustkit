@@ -1,0 +1,15 @@
+{
+  "settings": {},
+  "expect": {
+    "devices": {
+      "os": [
+        "windows",
+        null
+      ],
+      "encrypted": [
+        true,
+        false
+      ]
+    }
+  }
+}

@@ -1,0 +1,45 @@
+# fw-regional mapped framework
+id: nis2-2022
+name: EU NIS2 Directive with Implementing Regulation 2024/2690
+version: Directive (EU) 2022/2555 + Implementing Regulation (EU) 2024/2690
+source_url: https://eur-lex.europa.eu/eli/dir/2022/2555/oj
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: entity obligations in Art. 20, 21 and 23 at paragraph/point level, plus the 13 annex sections of Implementing Regulation (EU) 2024/2690 (which applies to digital-infrastructure and digital-provider entity types); member-state transposition may add requirements. Registration and supervisory articles are excluded."
+category: security
+jurisdiction: EU
+verified: false
+requirements:
+  "Art.20(1)": Management bodies approve and oversee cybersecurity risk-management measures
+  "Art.20(2)": Members of management bodies follow cybersecurity training
+  "Art.21(1)": "Appropriate and proportionate technical, operational and organisational measures"
+  "Art.21(2)(a)": Policies on risk analysis and information system security
+  "Art.21(2)(b)": Incident handling
+  "Art.21(2)(c)": "Business continuity, backup management, disaster recovery and crisis management"
+  "Art.21(2)(d)": Supply chain security
+  "Art.21(2)(e)": "Security in acquisition, development and maintenance incl. vulnerability handling and disclosure"
+  "Art.21(2)(f)": Policies and procedures to assess effectiveness of measures
+  "Art.21(2)(g)": Basic cyber hygiene practices and cybersecurity training
+  "Art.21(2)(h)": Policies on cryptography and encryption
+  "Art.21(2)(i)": "Human resources security, access control and asset management"
+  "Art.21(2)(j)": "Multi-factor authentication, secured communications and emergency communication systems"
+  "Art.21(3)": "Consider supplier vulnerabilities, product quality and secure development practices"
+  "Art.21(4)": Take corrective measures without undue delay on non-compliance
+  "Art.23(1)": Notify significant incidents to the CSIRT or competent authority and inform recipients
+  "Art.23(2)": Communicate measures to recipients potentially affected by a significant cyber threat
+  "Art.23(4)(a)": Early warning within 24 hours of becoming aware
+  "Art.23(4)(b)": Incident notification within 72 hours with initial assessment
+  "Art.23(4)(c)": Intermediate report on request
+  "Art.23(4)(d)": Final report within one month of the incident notification
+  "Art.23(4)(e)": Progress report where the incident is ongoing at the final report deadline
+  "IR.1": Policy on the security of network and information systems
+  "IR.2": Risk management policy
+  "IR.3": Incident handling
+  "IR.4": Business continuity and crisis management
+  "IR.5": Supply chain security
+  "IR.6": "Security in network and information systems acquisition, development and maintenance"
+  "IR.7": Policies and procedures to assess the effectiveness of measures
+  "IR.8": Basic cyber hygiene practices and security training
+  "IR.9": Cryptography
+  "IR.10": Human resources security
+  "IR.11": Access control
+  "IR.12": Asset management
+  "IR.13": Environmental and physical security

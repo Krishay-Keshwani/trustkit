@@ -1,0 +1,33 @@
+# EU tenants use <subdomain>.api.eu.kandji.io: set settings.subdomain to '<name>' for US only; EU needs a copy with that host.
+# Offset paged (limit<=300, offset): only the first 300 devices are read -> core_change_request 'offset pagination'. iPhone/iPad/Apple TV -> os null.
+# FileVault/firewall status is only in /devices/{id}/details -> encrypted/firewall stay null (needs per-record sub-requests). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: kandji
+title: Kandji (device list)
+category: mdm
+base_url: https://{settings.subdomain}.api.kandji.io
+allowed_host_suffix: .kandji.io
+auth:
+  type: bearer
+settings_required:
+- subdomain
+datasets:
+- name: devices
+  request:
+    path: /api/v1/devices
+    params:
+      limit: '300'
+  records: '@'
+  fields:
+    device_id: device_id
+    email: user.email
+    os: platform == 'Mac' && 'macos' || `null`
+    os_version: os_version
+    last_seen: last_check_in
+  constants:
+    encrypted: null
+    screen_lock: null
+    antimalware: null
+    firewall: null
+    auto_update: null
+    person_id: null
+docs_url: https://api-docs.kandji.io/#list-devices

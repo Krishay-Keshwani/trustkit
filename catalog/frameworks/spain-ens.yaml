@@ -1,0 +1,55 @@
+# fw-regional digitised framework (no mapping)
+id: spain-ens
+name: Spain National Security Framework (ENS)
+version: "Royal Decree 311/2022, Annex II security measures"
+source_url: https://www.boe.es/eli/es/rd/2022/05/03/311
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: Annex II measures: organisational (org) and operational (op) measures individually, protection measures (mp) at group level."
+category: security
+jurisdiction: ES
+verified: false
+requirements:
+  "org.1": Security policy
+  "org.2": Security regulations
+  "org.3": Security procedures
+  "org.4": Authorisation process
+  "op.pl.1": Risk analysis
+  "op.pl.2": Security architecture
+  "op.pl.3": Acquisition of new components
+  "op.pl.4": Sizing and capacity management
+  "op.pl.5": Components with security product certification
+  "op.acc.1": Identification
+  "op.acc.2": Access requirements
+  "op.acc.3": Segregation of functions and tasks
+  "op.acc.4": Access rights management process
+  "op.acc.5": Authentication mechanism for external users
+  "op.acc.6": Authentication mechanism for organisation users
+  "op.exp.1": Asset inventory
+  "op.exp.2": Security configuration
+  "op.exp.3": Security configuration management
+  "op.exp.4": Security maintenance and updates
+  "op.exp.5": Change management
+  "op.exp.6": Protection against harmful code
+  "op.exp.7": Incident management
+  "op.exp.8": Logging of user activity
+  "op.exp.9": Incident management records
+  "op.exp.10": Protection of cryptographic keys
+  "op.ext.1": Contracting and service level agreements
+  "op.ext.2": Daily management of external services
+  "op.ext.3": Supply chain protection
+  "op.ext.4": Interconnection of systems
+  "op.nub.1": Protection of cloud systems
+  "op.cont.1": Impact analysis
+  "op.cont.2": Continuity plan
+  "op.cont.3": Periodic testing
+  "op.cont.4": Alternative means
+  "op.mon.1": Intrusion detection
+  "op.mon.2": Metrics system
+  "op.mon.3": Surveillance
+  "mp.if": Protection of facilities and infrastructure
+  "mp.per": Personnel management
+  "mp.eq": Protection of equipment
+  "mp.com": Protection of communications
+  "mp.si": Protection of information media
+  "mp.sw": Protection of IT applications
+  "mp.info": Protection of information
+  "mp.s": Protection of services

@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "org": "acme"
+  },
+  "expect": {
+    "findings": {
+      "status": [
+        "open",
+        "closed"
+      ],
+      "severity": [
+        "critical",
+        "medium",
+        "low"
+      ],
+      "closed_at": [
+        null,
+        "2026-08-09T09:00:00Z",
+        "2026-07-06T09:00:00Z"
+      ]
+    }
+  }
+}

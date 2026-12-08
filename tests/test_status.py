@@ -40,6 +40,10 @@ def test_unconfigured_connector_is_na(catalog):
 
 
 def test_requirements_and_unmapped(catalog):
+    for cid, rids in catalog.mappings["iso27001-2022"].items():   # isolate from catalog growth
+        for r in ("A.8.15", "A.7.1"):
+            if r in rids and not (cid == "LOG-01" and r == "A.8.15"):
+                rids.remove(r)
     es = [entry(1, 1, check="aws.cloudtrail.multi_region", result="pass")]
     reqs = compute(catalog, AWS_ONLY, es, now=NOW)["frameworks"]["iso27001-2022"]["requirements"]
     assert reqs["A.8.15"]["status"] == "pass"

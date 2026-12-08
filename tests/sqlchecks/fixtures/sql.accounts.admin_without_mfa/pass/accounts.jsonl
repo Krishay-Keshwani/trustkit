@@ -1,0 +1,3 @@
+{"is_admin": true, "last_login": null, "mfa": true, "person_id": "p1", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": false, "last_login": null, "mfa": false, "person_id": "p2", "source": "fixture", "status": "active", "system": "okta", "username": null}
+{"is_admin": true, "last_login": null, "mfa": null, "person_id": "p3", "source": "fixture", "status": "active", "system": "okta", "username": null}

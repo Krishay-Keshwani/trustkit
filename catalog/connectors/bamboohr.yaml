@@ -1,0 +1,35 @@
+# Secret env var holds '<api-key>:x' (HTTP basic, API key as username). The employee directory endpoint omits terminated staff, so the
+#   connector reads a SAVED report (id in settings.report_id) that must include: workEmail, status, hireDate, terminationDate, department,
+#   location, employmentHistoryStatus, supervisorEmail. Saved-report GET is read-only. Empty dates arrive as '0000-00-00' and map to null.
+# Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: bamboohr
+title: BambooHR (saved report)
+category: hris
+base_url: https://api.bamboohr.com
+allowed_host_suffix: .bamboohr.com
+auth:
+  type: basic
+settings_required:
+- subdomain
+- report_id
+datasets:
+- name: people
+  request:
+    path: /api/gateway.php/{settings.subdomain}/v1/reports/{settings.report_id}
+    params:
+      format: JSON
+      onlyCurrent: 'false'
+  records: employees
+  fields:
+    email: workEmail
+    status: status == 'Active' && 'active' || 'terminated'
+    start_date: hireDate != '0000-00-00' && hireDate || `null`
+    end_date: terminationDate != '0000-00-00' && terminationDate || `null`
+    department: department
+    employment_type: employmentHistoryStatus
+    location: location
+    manager_email: supervisorEmail
+  constants:
+    person_id: null
+    manager_id: null
+docs_url: https://documentation.bamboohr.com/reference/request-custom-report

@@ -1,0 +1,30 @@
+# Production host api-sa.in.springverify.com (sandbox api-acceptance-2-sa.in.springverify.com is NOT covered by the same base_url).
+# The list envelope ({data:[...]}) is INFERRED from the webhook payload field names (candidate_id, email, overall_status_code, completed_date);
+#   the vendor guide documents the request (limit/offset) but not the list response -> verify on the first live run. Offset paged:
+#   only the first 100 candidates are read -> core_change_request 'offset pagination'.
+# overall_status_code: 1 Completed -> clear; 5 Discrepancy / 6 Completed-with-exception -> consider; everything else (in progress, awaiting input,
+#   on hold, cancelled...) -> pending. Cancelled/closed are NOT distinguished. Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: springverify
+title: SpringVerify (India BGV)
+category: bgv
+base_url: https://api-sa.in.springverify.com
+allowed_host_suffix: .springverify.com
+auth:
+  type: bearer
+settings_required: []
+datasets:
+- name: bgv
+  request:
+    path: /external/v1/candidate/details
+    params:
+      limit: '100'
+      offset: '0'
+  records: data
+  fields:
+    email: email
+    result: overall_status_code == `1` && 'clear' || contains(`[5, 6]`, overall_status_code) && 'consider' || 'pending'
+    completed_at: completed_date
+  constants:
+    provider: springverify
+    person_id: null
+docs_url: https://support.springworks.in/portal/en/kb/articles/springverify-bgv-api-integration-guide

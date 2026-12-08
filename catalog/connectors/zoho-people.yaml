@@ -1,0 +1,35 @@
+# Region fixed to the India data centre (people.zoho.in). Other DCs (.com .eu .com.au .jp) need a copy of this file with another host ->
+#   core_change_request 'multiple allowed host suffixes / templated host'. Access tokens expire hourly; refresh is out-of-band ->
+#   'OAuth token exchange'. getRecords is offset-paged (sIndex, max 200): only the first 200 employees are read -> 'offset pagination'.
+# Dates are returned in the org's configured date format: set Zoho People org date format to yyyy-MM-dd or start_date/end_date are not ISO.
+# Manager mapping not available (Reporting_To is a display string). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: zoho-people
+title: Zoho People (India DC)
+category: hris
+base_url: https://people.zoho.in
+allowed_host_suffix: .zoho.in
+auth:
+  type: header
+  header: Authorization
+  prefix: 'Zoho-oauthtoken '
+settings_required: []
+datasets:
+- name: people
+  request:
+    path: /people/api/forms/employee/getRecords
+    params:
+      sIndex: '1'
+      limit: '200'
+  records: response.result[].*[][]
+  fields:
+    email: EmailID
+    status: Employeestatus == 'Active' && 'active' || 'terminated'
+    start_date: Dateofjoining || `null`
+    end_date: Dateofexit || `null`
+    department: Department
+    employment_type: Employee_type
+    location: Work_location
+  constants:
+    person_id: null
+    manager_id: null
+docs_url: https://www.zoho.com/people/api/bulk-records.html

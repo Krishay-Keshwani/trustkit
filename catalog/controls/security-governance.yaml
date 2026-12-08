@@ -1,0 +1,204 @@
+- id: GOV-10
+  domain: "Governance"
+  title: "Management system scope and context"
+  statement: "The organisational context, interested parties and their requirements, and the scope of the management system are documented and reviewed at least annually."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-10.M1, description: "Scope statement with boundaries and exclusions", kind: manual, freshness_days: 365}
+    - {id: GOV-10.M2, description: "Context and interested-parties register", kind: manual, freshness_days: 365}
+- id: GOV-11
+  domain: "Governance"
+  title: "Leadership commitment and security roles"
+  statement: "Top management assigns documented security roles, a named security lead and adequate resources to the security program."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-11.M1, description: "Roles and responsibilities matrix (RACI) with named security lead", kind: manual, freshness_days: 365}
+    - {id: GOV-11.M2, description: "Approved security budget or resource plan", kind: manual, freshness_days: 365}
+- id: GOV-12
+  domain: "Governance"
+  title: "Security objectives and metrics"
+  statement: "Measurable security objectives are set, tracked and reported to management at least quarterly."
+  frequency: quarterly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-12.M1, description: "Security objectives with current metric values", kind: manual, freshness_days: 100}
+- id: GOV-13
+  domain: "Governance"
+  title: "Board oversight of security"
+  statement: "The board or equivalent governing body receives security and risk reporting at least annually and records its oversight."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-13.M1, description: "Board or governing body minutes covering security", kind: manual, freshness_days: 365}
+- id: GOV-14
+  domain: "Governance"
+  title: "Code of conduct"
+  statement: "Personnel acknowledge a code of conduct covering ethics and integrity at hire and annually."
+  frequency: annual
+  owner_role: "People Lead"
+  evidence:
+    - {id: GOV-14.M1, description: "Code of conduct acknowledgement records", kind: manual, freshness_days: 365}
+- id: GOV-15
+  domain: "Governance"
+  title: "Documented information control"
+  statement: "Policies, procedures and records are version-controlled, approved, protected and retained per a document control procedure."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-15.M1, description: "Document register with versions, owners and approval dates", kind: manual, freshness_days: 365}
+- id: GOV-16
+  domain: "Governance"
+  title: "Planned changes to the management system"
+  statement: "Changes to the management system are planned, assessed for impact and approved before implementation."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-16.M1, description: "Change plan record for a management system change", kind: manual, freshness_days: 365}
+- id: GOV-17
+  domain: "Governance"
+  title: "Internal communication of security matters"
+  statement: "A communication plan defines what security information is communicated internally, when, by whom and to whom."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-17.M1, description: "Communication plan and sample internal security communications", kind: manual, freshness_days: 365}
+- id: GOV-18
+  domain: "Governance"
+  title: "External communication of commitments"
+  statement: "Security commitments, system descriptions and material changes are communicated to customers and external parties."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-18.M1, description: "Published trust or security page and customer-facing system description", kind: manual, freshness_days: 365}
+    - {id: GOV-18.M2, description: "Sample customer notification of a material change", kind: manual, freshness_days: 365}
+- id: GOV-19
+  domain: "Governance"
+  title: "Segregation of duties"
+  statement: "Conflicting duties are identified and segregated, or compensating controls are documented where segregation is impractical."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: GOV-19.M1, description: "Segregation of duties matrix with compensating controls", kind: manual, freshness_days: 365}
+- id: GOV-20
+  domain: "Governance"
+  title: "Security in project management"
+  statement: "Projects include a security and privacy risk review with requirements recorded before delivery."
+  frequency: event
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: GOV-20.M1, description: "Sample project records with security review", kind: manual, freshness_days: 180}
+- id: GOV-21
+  domain: "Governance"
+  title: "Contact with authorities and interest groups"
+  statement: "Contacts with relevant authorities and security interest groups are maintained and kept current."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-21.M1, description: "Authority and interest-group contact list with review date", kind: manual, freshness_days: 365}
+- id: GOV-22
+  domain: "Governance"
+  title: "Threat intelligence and advisories"
+  statement: "Threat intelligence and security advisories are collected, analysed and acted on by a named owner."
+  frequency: monthly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-22.M1, description: "Threat intelligence or advisory log with actions", kind: manual, freshness_days: 45}
+- id: GOV-23
+  domain: "Governance"
+  title: "Corrective action and continual improvement"
+  statement: "Nonconformities and improvement opportunities are logged with root cause, owner and due date and tracked to closure."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-23.M1, description: "Corrective action and improvement register", kind: manual, freshness_days: 180}
+- id: GOV-24
+  domain: "Governance"
+  title: "Independent security review"
+  statement: "The security program is independently reviewed at planned intervals and on significant change."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-24.M1, description: "Independent assessment or external audit report", kind: manual, freshness_days: 400}
+- id: GOV-25
+  domain: "Governance"
+  title: "Policy compliance reviews"
+  statement: "Managers and security staff review compliance with security policies and technical standards at least quarterly."
+  frequency: quarterly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-25.M1, description: "Quarterly policy compliance review record", kind: manual, freshness_days: 100}
+- id: GOV-26
+  domain: "Governance"
+  title: "Reliable control information"
+  statement: "Information sources used to operate and monitor controls are identified and their completeness and accuracy are assessed."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-26.M1, description: "Inventory of control information sources with reliability assessment", kind: manual, freshness_days: 365}
+- id: GOV-27
+  domain: "Governance"
+  title: "Policy exceptions"
+  statement: "Exceptions to security policies are documented, risk-assessed, approved and time-bound."
+  frequency: event
+  owner_role: "Security Lead"
+  evidence:
+    - {id: GOV-27.M1, description: "Exception register with approvals and expiry dates", kind: manual, freshness_days: 180}
+- id: GOV-28
+  domain: "Governance"
+  title: "Risk appetite and security strategy"
+  statement: "Management approves a security strategy and a risk appetite and tolerance statement, reviewed annually."
+  frequency: annual
+  owner_role: "CEO"
+  evidence:
+    - {id: GOV-28.M1, description: "Approved risk appetite statement and security strategy", kind: manual, freshness_days: 365}
+- id: POL-10
+  domain: "Governance"
+  title: "Acceptable use and rules of behaviour"
+  statement: "Personnel acknowledge an acceptable use policy covering systems, data, devices and external services."
+  frequency: annual
+  owner_role: "People Lead"
+  evidence:
+    - {id: POL-10.M1, description: "Acceptable use policy and acknowledgement records", kind: manual, freshness_days: 365}
+- id: POL-11
+  domain: "Governance"
+  title: "Documented operating procedures"
+  statement: "Operating procedures for security-relevant activities are documented, maintained and available to those who need them."
+  frequency: annual
+  owner_role: "Head of Engineering"
+  evidence:
+    - {id: POL-11.M1, description: "Index of operating procedures with review dates", kind: manual, freshness_days: 365}
+- id: RSK-10
+  domain: "Risk Management"
+  title: "Risk treatment plan and statement of applicability"
+  statement: "A risk treatment plan and statement of applicability are maintained and approved by risk owners, who accept residual risk."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: RSK-10.M1, description: "Risk treatment plan with owner approvals", kind: manual, freshness_days: 365}
+    - {id: RSK-10.M2, description: "Statement of applicability", kind: manual, freshness_days: 365}
+- id: RSK-11
+  domain: "Risk Management"
+  title: "Risk register monitoring"
+  statement: "Risk owners review the risk register at least quarterly and update ratings and treatments."
+  frequency: quarterly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: RSK-11.M1, description: "Risk register review record", kind: manual, freshness_days: 100}
+- id: CMP-10
+  domain: "Legal & Compliance"
+  title: "Legal, regulatory and contractual requirements register"
+  statement: "Applicable legal, regulatory and contractual security and privacy requirements are identified, recorded and reviewed annually."
+  frequency: annual
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: CMP-10.M1, description: "Requirements register with owners and review date", kind: manual, freshness_days: 365}
+- id: CMP-11
+  domain: "Legal & Compliance"
+  title: "Intellectual property and software licensing"
+  statement: "Software and content are used within licence terms and intellectual property rights are respected."
+  frequency: annual
+  owner_role: "Legal Counsel"
+  evidence:
+    - {id: CMP-11.M1, description: "Software licence register reconciliation", kind: manual, freshness_days: 365}

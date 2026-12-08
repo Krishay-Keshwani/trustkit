@@ -3,7 +3,8 @@ from trustkit.cli import main
 
 def test_catalog_validate(capsys):
     assert main(["catalog", "validate"]) == 0
-    assert "2 frameworks, 19 controls, 9 checks, 0 errors" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert ", 0 errors" in out and "frameworks" in out and "controls" in out   # totals grow as streams add catalog files
 
 
 def test_end_to_end_manual(trust_home, capsys):

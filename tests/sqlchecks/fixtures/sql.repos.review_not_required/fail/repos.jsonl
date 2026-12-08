@@ -1,0 +1,2 @@
+{"default_branch": null, "protected": true, "repo": "acme/web", "required_reviews": 0, "source": "fixture", "system": "github", "visibility": null}
+{"default_branch": null, "protected": true, "repo": "acme/api", "required_reviews": null, "source": "fixture", "system": "github", "visibility": null}

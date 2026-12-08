@@ -1,0 +1,23 @@
+{
+  "count": 2,
+  "value": [
+    {
+      "id": "r1",
+      "name": "web",
+      "defaultBranch": "refs/heads/main",
+      "project": {
+        "name": "core",
+        "visibility": "private"
+      }
+    },
+    {
+      "id": "r2",
+      "name": "docs",
+      "defaultBranch": "refs/heads/main",
+      "project": {
+        "name": "core",
+        "visibility": "public"
+      }
+    }
+  ]
+}

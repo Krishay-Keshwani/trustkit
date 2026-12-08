@@ -1,0 +1,21 @@
+{
+  "settings": {},
+  "expect": {
+    "accounts": {
+      "status": [
+        "active",
+        "suspended"
+      ],
+      "is_admin": [
+        true,
+        false
+      ]
+    },
+    "incidents": {
+      "severity": [
+        "critical",
+        "medium"
+      ]
+    }
+  }
+}

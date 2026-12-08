@@ -1,0 +1,76 @@
+id: new-soc2-client
+title: Onboard a new SOC 2 readiness client
+description: From empty client folder to a baselined SOC 2 readiness program. The auditor is chosen independently by the client.
+steps:
+- id: scope
+  title: Confirm SOC 2 scope and period
+  kind: task
+  body: 'Fill engagement.md: categories (Security, A, C, PI, P), Type I or II, observation period, system boundary, subservice organisations, auditor chosen by the client. Record roles, not personal names.
+    Use `trust period` for the period.'
+  depends_on: []
+- id: program
+  title: Record systems and credential names in program.yaml
+  kind: task
+  body: 'Edit program.yaml: systems (AWS profile, GitHub org, GCP project), integrations with secret_env NAMES only, exclusions with real reasons. Never write credential values.'
+  depends_on:
+  - scope
+- id: approve-scope
+  title: Approve scope and integration list
+  kind: approval
+  body: 'Human gate: confirm scope, categories, period and the list of read-only integrations before any collection starts. Complete this task to release the next steps.'
+  depends_on:
+  - scope
+  - program
+- id: integrations
+  title: Connect read-only integrations and run the first monitor
+  kind: task
+  body: Use skill grc-integrations. `trust dataset sync <slug>`, `trust check run <slug>`, `trust monitor <slug>`. Report record counts only, not contents.
+  depends_on:
+  - approve-scope
+- id: baseline
+  title: Baseline gap assessment
+  kind: task
+  body: Use skill grc-gap. `trust status <slug> --json`, `trust report <slug> --framework soc2-2017`, `trust fixit <slug>`. Cite requirement, control and evidence IDs. Readiness only; not an audit opinion.
+  depends_on:
+  - integrations
+- id: policies
+  title: Draft the policy pack
+  kind: task
+  body: Use skill grc-policy. `trust policy init <slug>`; tailor drafts to the client's real practice. Do not approve.
+  depends_on:
+  - approve-scope
+- id: approve-policies
+  title: Approve policies
+  kind: approval
+  body: 'Human gate: the client''s approver reviews the drafts; then run `trust policy approve <slug> <policy-id> --by "<role>"`.'
+  depends_on:
+  - policies
+- id: risk
+  title: Initial risk assessment
+  kind: task
+  body: Use skill grc-risk. Build the register, run `trust risk validate <slug>` and `trust risk report <slug>`.
+  depends_on:
+  - approve-scope
+- id: vendors
+  title: Vendor inventory and tiering
+  kind: task
+  body: Use skill grc-vendor-review. `trust vendor list <slug>`, `trust discover <slug>`; tier vendors and request SOC reports.
+  depends_on:
+  - approve-scope
+- id: remediation-plan
+  title: Remediation plan and evidence calendar
+  kind: task
+  body: Turn baseline gaps into owner-assigned tasks (`trust task`) with dates; schedule recurring manual evidence by freshness window.
+  depends_on:
+  - baseline
+  - approve-policies
+- id: readiness-review
+  title: Readiness review sign-off
+  kind: approval
+  body: 'Human gate: review baseline, risks, vendors and remediation plan; decide whether to contact the client''s chosen auditor. This is a readiness decision, not an audit opinion.'
+  depends_on:
+  - baseline
+  - approve-policies
+  - risk
+  - vendors
+  - remediation-plan

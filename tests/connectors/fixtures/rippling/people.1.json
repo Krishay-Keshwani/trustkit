@@ -1,0 +1,32 @@
+[
+  {
+    "id": "r1",
+    "workEmail": "alice@example.com",
+    "roleState": "ACTIVE",
+    "startDate": "2023-04-03",
+    "endDate": null,
+    "department": "Engineering",
+    "employmentType": "SALARIED_FT",
+    "manager": "r3"
+  },
+  {
+    "id": "r2",
+    "workEmail": "bob@example.com",
+    "roleState": "TERMINATED",
+    "startDate": "2022-01-10",
+    "endDate": "2026-10-31",
+    "department": "Sales",
+    "employmentType": "SALARIED_FT",
+    "manager": "r3"
+  },
+  {
+    "id": "r4",
+    "workEmail": "erin@example.com",
+    "roleState": "INACTIVE",
+    "startDate": "2021-05-01",
+    "endDate": null,
+    "department": "Support",
+    "employmentType": "SALARIED_FT",
+    "manager": "r3"
+  }
+]

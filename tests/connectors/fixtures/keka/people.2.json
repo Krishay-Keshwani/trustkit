@@ -1,0 +1,18 @@
+{
+  "succeeded": true,
+  "pageNumber": 2,
+  "pageSize": 2,
+  "totalPages": 2,
+  "data": [
+    {
+      "id": "k3",
+      "employeeNumber": "E003",
+      "email": "carol@example.com",
+      "employmentStatus": 0,
+      "accountStatus": 2,
+      "joiningDate": "2020-06-15T00:00:00",
+      "exitDate": null,
+      "reportsTo": null
+    }
+  ]
+}

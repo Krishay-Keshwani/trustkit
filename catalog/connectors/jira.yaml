@@ -1,0 +1,60 @@
+# Secret env var holds '<account-email>:<api-token>' (HTTP basic). JQL is fixed to issuetype = Incident / Change (JSM defaults); projects with
+#   other issue-type names need a copy with different JQL. Jira timestamps look like 2026-11-02T09:15:30.123+0530 (offset without colon).
+# reported_to_regulator_at is a site-specific custom field -> null. Changes: approvals/approvers/repo are null (JSM approvals are not returned by
+#   search); each row is the Jira change ticket itself (merged_at = resolution time). Uses the /search/jql endpoint (nextPageToken). Field paths/response shape follow the vendor's public API documentation; not live-verified (see VERIFIED.md).
+id: jira
+title: Jira Cloud (incidents and change issues via JQL)
+category: ticketing
+base_url: https://{settings.domain}
+allowed_host_suffix: .atlassian.net
+auth:
+  type: basic
+settings_required:
+- domain
+datasets:
+- name: incidents
+  request:
+    path: /rest/api/3/search/jql
+    params:
+      jql: issuetype = Incident AND created >= -365d ORDER BY created DESC
+      fields: summary,status,priority,created,resolutiondate
+      maxResults: '100'
+  records: issues
+  fields:
+    incident_id: key
+    title: fields.summary
+    status: fields.status.name
+    severity: fields.priority.name == 'Highest' && 'critical' || fields.priority.name == 'High' && 'high' || fields.priority.name == 'Medium' && 'medium' || 'low'
+    detected_at: fields.created
+    resolved_at: fields.resolutiondate
+  paginate:
+    type: cursor
+    cursor_path: nextPageToken
+    cursor_param: nextPageToken
+  constants:
+    reported_to_regulator_at: null
+    person_id: null
+- name: changes
+  request:
+    path: /rest/api/3/search/jql
+    params:
+      jql: issuetype = Change AND resolved >= -365d ORDER BY resolved DESC
+      fields: summary,status,reporter,created,resolutiondate
+      maxResults: '100'
+  records: issues
+  fields:
+    change_id: key
+    ticket_ref: key
+    author: fields.reporter.accountId
+    merged_at: fields.resolutiondate
+  paginate:
+    type: cursor
+    cursor_path: nextPageToken
+    cursor_param: nextPageToken
+  constants:
+    system: jira
+    repo: null
+    approvers: null
+    approvals: null
+    person_id: null
+docs_url: https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-get

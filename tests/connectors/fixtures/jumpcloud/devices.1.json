@@ -1,0 +1,27 @@
+{
+  "totalCount": 2,
+  "results": [
+    {
+      "_id": "s1",
+      "hostname": "alice-mbp",
+      "osFamily": "darwin",
+      "version": "14.5",
+      "fde": {
+        "active": true,
+        "keyPresent": true
+      },
+      "lastContact": "2026-12-07T09:00:00.000Z"
+    },
+    {
+      "_id": "s2",
+      "hostname": "bob-win",
+      "osFamily": "windows",
+      "version": "10.0.22631",
+      "fde": {
+        "active": false,
+        "keyPresent": false
+      },
+      "lastContact": "2026-11-01T09:00:00.000Z"
+    }
+  ]
+}

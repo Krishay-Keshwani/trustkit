@@ -1,0 +1,14 @@
+[
+  {
+    "enrollment_id": 3,
+    "content_type": "Training Module",
+    "module_name": "Phishing 101",
+    "user": {
+      "id": 3,
+      "email": "carol@example.com"
+    },
+    "enrollment_date": "2026-02-01T00:00:00.000Z",
+    "completion_date": "2026-02-10T10:00:00.000Z",
+    "status": "Passed"
+  }
+]

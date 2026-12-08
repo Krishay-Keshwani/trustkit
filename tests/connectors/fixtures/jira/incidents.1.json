@@ -1,0 +1,36 @@
+{
+  "issues": [
+    {
+      "id": "10001",
+      "key": "OPS-12",
+      "fields": {
+        "summary": "Login outage",
+        "status": {
+          "name": "Done"
+        },
+        "priority": {
+          "name": "Highest"
+        },
+        "created": "2026-11-02T09:15:30.123+0000",
+        "resolutiondate": "2026-11-02T11:00:00.000+0000"
+      }
+    },
+    {
+      "id": "10002",
+      "key": "OPS-13",
+      "fields": {
+        "summary": "Slow reports",
+        "status": {
+          "name": "In Progress"
+        },
+        "priority": {
+          "name": "Low"
+        },
+        "created": "2026-12-01T09:00:00.000+0000",
+        "resolutiondate": null
+      }
+    }
+  ],
+  "nextPageToken": "tok-2",
+  "isLast": false
+}

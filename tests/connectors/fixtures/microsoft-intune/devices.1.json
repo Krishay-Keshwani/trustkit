@@ -1,0 +1,25 @@
+{
+  "@odata.nextLink": "https://graph.microsoft.com/v1.0/deviceManagement/managedDevices?$top=100&$skiptoken=zzz",
+  "value": [
+    {
+      "id": "d1",
+      "deviceName": "ALICE-LT",
+      "operatingSystem": "Windows",
+      "osVersion": "10.0.22631.4460",
+      "isEncrypted": true,
+      "complianceState": "compliant",
+      "lastSyncDateTime": "2026-12-07T06:00:00Z",
+      "userPrincipalName": "alice@example.com"
+    },
+    {
+      "id": "d2",
+      "deviceName": "BOB-LT",
+      "operatingSystem": "Windows",
+      "osVersion": "10.0.19045.1",
+      "isEncrypted": false,
+      "complianceState": "noncompliant",
+      "lastSyncDateTime": "2026-11-01T06:00:00Z",
+      "userPrincipalName": "bob@example.com"
+    }
+  ]
+}

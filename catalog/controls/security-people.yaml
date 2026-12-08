@@ -1,0 +1,56 @@
+- id: HR-10
+  domain: "People"
+  title: "Security in employment terms"
+  statement: "Employment and contractor terms state security responsibilities that continue after termination."
+  frequency: event
+  owner_role: "People Lead"
+  evidence:
+    - {id: HR-10.M1, description: "Employment contract template with security clauses", kind: manual, freshness_days: 365}
+- id: HR-11
+  domain: "People"
+  title: "Confidentiality agreements"
+  statement: "Personnel and relevant third parties sign confidentiality or non-disclosure agreements before access."
+  frequency: event
+  owner_role: "People Lead"
+  evidence:
+    - {id: HR-11.M1, description: "Signed NDA sample and template", kind: manual, freshness_days: 365}
+- id: HR-12
+  domain: "People"
+  title: "Disciplinary process"
+  statement: "A formal disciplinary process applies to security policy violations."
+  frequency: annual
+  owner_role: "People Lead"
+  evidence:
+    - {id: HR-12.M1, description: "Disciplinary policy", kind: manual, freshness_days: 365}
+- id: HR-13
+  domain: "People"
+  title: "Role-based security training"
+  statement: "Personnel in specialised roles (engineering, admin, incident response, privacy) receive role-specific training annually."
+  frequency: annual
+  owner_role: "Security Lead"
+  evidence:
+    - {id: HR-13.M1, description: "Role-based training completion records", kind: manual, freshness_days: 365}
+- id: HR-14
+  domain: "People"
+  title: "Remote working"
+  statement: "Remote working follows a policy covering secure locations, networks, devices and information handling."
+  frequency: annual
+  owner_role: "People Lead"
+  evidence:
+    - {id: HR-14.M1, description: "Remote working policy and acknowledgements", kind: manual, freshness_days: 365}
+- id: HR-15
+  domain: "People"
+  title: "Roles, competence and evaluation"
+  statement: "Job descriptions define responsibilities and competence requirements, and performance is evaluated periodically."
+  frequency: annual
+  owner_role: "People Lead"
+  evidence:
+    - {id: HR-15.M1, description: "Job descriptions and evaluation records sample", kind: manual, freshness_days: 365}
+- id: HR-16
+  domain: "People"
+  title: "Phishing simulation and security reminders"
+  statement: "Personnel receive periodic security reminders and phishing simulations with follow-up training."
+  frequency: quarterly
+  owner_role: "Security Lead"
+  evidence:
+    - {id: HR-16.M1, description: "Phishing simulation results and reminders", kind: manual, freshness_days: 100}
