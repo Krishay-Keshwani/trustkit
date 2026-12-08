@@ -1,0 +1,5 @@
+# Human attestations for parity rows that are services or deployments, not code (rows 39, 40).
+# An entry counts only when it has all of: row, date (ISO), by (a role or team, never an e-mail address), note.
+# Example:
+#   - {row: 40, date: "2026-12-31", by: "Head of Compliance, Agentyo", note: "Engagement letter names two consultants"}
+attestations: []
