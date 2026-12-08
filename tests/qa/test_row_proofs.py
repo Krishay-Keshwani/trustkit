@@ -67,9 +67,10 @@ def test_soak_30_nightly_runs_keep_the_evidence_chain_valid(trust_home, tmp_path
     for night in range(30):
         when = T0 + timedelta(days=night, hours=2)
         status = "terminated" if night >= 20 else "active"                # a leaver appears on night 20
-        people.write_text(f"Email,Status\nalice@example.com,{status}\nbob@example.com,active\n", encoding="utf-8")
+        end = "2026-10-21" if status == "terminated" else ""
+        people.write_text(f"Email,Status,End\nalice@example.com,{status},{end}\nbob@example.com,active,\n", encoding="utf-8")
         accounts.write_text("Email,System,State\nalice@example.com,okta,active\nbob@example.com,okta,active\n", encoding="utf-8")
-        import_csv(c.dir, c.store, c.program, "people", people, {"email": "Email", "status": "Status"}, source="hr-csv", now=when)
+        import_csv(c.dir, c.store, c.program, "people", people, {"email": "Email", "status": "Status", "end_date": "End"}, source="hr-csv", now=when)
         import_csv(c.dir, c.store, c.program, "accounts", accounts, {"email": "Email", "system": "System", "status": "State"},
                    source="okta-csv", now=when)
         e = run_sql_check(leaver_check, c.dir, c.store, program=c.program, now=when)

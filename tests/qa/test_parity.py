@@ -104,7 +104,7 @@ def tiny(tmp_path):
         {"id": 9, "capability": "pytest ok", "checks": [{"type": "pytest", "k": "good"}]},
         {"id": 10, "capability": "pytest red", "checks": [{"type": "pytest", "k": "bad"}]},
         {"id": 11, "capability": "pytest none", "checks": [{"type": "pytest", "k": "nonexistent"}]},
-        {"id": 12, "capability": "mixed", "checks": [{"type": "file_glob", "glob": "docs/*.md"}, {"type": "catalog_metric", "metric": "sqlchecks>=40"}]},
+        {"id": 12, "capability": "mixed", "checks": [{"type": "file_glob", "glob": "docs/*.md"}, {"type": "catalog_metric", "metric": "sqlchecks>=500"}]},
     ]
     return ParityFile.model_validate({"rows": rows}).rows
 
@@ -131,7 +131,7 @@ def test_runner_scores_each_row_and_counts_green(tmp_path):
     text = render(res)
     assert "FAIL" in text and "exit 2, expected 0" in text and "no matching tests exist yet" in text
     assert "verified_connectors = 0, need >= 130" in text and text.splitlines()[-1] == "4/12 green"
-    assert [r for r in res if r.row.id == 12][0].reason.startswith("catalog sqlchecks>=40")      # mixed: any failing check = red
+    assert [r for r in res if r.row.id == 12][0].reason.startswith("catalog sqlchecks>=500")      # mixed: any failing check = red
 
 
 def test_manual_row_green_only_with_complete_attestation(tmp_path):

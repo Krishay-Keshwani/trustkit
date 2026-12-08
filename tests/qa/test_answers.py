@@ -42,7 +42,7 @@ def test_only_approved_policies_enter_the_bank(client):
     pol = [e for e in build_bank(client) if e["source"] == "policy"]
     assert pol and all(e["policy_ids"] == ["POL-RET"] and e["status"] == "approved" for e in pol)
     assert "POL-RET" in pol[0]["citation"]
-    assert not any("API keys" in e["statement"] for e in build_bank(client))     # draft policy excluded
+    assert not any("rotated every 90 days" in e["statement"] or "POL-SEC" in e["citation"] for e in build_bank(client))     # draft policy excluded
 
 
 def test_excluded_controls_are_not_in_bank(client):

@@ -48,7 +48,7 @@ def id_pattern(catalog: Catalog) -> re.Pattern:
     parts = [rf"(?:{'|'.join(map(re.escape, prefixes))})-\d{{2,3}}(?:\.[AM]\d+)?"] if prefixes else []
     parts += sorted(shapes, key=len, reverse=True)
     numeric = r"\d+(?:\.\d+)+"
-    return re.compile(r"(?<![\w.\-])(?:" + "|".join(parts + [numeric]) + r")(?!\.?[\w\-])", re.I)
+    return re.compile(r"(?<![\w.\-])(?<!TLS )(?<!SSL )(?<!TLSv)(?<!HTTP/)(?:" + "|".join(parts + [numeric]) + r")(?!\.?[\w\-])", re.I)
 
 
 def extract_ids(text: str, catalog: Catalog, pattern: re.Pattern | None = None, known: set[str] | None = None) -> tuple[list[str], list[str]]:

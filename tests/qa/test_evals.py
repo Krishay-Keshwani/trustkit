@@ -65,10 +65,10 @@ def test_recall_threshold_is_085(golden, cat):
 
 def test_one_hallucinated_id_fails_even_with_full_recall(golden, cat):
     answers = perfect(golden)
-    answers["Q01"] += ", LOG-09"
+    answers["Q01"] += ", LOG-99"
     r = score(golden, answers, cat)
-    assert r["recall"] == 1.0 and r["hallucinated"] == ["LOG-09"] and r["verdict"] == "FAIL"
-    assert r["hallucinated_in"] == ["Q01:LOG-09"]
+    assert r["recall"] == 1.0 and r["hallucinated"] == ["LOG-99"] and r["verdict"] == "FAIL"
+    assert r["hallucinated_in"] == ["Q01:LOG-99"]
     answers["Q01"] = "LOG-01, A.8.99"
     assert score(golden, answers, cat)["hallucinated"] == ["A.8.99"]
     answers["Q01"] = "LOG-01, CC99.9"

@@ -17,7 +17,7 @@ CAIQ = [
     ("GRC-02.1", "Do you conduct formal risk assessments at least annually?", "answered"),
     ("TVM-01.1", "Are endpoints protected by anti-malware software?", "answered"),
     ("GRC-04.1", "Is the information security policy formally approved by management?", "answered"),
-    ("IAM-10.1", "How often are access recertifications performed?", "answered"),
+    ("IAM-10.1", "How often is access reviewed by system owners?", "answered"),
     ("DSP-04.1", "What is your retention period for customer data after contract termination?", "answered"),
     ("IAM-14.1", "Do you enforce multi-factor authentication for workforce access?", "needs_human"),
     ("SEF-02.1", "Do you have a documented incident response plan that is tested annually?", "needs_human"),

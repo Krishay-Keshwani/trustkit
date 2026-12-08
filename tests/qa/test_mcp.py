@@ -36,14 +36,14 @@ def test_list_gaps_excludes_passing(tools):
 def test_get_control_has_status_and_evidence_ids(tools):
     r = tools.get_control("IAM-02")
     assert r["status"] == "pass" and r["evidence_ids"] and r["title"] == "Access approved and reviewed quarterly"
-    assert {s["id"] for s in r["specs"]} == {"IAM-02.M1", "IAM-02.M2"}
+    assert {s["id"] for s in r["specs"]} >= {"IAM-02.M1", "IAM-02.M2"}      # automated specs may be added as the catalog grows
     assert r["mapped_requirements"]["soc2-2017"] == ["CC6.2", "CC6.3"]
     assert "error" in tools.get_control("NOPE-99")
 
 
 def test_list_evidence_is_metadata_only(client, tools):
     r = tools.list_evidence("IAM-02")
-    assert r["total"] == 2 and r["evidence"][0]["id"].startswith("EV-")
+    assert r["total"] == len(client.catalog.controls["IAM-02"].evidence) >= 2 and r["evidence"][0]["id"].startswith("EV-")
     for e in r["evidence"]:
         assert set(e) <= {"id", "collected_at", "sha256", "spec", "check", "result", "source", "zone", "dataset", "records", "kb"}
         assert "path" not in e and "note" not in e and "method" not in e
