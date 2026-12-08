@@ -1,0 +1,6 @@
+framework: soc2-2017
+map:
+  PRV-90: [P1.1, P4.1, P4.2]
+  PRV-91: [P3.1, P4.1]
+  PRV-92: [P5.1, P5.2, P8.1]
+  AST-93: [CC6.1]
