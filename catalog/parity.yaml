@@ -208,8 +208,9 @@ rows:
     better_on: Isolation test
     phase: "4"
     checks:
-      # No commitments feature is merged yet: red until a test with this exact name exists and passes.
-      - {type: pytest, k: "test_commitment_does_not_leak_to_other_client"}
+      - {type: command, argv: [trust, commitments, --help]}
+      - {type: pytest, node: tests/registers/test_commitments.py}
+      - {type: pytest, node: tests/registers/test_commitments.py, k: "test_commitment_does_not_leak_to_other_client"}
   - id: 26
     capability: Endpoint monitoring (Win/macOS/Linux)
     better_on: Read-only, open-source scripts the client can inspect
@@ -288,7 +289,8 @@ rows:
       - {type: command, argv: [trust, notify, --help]}
       - {type: pytest, node: tests/agent/test_agent_notify.py}
       - {type: command, argv: [trust, portal, --help]}
-      - {type: pytest, node: tests/portal, k: "task or nudge or digest"}
+      # Owner inbox = controls assigned to an owner role, with evidence upload; nudges come from `trust notify`.
+      - {type: pytest, node: tests/portal/test_portal_features.py, k: "owner"}
   - id: 36
     capability: Ingestion webhooks / custom integrations / API
     better_on: Per-client tokens, scoped

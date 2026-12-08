@@ -21,6 +21,7 @@ from .catalog import Catalog
 
 MIN_RECALL = 0.85
 SUFFIX = " answer with IDs only"
+ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 DEFAULT_GOLDEN = Path(__file__).resolve().parents[2] / "evals" / "golden.yaml"
 
 
@@ -130,9 +131,10 @@ def run_live(golden: list[dict], *, profile: str = "grc", timeout: int = 180, ru
     answers: dict[str, str] = {}
     for q in golden:
         try:
-            r = run([exe, "-p", profile, "chat", "-q", q["question"].rstrip() + SUFFIX], capture_output=True, text=True,
-                    timeout=timeout, stdin=subprocess.DEVNULL)
-            answers[q["id"]] = r.stdout if r.returncode == 0 else ""
+            r = run([exe, "-p", profile, "chat", "-q", q["question"].rstrip() + SUFFIX, "-Q"], capture_output=True,
+                    text=True, encoding="utf-8", errors="replace", timeout=timeout, stdin=subprocess.DEVNULL)
+            # -Q prints only the final answer; strip any terminal colour codes so IDs are not glued to them.
+            answers[q["id"]] = ANSI.sub("", r.stdout) if r.returncode == 0 else ""
         except subprocess.TimeoutExpired:
             answers[q["id"]] = ""                      # a timeout is a miss, never a pass
         if on_answer:

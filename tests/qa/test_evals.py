@@ -104,6 +104,19 @@ def test_live_run_uses_grc_profile_and_suffix_and_never_raises_on_timeout(golden
     assert score(golden[:3], answers, cat)["recall"] < 1
 
 
+def test_live_run_is_quiet_and_strips_colour_codes(golden, cat):
+    seen = []
+
+    def fake(argv, **kw):
+        seen.append(argv)
+        return SimpleNamespace(returncode=0, stdout="\x1b[38;2;255;248;220m" + golden[0]["expected"][0] + "\x1b[0m\n")
+
+    answers = run_live(golden[:1], run=fake)
+    assert "-Q" in seen[0]
+    assert answers["Q01"].strip() == golden[0]["expected"][0]
+    assert score(golden[:1], answers, cat)["recall"] == 1
+
+
 def test_cli_dry_run_with_recorded_answers_file(golden, tmp_path, capsys):
     f = tmp_path / "answers.json"
     f.write_text(json.dumps(perfect(golden)), encoding="utf-8")
