@@ -27,6 +27,7 @@ def run_sql_check(check: SqlCheck, client_dir: Path, store: EvidenceStore, progr
                   now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     con = duckdb.connect(":memory:")
+    con.execute("SET TimeZone = 'UTC'")      # deterministic, machine-independent timestamp handling
     try:
         with tempfile.TemporaryDirectory() as tmp:
             for ds in check.requires:
