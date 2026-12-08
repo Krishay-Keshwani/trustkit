@@ -1,0 +1,39 @@
+# fw-regional mapped framework
+id: dora-2022
+name: EU Digital Operational Resilience Act
+version: Regulation (EU) 2022/2554
+source_url: https://eur-lex.europa.eu/eli/reg/2022/2554/oj
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: Art. 5-45 obligations on financial entities, at article level and split to paragraph level for Art. 19 and 28; RTS/ITS mandates, supervisory harmonisation and the critical ICT third-party oversight framework (Art. 31-44) are excluded."
+category: financial
+jurisdiction: EU
+verified: false
+requirements:
+  "Art.5": Governance and organisation (management body accountability)
+  "Art.6": ICT risk management framework
+  "Art.7": "ICT systems, protocols and tools"
+  "Art.8": "Identification of ICT assets, functions and risks"
+  "Art.9": Protection and prevention
+  "Art.10": Detection of anomalous activities
+  "Art.11": Response and recovery (ICT business continuity policy)
+  "Art.12": "Backup policies, restoration and recovery"
+  "Art.13": Learning and evolving
+  "Art.14": Communication
+  "Art.16": Simplified ICT risk management framework
+  "Art.17": ICT-related incident management process
+  "Art.18": Classification of ICT-related incidents and cyber threats
+  "Art.19(1)": Report major ICT-related incidents to the competent authority
+  "Art.19(2)": Voluntary notification of significant cyber threats
+  "Art.19(3)": Inform clients of major incidents and protective measures
+  "Art.23": Operational or security payment-related incidents
+  "Art.24": General requirements for digital operational resilience testing
+  "Art.25": Testing of ICT tools and systems
+  "Art.26": Advanced testing based on threat-led penetration testing
+  "Art.27": Requirements for testers carrying out TLPT
+  "Art.28(1)": Manage ICT third-party risk as part of the ICT risk framework
+  "Art.28(2)": Adopt and review a strategy on ICT third-party risk
+  "Art.28(3)": Maintain and update a register of information on ICT third-party arrangements
+  "Art.28(4)": Pre-contract assessment of ICT third-party service providers
+  "Art.28(8)": Exit strategies for ICT services supporting critical functions
+  "Art.29": Preliminary assessment of ICT concentration risk
+  "Art.30": Key contractual provisions
+  "Art.45": Cyber threat information-sharing arrangements

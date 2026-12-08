@@ -1,0 +1,19 @@
+# fw-regional digitised framework (no mapping)
+id: ftc-health-breach-rule
+name: FTC Health Breach Notification Rule
+version: 16 CFR Part 318 (as amended 2024)
+source_url: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-318
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: notification obligations on vendors of personal health records, PHR related entities and their third-party service providers."
+category: sector
+jurisdiction: US
+verified: false
+requirements:
+  "318.3(a)": Vendor of PHR or PHR related entity notifies individuals and the FTC of a breach
+  "318.3(b)": Third-party service provider notifies the vendor or PHR related entity
+  "318.4(a)": Notify without unreasonable delay and within 60 calendar days
+  "318.4(c)": Burden of proving notifications were made
+  "318.5(a)": "Method of individual notice (email plus text, in-app or banner where specified)"
+  "318.5(b)": Media notice for breaches involving more than 500 residents
+  "318.5(c)": FTC notice timing for breaches of 500 or more and annual log for smaller breaches
+  "318.6": Content of the notice including third parties that acquired data
+  "318.7": Law enforcement delay

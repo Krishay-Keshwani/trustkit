@@ -1,0 +1,153 @@
+# fw-regional controls (ID range 50-89). Manual evidence specs.
+- id: REG-50
+  domain: Regulatory Reporting
+  title: CERT-In 6-hour cyber incident reporting
+  statement: "Cyber incidents of the types listed in Annexure I of the CERT-In Directions are reported to CERT-In within 6 hours of being noticed, using the prescribed format and channels."
+  frequency: event
+  owner_role: CISO
+  evidence:
+  - id: REG-50.M1
+    description: CERT-In reporting procedure mapped to Annexure I incident types
+    kind: manual
+    freshness_days: 365
+  - id: REG-50.M2
+    description: CERT-In submission log with noticed and reported timestamps or nil return
+    kind: manual
+    freshness_days: 90
+- id: REG-51
+  domain: Regulatory Reporting
+  title: 180-day log retention within India
+  statement: Logs of all ICT systems are enabled and retained securely for a rolling 180 days within Indian jurisdiction and can be produced to CERT-In or a sector regulator on request.
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+  - id: REG-51.M1
+    description: Log retention configuration showing at least 180 days stored in India
+    kind: manual
+    freshness_days: 90
+- id: REG-52
+  domain: Regulatory Reporting
+  title: Clock synchronisation to NIC or NPL NTP
+  statement: "All ICT system clocks synchronise to NTP servers of NIC or NPL (or servers traceable to them), and any exception is documented."
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+  - id: REG-52.M1
+    description: NTP configuration evidence for servers and network devices
+    kind: manual
+    freshness_days: 90
+- id: REG-53
+  domain: Regulatory Reporting
+  title: CERT-In point of contact
+  statement: "A Point of Contact for CERT-In is designated, its details are submitted in the prescribed format and updated on change."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: REG-53.M1
+    description: Point of Contact submission record to CERT-In
+    kind: manual
+    freshness_days: 365
+- id: REG-54
+  domain: Regulatory Reporting
+  title: Subscriber and KYC record keeping
+  statement: "Where data centre, VPS, cloud or VPN services (or virtual asset services) are provided, validated subscriber records (or KYC and transaction records) are retained for five years including after cancellation."
+  frequency: continuous
+  owner_role: Head of Operations
+  evidence:
+  - id: REG-54.M1
+    description: Subscriber record retention policy and sample or not-applicable statement
+    kind: manual
+    freshness_days: 365
+- id: REG-55
+  domain: Regulatory Reporting
+  title: Regulator orders and information requests
+  statement: "Orders and information requests from CERT-In, sector regulators and government are tracked and answered within the specified time."
+  frequency: event
+  owner_role: Legal Counsel
+  evidence:
+  - id: REG-55.M1
+    description: Regulator request register with due and response dates
+    kind: manual
+    freshness_days: 365
+- id: REG-56
+  domain: Regulatory Reporting
+  title: DORA major ICT incident reporting
+  statement: "Major ICT-related incidents (and major payment incidents) are classified using DORA criteria and reported to the competent authority with initial, intermediate and final reports within the regulatory timelines, and affected clients are informed."
+  frequency: event
+  owner_role: CISO
+  evidence:
+  - id: REG-56.M1
+    description: DORA incident classification and reporting procedure
+    kind: manual
+    freshness_days: 365
+  - id: REG-56.M2
+    description: DORA reporting log with classification and submission timestamps or nil return
+    kind: manual
+    freshness_days: 90
+- id: REG-57
+  domain: Regulatory Reporting
+  title: NIS2 significant incident notification
+  statement: "Significant incidents are notified to the CSIRT or competent authority with an early warning within 24 hours, an incident notification within 72 hours and a final report within one month, and affected service recipients are informed."
+  frequency: event
+  owner_role: CISO
+  evidence:
+  - id: REG-57.M1
+    description: "NIS2 notification procedure with 24h, 72h and one-month clocks"
+    kind: manual
+    freshness_days: 365
+  - id: REG-57.M2
+    description: NIS2 notification log or nil return
+    kind: manual
+    freshness_days: 90
+- id: REG-58
+  domain: Regulatory Reporting
+  title: Financial-sector cyber incident reporting (India)
+  statement: "Cyber incidents are reported to SEBI or RBI (and CERT-In) within the regulator's window using prescribed formats, followed by root cause analysis reports."
+  frequency: event
+  owner_role: CISO
+  evidence:
+  - id: REG-58.M1
+    description: Sector regulator incident reporting procedure
+    kind: manual
+    freshness_days: 365
+  - id: REG-58.M2
+    description: Sector regulator incident report log or nil return
+    kind: manual
+    freshness_days: 90
+- id: REG-59
+  domain: Regulatory Reporting
+  title: Threat information sharing and voluntary notification
+  statement: "The organisation participates in trusted cyber threat information-sharing arrangements, notifies authorities of participation where required, and may voluntarily notify significant cyber threats."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: REG-59.M1
+    description: Information-sharing membership and notification records
+    kind: manual
+    freshness_days: 365
+- id: REG-60
+  domain: Regulatory Reporting
+  title: Register of ICT third-party arrangements
+  statement: A register of information on all contractual arrangements with ICT third-party service providers is maintained and provided to the competent authority when requested.
+  frequency: annual
+  owner_role: Head of Operations
+  evidence:
+  - id: REG-60.M1
+    description: Register of information export with submission record
+    kind: manual
+    freshness_days: 365
+- id: REG-61
+  domain: Regulatory Reporting
+  title: Independent cyber and IS audit
+  statement: "Periodic cybersecurity or IS audits and VAPT are performed by independent auditors (CERT-In empanelled where required), findings are tracked and reported to the board and regulator within timelines."
+  frequency: annual
+  owner_role: CISO
+  evidence:
+  - id: REG-61.M1
+    description: Cyber or IS audit report and regulator submission
+    kind: manual
+    freshness_days: 365
+  - id: REG-61.M2
+    description: VAPT report with closure status
+    kind: manual
+    freshness_days: 365

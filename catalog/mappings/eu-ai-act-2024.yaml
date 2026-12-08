@@ -1,0 +1,23 @@
+# fw-regional mapping
+framework: eu-ai-act-2024
+map:
+  AIG-66: ["Art.4"]
+  AIG-51: ["Art.5"]
+  AIG-50: ["Art.8"]
+  AIG-59: ["Art.8", "Art.16", "Art.17"]
+  AIG-52: ["Art.9"]
+  AIG-53: ["Art.10"]
+  AIG-54: ["Art.11", "Art.18"]
+  AIG-55: ["Art.12", "Art.19", "Art.26(6)"]
+  AIG-56: ["Art.13"]
+  AIG-57: ["Art.14", "Art.26(2)"]
+  AIG-58: ["Art.15"]
+  AIG-60: ["Art.16", "Art.43", "Art.47", "Art.48", "Art.49"]
+  AIG-68: ["Art.20", "Art.21"]
+  AIG-67: ["Art.22", "Art.23", "Art.24", "Art.25", "Art.54"]
+  AIG-62: ["Art.26(1)", "Art.26(4)", "Art.26(5)", "Art.26(7)", "Art.26(11)", "Art.27"]
+  AIG-61: ["Art.26(5)", "Art.72", "Art.73"]
+  PRV-56: ["Art.26(9)"]
+  AIG-63: ["Art.26(11)", "Art.50(1)", "Art.50(2)", "Art.50(3)", "Art.50(4)"]
+  AIG-64: ["Art.53(1)(a)", "Art.53(1)(b)", "Art.53(1)(c)", "Art.53(1)(d)"]
+  AIG-65: ["Art.55(1)(a)", "Art.55(1)(b)", "Art.55(1)(c)", "Art.55(1)(d)"]

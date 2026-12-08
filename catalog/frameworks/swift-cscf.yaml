@@ -1,0 +1,43 @@
+# fw-regional digitised framework (no mapping)
+id: swift-cscf
+name: SWIFT Customer Security Controls Framework
+version: CSCF v2025 (paraphrased)
+source_url: https://www.swift.com/myswift/customer-security-programme-csp
+license_note: "IDs with paraphrased titles only; the full text is copyright of its publisher and clients need a licensed copy. Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: control IDs of the current CSCF (A = advisory suffix as published) with paraphrased titles, plus the annual attestation obligation."
+category: financial
+jurisdiction: global
+verified: false
+requirements:
+  "1.1": Protect the SWIFT environment by segregation from the general IT environment
+  "1.2": Control operating system privileged accounts
+  "1.3": Protect the virtualisation or cloud platform hosting SWIFT components
+  "1.4": Restrict internet access from SWIFT components
+  "1.5": Protect the customer connectivity environment
+  "2.1": Secure internal data flows between SWIFT components
+  "2.2": Apply security updates within defined timelines
+  "2.3": Harden systems
+  "2.4A": Secure back-office data flows
+  "2.5A": Protect external transmission of SWIFT-related data
+  "2.6": Protect confidentiality and integrity of operator sessions
+  "2.7": Scan for vulnerabilities
+  "2.8": Protect outsourced critical activities
+  "2.9": Transaction business controls
+  "2.10": Harden applications
+  "2.11A": Relationship management application business controls
+  "3.1": Physical security
+  "4.1": Password policy
+  "4.2": Multi-factor authentication
+  "5.1": Logical access control based on need-to-know and least privilege
+  "5.2": Manage connected hardware authentication tokens
+  "5.3A": Staff screening
+  "5.4": Protect stored passwords
+  "6.1": Malware protection
+  "6.2": Software integrity checks
+  "6.3": Database integrity checks
+  "6.4": Logging and monitoring
+  "6.5A": Intrusion detection
+  "7.1": Cyber incident response planning
+  "7.2": Security training and awareness
+  "7.3A": Penetration testing
+  "7.4A": Scenario-based risk assessment
+  "ATT": Annual attestation supported by independent assessment

@@ -1,0 +1,226 @@
+# fw-regional controls (ID range 50-89). Manual evidence specs.
+- id: AIG-50
+  domain: AI Governance
+  title: AI system inventory and risk classification
+  statement: "AI systems and models in use or placed on the market are inventoried with the organisation's role (provider, deployer, importer, distributor), risk tier and owner."
+  frequency: quarterly
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-50.M1
+    description: AI inventory with role and risk classification
+    kind: manual
+    freshness_days: 100
+- id: AIG-51
+  domain: AI Governance
+  title: Prohibited AI practice screening
+  statement: AI use cases are screened against prohibited practices before deployment and periodically thereafter.
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-51.M1
+    description: Prohibited practice screening records
+    kind: manual
+    freshness_days: 365
+- id: AIG-52
+  domain: AI Governance
+  title: AI risk management system
+  statement: "High-risk AI systems have a continuous, documented risk management process across the lifecycle with testing against defined metrics."
+  frequency: continuous
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-52.M1
+    description: AI risk management file
+    kind: manual
+    freshness_days: 180
+- id: AIG-53
+  domain: AI Governance
+  title: Data governance for AI
+  statement: "Training, validation and test data are governed for relevance, representativeness, errors and bias, with provenance recorded."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-53.M1
+    description: Dataset documentation and bias examination
+    kind: manual
+    freshness_days: 365
+- id: AIG-54
+  domain: AI Governance
+  title: AI technical documentation and retention
+  statement: "Technical documentation is drawn up before market placement, kept up to date and retained for the required period."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-54.M1
+    description: Technical documentation package
+    kind: manual
+    freshness_days: 365
+- id: AIG-55
+  domain: AI Governance
+  title: AI event logging
+  statement: "High-risk AI systems automatically log events, and providers and deployers retain logs for at least six months."
+  frequency: continuous
+  owner_role: Head of Engineering
+  evidence:
+  - id: AIG-55.M1
+    description: AI logging configuration and retention evidence
+    kind: manual
+    freshness_days: 90
+- id: AIG-56
+  domain: AI Governance
+  title: Instructions for use
+  statement: "Deployers receive instructions for use describing characteristics, capabilities, limitations, performance and human oversight measures."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-56.M1
+    description: Instructions for use document
+    kind: manual
+    freshness_days: 365
+- id: AIG-57
+  domain: AI Governance
+  title: Human oversight
+  statement: "Human oversight measures are designed in and assigned to competent, trained persons with authority to intervene or stop the system."
+  frequency: continuous
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-57.M1
+    description: Human oversight design and named assignments
+    kind: manual
+    freshness_days: 180
+- id: AIG-58
+  domain: AI Governance
+  title: "AI accuracy, robustness and cybersecurity"
+  statement: "AI systems meet declared accuracy, are resilient to errors and adversarial attacks such as data poisoning and model evasion, and are tested before release."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-58.M1
+    description: "Accuracy, robustness and adversarial test reports"
+    kind: manual
+    freshness_days: 365
+- id: AIG-59
+  domain: AI Governance
+  title: AI quality management system
+  statement: "A documented quality management system covers design, development, testing, data management, post-market monitoring, incident reporting, record keeping and accountability."
+  frequency: annual
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-59.M1
+    description: AI quality management system manual
+    kind: manual
+    freshness_days: 365
+- id: AIG-60
+  domain: AI Governance
+  title: "Conformity assessment, declaration and registration"
+  statement: "Before placing a high-risk AI system on the market, conformity assessment is completed, an EU declaration of conformity is drawn up, CE marking is affixed and the system is registered in the EU database."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-60.M1
+    description: Conformity assessment record and EU declaration
+    kind: manual
+    freshness_days: 365
+  - id: AIG-60.M2
+    description: EU database registration record
+    kind: manual
+    freshness_days: 365
+- id: AIG-61
+  domain: AI Governance
+  title: Post-market monitoring and serious incident reporting
+  statement: "A post-market monitoring plan collects performance data, serious incidents are reported to market surveillance authorities within the required deadlines, and corrective actions are taken."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-61.M1
+    description: Post-market monitoring plan
+    kind: manual
+    freshness_days: 365
+  - id: AIG-61.M2
+    description: Serious incident log or nil return
+    kind: manual
+    freshness_days: 90
+- id: AIG-62
+  domain: AI Governance
+  title: Deployer obligations and fundamental rights impact
+  statement: "Deployers use AI systems per the instructions, ensure input data relevance, monitor operation, inform workers and affected persons, and complete a fundamental rights impact assessment where required."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-62.M1
+    description: Fundamental rights impact assessment or not-applicable statement
+    kind: manual
+    freshness_days: 365
+  - id: AIG-62.M2
+    description: Worker and affected person notices
+    kind: manual
+    freshness_days: 365
+- id: AIG-63
+  domain: AI Governance
+  title: AI transparency to people
+  statement: "People are told when they interact with AI, synthetic content is marked in machine-readable form, and deepfakes and AI-generated public-interest text are disclosed."
+  frequency: continuous
+  owner_role: Product Lead
+  evidence:
+  - id: AIG-63.M1
+    description: Disclosure screenshots and content-marking configuration
+    kind: manual
+    freshness_days: 180
+- id: AIG-64
+  domain: AI Governance
+  title: General-purpose AI model obligations
+  statement: "Providers of general-purpose AI models keep technical documentation, give downstream providers information, have a copyright policy and publish a summary of training content."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-64.M1
+    description: GPAI documentation pack and public training-content summary
+    kind: manual
+    freshness_days: 365
+- id: AIG-65
+  domain: AI Governance
+  title: GPAI systemic-risk obligations
+  statement: "Providers of GPAI models with systemic risk perform model evaluations and adversarial testing, mitigate systemic risks, report serious incidents to the AI Office and ensure cybersecurity protection."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-65.M1
+    description: Model evaluation and adversarial testing reports
+    kind: manual
+    freshness_days: 365
+  - id: AIG-65.M2
+    description: Serious incident reports to the AI Office or nil return
+    kind: manual
+    freshness_days: 90
+- id: AIG-66
+  domain: AI Governance
+  title: AI literacy
+  statement: Staff and others operating AI systems on the organisation's behalf receive AI literacy training proportionate to their role.
+  frequency: annual
+  owner_role: People Lead
+  evidence:
+  - id: AIG-66.M1
+    description: AI literacy training records
+    kind: manual
+    freshness_days: 365
+- id: AIG-67
+  domain: AI Governance
+  title: AI value-chain roles and representatives
+  statement: "Authorised representatives, importer and distributor checks, and value-chain cooperation (including when modifying a system makes the organisation a provider) are documented."
+  frequency: event
+  owner_role: Legal Counsel
+  evidence:
+  - id: AIG-67.M1
+    description: AI role assessment and representative mandates
+    kind: manual
+    freshness_days: 365
+- id: AIG-68
+  domain: AI Governance
+  title: AI corrective actions and authority cooperation
+  statement: "Non-conforming AI systems are corrected, withdrawn or recalled, distributors and deployers are informed, and authorities receive information and access on request."
+  frequency: event
+  owner_role: Head of AI
+  evidence:
+  - id: AIG-68.M1
+    description: AI corrective action log
+    kind: manual
+    freshness_days: 365

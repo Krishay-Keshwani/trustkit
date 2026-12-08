@@ -1,0 +1,32 @@
+# fw-regional digitised framework (no mapping)
+id: brazil-lgpd
+name: Brazil General Data Protection Law (LGPD)
+version: Lei 13.709/2018 (as amended) + ANPD Resolution CD/ANPD 15/2024
+source_url: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level obligations on controllers and processors; ANPD institutional provisions excluded."
+category: privacy
+jurisdiction: BR
+verified: false
+requirements:
+  "Art.6": "Processing principles (purpose, adequacy, necessity, quality, transparency, security, prevention, accountability)"
+  "Art.7": Legal bases for processing
+  "Art.8": Consent requirements and revocation
+  "Art.9": Facilitated access to processing information
+  "Art.10": Legitimate interest limits and balancing
+  "Art.11": Sensitive personal data processing
+  "Art.14": Children's and adolescents' data in their best interest
+  "Art.15": Termination of processing
+  "Art.16": Deletion after termination of processing
+  "Art.18": Data subject rights
+  "Art.19": Confirmation and access within prescribed period
+  "Art.20": Review of automated decisions
+  "Art.33": International transfer mechanisms
+  "Art.37": Records of processing operations
+  "Art.38": Data protection impact report (RIPD)
+  "Art.39": Processor acts under controller instructions
+  "Art.41": Appoint a data protection officer (encarregado)
+  "Art.46": "Security, technical and administrative measures"
+  "Art.47": Security obligation of processing agents
+  "Art.48": Communicate security incidents to ANPD and data subjects (3 business days)
+  "Art.49": Systems structured to meet security and good practice
+  "Art.50": Privacy governance programme and good practices

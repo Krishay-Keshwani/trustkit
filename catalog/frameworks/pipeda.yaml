@@ -1,0 +1,43 @@
+# fw-regional mapped framework
+id: pipeda
+name: Canada PIPEDA Fair Information Principles
+version: "PIPEDA (S.C. 2000, c. 5) Schedule 1 + breach provisions s.10.1-10.3"
+source_url: https://laws-lois.justice.gc.ca/eng/acts/P-8.6/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: the ten Schedule 1 principles plus the sub-clauses that state organisational obligations ('shall' clauses), and the breach of security safeguards obligations in s.10.1-10.3; notes and examples are excluded."
+category: privacy
+jurisdiction: CA
+verified: false
+requirements:
+  "4.1": Principle 1 - Accountability
+  "4.1.1": Designate individuals accountable for compliance
+  "4.1.2": Make the identity of designated individuals known on request
+  "4.1.3": Protect information transferred to third parties for processing by contract
+  "4.1.4": "Implement policies, procedures, complaint handling and staff training"
+  "4.2": Principle 2 - Identifying purposes
+  "4.2.1": Document the purposes for which personal information is collected
+  "4.2.3": Specify identified purposes at or before collection
+  "4.2.4": Identify new purposes and obtain consent before use
+  "4.3": Principle 3 - Consent
+  "4.3.2": Make a reasonable effort to ensure meaningful consent
+  "4.3.3": Do not require consent beyond what is needed as a condition of supply
+  "4.3.8": Allow withdrawal of consent with reasonable notice
+  "4.4": Principle 4 - Limiting collection
+  "4.4.1": Collect by fair and lawful means
+  "4.5": "Principle 5 - Limiting use, disclosure and retention"
+  "4.5.2": Develop retention guidelines with minimum and maximum periods
+  "4.5.3": "Destroy, erase or anonymise information no longer required"
+  "4.6": Principle 6 - Accuracy
+  "4.7": Principle 7 - Safeguards
+  "4.7.3": "Physical, organisational and technological protection methods"
+  "4.7.4": Make employees aware of the importance of confidentiality
+  "4.7.5": Take care in disposal or destruction of personal information
+  "4.8": Principle 8 - Openness
+  "4.9": Principle 9 - Individual access
+  "4.9.4": Respond to access requests within a reasonable time
+  "4.9.5": Amend information shown to be inaccurate or incomplete
+  "4.10": Principle 10 - Challenging compliance
+  "4.10.2": Put complaint-handling procedures in place
+  "4.10.4": Investigate all complaints and take appropriate measures
+  "s10.1(1)": Report breaches posing real risk of significant harm to the Commissioner
+  "s10.1(3)": Notify affected individuals of breaches posing real risk of significant harm
+  "s10.3": Keep records of every breach of security safeguards

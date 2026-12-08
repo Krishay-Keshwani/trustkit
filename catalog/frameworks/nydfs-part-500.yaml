@@ -1,0 +1,28 @@
+# fw-regional digitised framework (no mapping)
+id: nydfs-part-500
+name: NYDFS Cybersecurity Regulation
+version: "23 NYCRR Part 500 (Second Amendment, November 2023)"
+source_url: https://www.dfs.ny.gov/industry_guidance/cybersecurity
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: section-level requirements on covered entities (with Class A additions noted in titles); exemptions and definitions excluded."
+category: financial
+jurisdiction: US-NY
+verified: false
+requirements:
+  "500.2": Cybersecurity program
+  "500.3": Cybersecurity policy approved by senior governing body
+  "500.4": Cybersecurity governance - CISO and board oversight
+  "500.5": Vulnerability management - annual penetration testing and automated scans
+  "500.6": Audit trail
+  "500.7": Access privileges and management incl. annual review and PAM
+  "500.8": Application security
+  "500.9": Risk assessment
+  "500.10": Cybersecurity personnel and intelligence
+  "500.11": Third-party service provider security policy
+  "500.12": Multi-factor authentication
+  "500.13": Asset management and data retention requirements
+  "500.14": Monitoring and training incl. phishing training and EDR (Class A)
+  "500.15": Encryption of nonpublic information
+  "500.16": Incident response and business continuity management
+  "500.17(a)": Notify cybersecurity incidents to the superintendent within 72 hours
+  "500.17(b)": Annual certification of material compliance or acknowledgment by April 15
+  "500.17(c)": Notify extortion payments within 24 hours and explain within 30 days

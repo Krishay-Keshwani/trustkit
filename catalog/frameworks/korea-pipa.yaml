@@ -1,0 +1,35 @@
+# fw-regional digitised framework (no mapping)
+id: korea-pipa
+name: Korea Personal Information Protection Act (PIPA)
+version: PIPA (as amended 2023)
+source_url: https://www.pipc.go.kr/eng/
+license_note: "Prepared from public sources; must be checked against the official text before reliance. Inclusion rule: article-level obligations on personal information controllers; PIPC institutional provisions excluded."
+category: privacy
+jurisdiction: KR
+verified: false
+requirements:
+  "Art.3": Personal information protection principles
+  "Art.15": Collection and use of personal information
+  "Art.16": Minimum collection
+  "Art.17": Provision to third parties
+  "Art.18": Restriction on use and provision beyond purpose
+  "Art.21": Destruction of personal information
+  "Art.22": Methods of obtaining consent
+  "Art.22-2": Children under 14 - legal representative consent
+  "Art.23": Restriction on processing sensitive information
+  "Art.24": Restriction on processing unique identifiers
+  "Art.24-2": Restriction on resident registration numbers
+  "Art.25": Fixed visual data processing devices
+  "Art.26": Outsourcing of processing
+  "Art.28-2": Processing of pseudonymised information
+  "Art.28-8": Overseas transfer of personal information
+  "Art.29": Duty of safety measures
+  "Art.30": Privacy policy
+  "Art.31": Designation of a chief privacy officer
+  "Art.31-2": Domestic agent for overseas controllers
+  "Art.34": Notification and reporting of leaks
+  "Art.35": Access to personal information
+  "Art.35-2": Transmission (portability) of personal information
+  "Art.36": Correction and erasure
+  "Art.37": Suspension of processing and withdrawal of consent
+  "Art.37-2": Rights regarding fully automated decisions

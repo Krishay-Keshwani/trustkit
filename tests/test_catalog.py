@@ -5,7 +5,7 @@ def test_shipped_catalog_is_valid(catalog):
 def test_counts(catalog):
     assert len(catalog.frameworks["soc2-2017"].requirements) == 61
     assert len(catalog.frameworks["iso27001-2022"].requirements) == 118
-    assert len(catalog.controls) >= 19
+    assert len(catalog.controls) >= 19          # other catalog streams add controls
     assert len(catalog.checks) == 9
 
 
