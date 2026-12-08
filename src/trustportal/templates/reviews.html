@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Reviews{% endblock %}{% block body %}
+<h1>Access reviews</h1>
+<table><tr><th>ID</th><th>System</th><th>Status</th><th>Decided</th></tr>
+{% for c in campaigns %}<tr><td><a href="/reviews/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.system }}</td><td>{{ c.status }}</td><td>{{ c.decided }}/{{ c.total }}</td></tr>{% endfor %}</table>
+{% if not campaigns %}<p>No campaigns.</p>{% endif %}{% endblock %}

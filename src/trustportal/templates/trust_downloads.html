@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}My downloads{% endblock %}{% block body %}
+<h1>My downloads</h1>{% if docs %}<ul>{% for d in docs %}<li><a href="/trust/download/{{ d.id }}">{{ d.title }}</a></li>{% endfor %}</ul>{% else %}<p>No approved documents (or your access has expired).</p>{% endif %}{% endblock %}

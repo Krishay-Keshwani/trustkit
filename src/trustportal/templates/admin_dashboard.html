@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "macros.html" import status %}{% block title %}Dashboard{% endblock %}{% block body %}
+<h1>Readiness dashboard</h1>
+<p class="muted">Generated {{ generated_at }}. Readiness is the share of applicable requirements with passing, fresh evidence.</p>
+<table><tr><th>Framework</th><th>Readiness</th><th>Requirement statuses</th></tr>
+{% for f in frameworks %}<tr><td>{{ f.name }}</td><td>{{ f.readiness }}%</td><td>{% for k, v in f.counts.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
+<h2>Controls needing attention</h2>
+{% if problems %}<table><tr><th>Control</th><th>Title</th><th>Status</th><th>Owner role</th><th>Evidence specs</th></tr>
+{% for x in problems %}<tr><td>{{ x.id }}</td><td>{{ x.title }}</td><td>{{ status(x.status) }}</td><td>{{ x.owner_role }}</td>
+<td>{% for k, v in x.specs.items() %}{{ k }}: {{ v }}<br>{% endfor %}</td></tr>{% endfor %}</table>{% else %}<p>Nothing outstanding.</p>{% endif %}
+<h2>Owner workload</h2>
+<table><tr><th>Owner role</th><th>Open controls</th><th>Breakdown</th></tr>
+{% for role, cnt in workload.items() %}<tr><td>{{ role }}</td><td>{{ cnt.values() | sum }}</td><td>{% for k, v in cnt.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
+<h2>Trend</h2>
+{% if trend|length > 1 %}
+<svg width="560" height="150" viewBox="-4 -4 568 148" role="img" aria-label="readiness trend"><rect x="0" y="0" width="560" height="140" fill="#fff" stroke="#d0d7de"/>
+{% for l in lines %}<polyline fill="none" stroke="#0b3d5c" stroke-width="2" points="{{ l.points }}"/>{% endfor %}</svg>
+<table><tr><th>When</th>{% for l in lines %}<th>{{ l.fw }}</th>{% endfor %}</tr>
+{% for pt in trend %}<tr><td>{{ pt.at }}</td>{% for l in lines %}<td>{{ pt.readiness.get(l.fw, '-') }}%</td>{% endfor %}</tr>{% endfor %}</table>
+{% else %}<p class="muted">No status history yet (run <code>trust monitor</code> to build it).</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Authenticator{% endblock %}{% block body %}
+<h1>{% if enrol %}Set up your authenticator{% else %}Authenticator code{% endif %}</h1>
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if enrol %}<p>Administrators must use an authenticator app. Add this key to your app (time-based, 6 digits), then enter the current code.</p>
+<p>Key: <code>{{ secret }}</code></p><p class="muted">{{ uri }}</p>{% endif %}
+<div class="card"><form method="post" action="/login/totp">{{ csrf_field(csrf) }}
+<label>Code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
+<button>Verify</button></form></div>{% endblock %}

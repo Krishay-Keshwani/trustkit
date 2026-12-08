@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Training{% endblock %}{% block body %}
+<h1>Training</h1>
+<table><tr><th>Module</th><th>Minutes</th><th>Pass score</th><th>Status</th></tr>
+{% for m in modules %}<tr><td><a href="/training/{{ m.id }}">{{ m.title }}</a></td><td>{{ m.minutes }}</td><td>{{ m.pass_score }}%</td>
+<td>{% if m.done %}<span class="pass">completed {{ m.done.completed_at }} ({{ m.done.score }}%)</span>{% else %}<span class="stale">not completed</span>{% endif %}</td></tr>{% endfor %}</table>
+{% if not modules %}<p>No training modules are available.</p>{% endif %}{% endblock %}

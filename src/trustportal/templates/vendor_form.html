@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}{{ q.title }}{% endblock %}{% block body %}
+<h1>{{ q.title }}</h1><p class="muted">For {{ inv.vendor_name }}. {% if locked %}Submitted {{ inv.submitted_at }}; answers are locked.{% endif %}</p>
+<form method="post" action="/vendor/{{ inv.id }}">{{ csrf_field(csrf) }}
+{% for s in q.sections %}<div class="card"><h2>{{ s.title }}</h2>
+{% for x in s.questions %}<p><label><strong>{{ x.text }}</strong><br>
+{% if x.type == 'yesno' %}<select name="a_{{ x.id }}" {% if locked %}disabled{% endif %}><option value="">-</option><option value="yes" {% if ans.get(x.id) == 'yes' %}selected{% endif %}>yes</option><option value="no" {% if ans.get(x.id) == 'no' %}selected{% endif %}>no</option></select>
+{% elif x.type == 'choice' %}<select name="a_{{ x.id }}" {% if locked %}disabled{% endif %}><option value="">-</option>{% for o in x.options %}<option {% if ans.get(x.id) == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+{% else %}<textarea name="a_{{ x.id }}" maxlength="4000" {% if locked %}disabled{% endif %}>{{ ans.get(x.id, '') }}</textarea>{% endif %}</label></p>{% endfor %}</div>{% endfor %}
+{% if not locked %}<button name="action" value="save">Save draft</button> <button name="action" value="submit">Submit</button>{% endif %}</form>{% endblock %}

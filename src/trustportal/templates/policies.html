@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Policies{% endblock %}{% block body %}
+<h1>Policies</h1>
+<table><tr><th>Policy</th><th>Version</th><th>Approved</th><th>Your acknowledgement</th></tr>
+{% for x in policies %}<tr><td><a href="/policies/{{ x.id }}">{{ x.title }}</a></td><td>{{ x.version }}</td><td>{{ x.approved_at }}</td>
+<td>{% if x.acked %}<span class="pass">acknowledged</span>{% else %}<span class="stale">pending</span>{% endif %}</td></tr>{% endfor %}</table>
+{% if not policies %}<p>No approved policies yet.</p>{% endif %}{% endblock %}

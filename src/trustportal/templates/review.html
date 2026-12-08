@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Review {{ camp.id }}{% endblock %}{% block body %}
+<h1>Access review {{ camp.id }}: {{ camp.system }} ({{ camp.status }})</h1>
+<form method="post" action="/reviews/{{ camp.id }}/save">{{ csrf_field(csrf) }}
+<table><tr><th>Account</th><th>Admin</th><th>Last login</th><th>Decision</th><th>Note</th></tr>
+{% for i in items %}<tr><td>{{ i.username or i.person_id }}</td><td>{{ 'yes' if i.is_admin else 'no' }}</td><td>{{ i.last_login or '' }}</td>
+<td>{% if camp.status == 'open' and not i.own %}<label><input type="radio" name="d_{{ i.n }}" value="keep" {% if i.decision == 'keep' %}checked{% endif %}> keep</label>
+<label><input type="radio" name="d_{{ i.n }}" value="revoke" {% if i.decision == 'revoke' %}checked{% endif %}> revoke</label>
+{% elif i.own %}<span class="muted">your own access: reviewed by someone else</span>{% else %}{{ i.decision }}{% endif %}</td>
+<td>{% if camp.status == 'open' and not i.own %}<input name="n_{{ i.n }}" value="{{ i.note }}" maxlength="500">{% else %}{{ i.note }}{% endif %}</td></tr>{% endfor %}</table>
+{% if camp.status == 'open' %}<button>Save decisions</button>{% endif %}</form>
+{% if camp.status == 'open' %}<form method="post" action="/reviews/{{ camp.id }}/complete">{{ csrf_field(csrf) }}<button {% if not all_decided %}disabled{% endif %}>Complete review</button></form>{% endif %}
+{% if camp.status == 'completed' %}<div class="card"><h2>Accounts the client must revoke</h2>
+<p class="muted">This portal never changes any system. Apply these revocations yourself in {{ camp.system }}. Evidence {{ camp.evidence_id }}.</p>
+{% if revoke %}<ul>{% for i in revoke %}<li>{{ i.username or i.person_id }}{% if i.note %} - {{ i.note }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Vendors{% endblock %}{% block body %}
+<h1>Vendor questionnaires</h1>
+<div class="card"><form method="post" action="/admin/vendors">{{ csrf_field(csrf) }}
+<label>Vendor name <input name="vendor" required maxlength="120"></label> <label>Contact email <input type="email" name="email" required></label><br>
+<label>Questionnaire <select name="questionnaire">{% for id, t in questionnaires %}<option value="{{ id }}">{{ t }}</option>{% endfor %}</select></label>
+<label>Link expires (YYYY-MM-DD, optional) <input name="expires" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"></label>
+<button>Send invitation</button></form></div>
+<table><tr><th>ID</th><th>Vendor</th><th>Questionnaire</th><th>Status</th><th>Evidence</th></tr>
+{% for i in invites %}<tr><td><a href="/admin/vendors/{{ i.id }}">{{ i.id }}</a></td><td>{{ i.vendor_name }}</td><td>{{ i.questionnaire_id }}</td><td>{{ i.status }}</td><td>{{ i.evidence_id or '' }}</td></tr>{% endfor %}</table>{% endblock %}

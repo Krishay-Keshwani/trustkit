@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Auditor workspace{% endblock %}{% block body %}
+<h1>Auditor workspace</h1><p class="muted">Read-only. {% if expires %}Your access expires {{ expires }}. {% endif %}All views and downloads are logged.</p>
+<h2>Framework readiness matrices</h2><ul>{% for fw, name in frameworks %}<li><a href="/auditor/framework/{{ fw }}">{{ name }}</a> (<a href="/auditor/framework/{{ fw }}/export">evidence pack</a>)</li>{% endfor %}</ul>
+<p><a href="/auditor/evidence">Evidence list</a> | <a href="/auditor/audits">Audit requests</a></p>{% endblock %}

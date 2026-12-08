@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Trust portal{% endblock %} - {{ client_name }}</title>
+<link rel="stylesheet" href="/static/style.css"></head>
+<body>
+<header><strong>{{ client_name }}</strong>
+<a href="/">Trust center</a>
+{% if auth %}
+ {% if auth.role == 'admin' %}<a href="/admin">Dashboard</a><a href="/admin/users">Users</a><a href="/admin/policies">Policies</a><a href="/admin/campaigns">Access reviews</a><a href="/admin/vendors">Vendors</a><a href="/admin/requests">Access requests</a><a href="/admin/audit">Audit log</a>{% endif %}
+ {% if auth.role in ('admin','owner') %}<a href="/owner">My controls</a><a href="/reviews">Reviews</a>{% endif %}
+ {% if auth.role in ('admin','owner','employee') %}<a href="/policies">Policies</a><a href="/training">Training</a>{% endif %}
+ {% if auth.role == 'auditor' %}<a href="/auditor">Auditor workspace</a>{% endif %}
+ {% if auth.role == 'vendor' %}<a href="/vendor">Questionnaires</a>{% endif %}
+ {% if auth.role == 'guest' %}<a href="/trust/downloads">My downloads</a>{% endif %}
+ <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sign out</button></form>
+{% else %}<a href="/login">Sign in</a>{% endif %}
+</header>
+<main>
+{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+{% block body %}{% endblock %}
+<p class="muted">Readiness information only. This is not an audit opinion.</p>
+</main></body></html>

@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Evidence{% endblock %}{% block body %}
+<h1>Evidence</h1>
+<table><tr><th>ID</th><th>Collected</th><th>Spec / check / dataset</th><th>Source</th><th>Result</th><th>SHA-256</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.collected_at }}</td><td>{{ r.ref }}</td><td>{{ r.source }}</td><td>{{ r.result }}</td><td><code>{{ r.sha256[:16] }}</code></td>
+<td><a href="/auditor/evidence/{{ r.id }}/download">download</a></td></tr>{% endfor %}</table>{% endblock %}

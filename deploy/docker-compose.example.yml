@@ -1,0 +1,73 @@
+# FUTURE / NOT IN USE: client portals currently run local-only (`trust portal serve <slug>` on 127.0.0.1).
+# This example is kept for a later hosted deployment; see docs/deploy-portal.md.
+# Example: one portal for ONE client. Copy to a private ops repo, set the client slug, create the env file
+# (see docs/deploy-portal.md for the variable NAMES; values come from your secret store, never from git).
+#
+#   PORTAL_ENV_FILE=/secure/path/acme.env docker compose -f docker-compose.example.yml up -d portal
+#
+# Network posture: the portal is published on the host loopback only. Public access is through the Cloudflare Tunnel
+# sidecar, which makes OUTBOUND connections only. The host opens no inbound port (no 80/443/8800 in the firewall).
+name: trust-portal-acme            # one compose project per client; never share a volume between clients
+
+services:
+  portal:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: trust-portal:local
+    restart: unless-stopped
+    environment:
+      TRUST_CLIENT: acme                       # client slug (not a secret)
+      TRUST_HOME: /data
+    env_file:
+      - ${PORTAL_ENV_FILE:?set PORTAL_ENV_FILE to the path of the per-client env file}   # SESSION/INGEST/API/OIDC/SMTP secrets
+    volumes:
+      - client-data:/data                      # <slug> client repo + portal/app.db live here
+    ports:
+      - "127.0.0.1:8800:8800"                  # loopback only; never "8800:8800"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - internal
+
+  # Optional Cloudflare Tunnel sidecar (outbound-only). Token comes from the env file; the tunnel's public hostname is
+  # configured in the Cloudflare dashboard and points at http://portal:8800. DO NOT start this until the deploy checklist is done.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.0    # pin to a released tag you have reviewed
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file:
+      - ${PORTAL_ENV_FILE:?set PORTAL_ENV_FILE}   # must contain TUNNEL_TOKEN (cloudflared reads it from the environment)
+    depends_on:
+      - portal
+    networks:
+      - internal
+    profiles: ["tunnel"]                       # start with: docker compose --profile tunnel up -d
+
+  # Nightly encrypted backup of the client volume. The age RECIPIENT is a public key (safe to keep in config);
+  # the private key is stored offline / in the secret store, never on this host.
+  backup:
+    image: trust-portal:local
+    restart: "no"
+    profiles: ["backup"]
+    user: "10001"
+    entrypoint: ["sh", "/app/deploy/backup.sh"]
+    environment:
+      TRUST_CLIENT: acme
+    env_file:
+      - ${PORTAL_ENV_FILE:?set PORTAL_ENV_FILE}   # must contain BACKUP_AGE_RECIPIENT=age1... (a public key)
+    volumes:
+      - client-data:/data:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    network_mode: none
+
+volumes:
+  client-data: {}
+
+networks:
+  internal: {}
