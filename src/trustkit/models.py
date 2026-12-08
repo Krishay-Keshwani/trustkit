@@ -174,6 +174,11 @@ class Program(_Strict):
     redact_emails: bool = False
     pseudonymize: bool = True             # datasets store person_id = HMAC(salt, email), not emails
     regulators: list[str] = Field(default_factory=list)      # e.g. ["cert-in"] enables regulator clocks
+    # What the AI agent may read for this client (decided per client):
+    #   status-only   - status/reports/catalog/approved policies only
+    #   pseudonymised - + email-free datasets, SQL exception rows, evidence metadata (default)
+    #   full          - + raw evidence files. Identity map and salt are never readable at any level.
+    agent_access: Literal["status-only", "pseudonymised", "full"] = "pseudonymised"
     sla: dict[str, int] = Field(default_factory=lambda: {"critical": 15, "high": 30, "medium": 90, "low": 180})
 
 
