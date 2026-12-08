@@ -74,6 +74,9 @@ def init_client(slug: str, name: str, frameworks: list[str], catalog: Catalog, r
     eng = (TEMPLATES / "engagement.md").read_text(encoding="utf-8")
     (d / "engagement.md").write_text(eng.replace("<Client name>", name).replace("<client-slug>", slug), encoding="utf-8")
     if run_git:
+        from .repo_guard import install_hook
+
         subprocess.run(["git", "init", "-q", str(d)], check=True)
+        install_hook(d)                       # client repos must never be pushed anywhere
         git_commit(d, f"init {slug}")
     return d
