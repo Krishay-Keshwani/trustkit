@@ -69,3 +69,14 @@ def test_query_cannot_read_files(tmp_path):
                                     "query": "select * from read_csv('C:/Windows/win.ini')"})
     with pytest.raises(duckdb.Error):
         run_sql_check(evil, tmp_path, EvidenceStore(tmp_path), program=PROGRAM, now=NOW)
+
+
+def test_missing_optional_contract_columns_are_null_typed(tmp_path):
+    # accounts snapshot without username / is_admin / mfa columns (typical CSV import)
+    snap(tmp_path, "accounts", "csv", [{"system": "okta", "person_id": "p1", "status": "active"}])
+    q = SqlCheck.model_validate({
+        "id": "sql.t.cols", "title": "t", "requires": ["accounts"],
+        "query": "select coalesce(person_id, username) as who from accounts where is_admin and not mfa "
+                 "group by system, coalesce(person_id, username)"})
+    e = run_sql_check(q, tmp_path, EvidenceStore(tmp_path), program=PROGRAM, now=NOW)
+    assert e["result"] == "pass"            # unknown admin/mfa (NULL) is never flagged

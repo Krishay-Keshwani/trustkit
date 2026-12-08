@@ -20,7 +20,7 @@ from typing import Any, Callable
 import jmespath
 
 from .evidence import EvidenceStore
-from .models import ConnectorSpec, DatasetSpec, Integration, Program
+from .models import DATASET_SCHEMA, ConnectorSpec, DatasetSpec, Integration, Program
 from .readonly import assert_http_read_only
 from .redact import redact
 
@@ -234,6 +234,28 @@ def sync_all(c) -> list[str]:
 
 
 # ----------------------------------------------------------------------------- CSV import
+_TRUE, _FALSE = {"true", "yes", "y", "1", "enabled", "on"}, {"false", "no", "n", "0", "disabled", "off"}
+
+
+def _coerce(val: str, typ: str, field: str, line: int) -> Any:
+    if val == "":
+        return None
+    if typ == "BOOLEAN":
+        low = val.lower()
+        if low in _TRUE:
+            return True
+        if low in _FALSE:
+            return False
+        raise ValueError(f"line {line}: {field}={val!r} is not a boolean (use true/false, yes/no)")
+    if typ == "BIGINT":
+        try:
+            return int(float(val))
+        except ValueError:
+            raise ValueError(f"line {line}: {field}={val!r} is not a number") from None
+    if typ == "VARCHAR[]":
+        return [v.strip() for v in re.split(r"[;|]", val) if v.strip()]
+    return val.lower() if field in LOWER_FIELDS else val
+
 def import_csv(client_dir: Path, store: EvidenceStore, program: Program, dataset: str, file: Path,
                mapping: dict[str, str], source: str, now: datetime | None = None) -> dict:
     with Path(file).open(encoding="utf-8-sig", newline="") as fh:
@@ -242,20 +264,12 @@ def import_csv(client_dir: Path, store: EvidenceStore, program: Program, dataset
         missing = [col for col in mapping.values() if col not in header]
         if missing:
             raise ValueError(f"CSV is missing column(s): {', '.join(missing)}; found: {', '.join(header)}")
+        types = DATASET_SCHEMA.get(dataset, {})
         rows = []
-        for rec in reader:
+        for n, rec in enumerate(reader, start=2):
             row: dict[str, Any] = {}
             for field, col in mapping.items():
-                val: Any = (rec.get(col) or "").strip()
-                if val == "":
-                    val = None
-                elif val.lower() in ("true", "yes"):
-                    val = True
-                elif val.lower() in ("false", "no"):
-                    val = False
-                if field in LOWER_FIELDS and isinstance(val, str):
-                    val = val.lower()
-                row[field] = val
+                row[field] = _coerce((rec.get(col) or "").strip(), types.get(field, "VARCHAR"), field, n)
             row["source"] = source
             rows.append(row)
     return write_snapshot(client_dir, store, program, dataset, source, rows, now=now,
