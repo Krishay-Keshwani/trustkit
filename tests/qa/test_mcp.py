@@ -238,3 +238,42 @@ def test_no_level_ever_returns_bytes_identities_or_salt(client, tmp_path, level)
     if level != "status-only":
         for e in t.list_evidence("IAM-02")["evidence"]:
             assert set(e) <= {"id", "collected_at", "sha256", "spec", "check", "result", "source", "zone", "dataset", "records", "kb"}
+
+
+def _commitments(client, counterparty="Globex"):
+    import yaml as _y
+    (client.dir / "commitments").mkdir(exist_ok=True)
+    (client.dir / "commitments" / "register.yaml").write_text(_y.safe_dump({"commitments": [
+        {"id": "COM-001", "counterparty": counterparty, "source": "dpa", "document": "Globex DPA v2", "clause": "s7",
+         "summary": "Breach notice within 48h", "controls": ["IAM-02"], "owner_role": "CTO", "status": "active"},
+        {"id": "COM-002", "counterparty": counterparty, "source": "sla", "document": "Globex SLA", "summary": "Backups daily",
+         "controls": ["BCP-01"], "owner_role": "CTO", "status": "active"},
+        {"id": "COM-003", "counterparty": counterparty, "source": "msa", "document": "Old MSA", "summary": "x",
+         "controls": ["IAM-02"], "owner_role": "CTO", "status": "expired"}]}), encoding="utf-8")
+
+
+@pytest.mark.parametrize("level", ["pseudonymised", "full"])
+def test_list_commitments_with_state_and_control_filter(client, level):
+    _commitments(client)
+    set_level(client, level)
+    t = TrustTools("acme", environ={})
+    out = t.list_commitments()
+    ids = [x["id"] for x in out["commitments"]]
+    assert ids == ["COM-001", "COM-002"]                                     # active only
+    by = {x["id"]: x for x in out["commitments"]}
+    assert by["COM-001"]["state"] == "on track"                              # IAM-02 passes in this fixture
+    assert by["COM-002"]["state"] in {"at risk", "not tracked"}
+    assert [x["id"] for x in t.list_commitments(control="IAM-02")["commitments"]] == ["COM-001"]
+    assert "list_commitments" in names_at(client, level)
+
+
+def test_list_commitments_denied_at_status_only_and_empty_without_register(client):
+    set_level(client, "status-only")
+    _commitments(client, counterparty="HiddenCustomer")
+    t = TrustTools("acme", environ={})
+    assert "list_commitments" not in names_at(client, "status-only")
+    r = t.list_commitments()
+    assert "error" in r and "HiddenCustomer" not in json.dumps(r)
+    set_level(client, "pseudonymised")
+    (client.dir / "commitments" / "register.yaml").unlink()
+    assert t.list_commitments() == {"commitments": [], "note": "no commitments register for this client"}

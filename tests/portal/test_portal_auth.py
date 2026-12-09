@@ -209,3 +209,19 @@ def test_admin_adds_and_revokes_user_via_ui(env):
     uid = env.portal.user_by_email("newbie@example.com")["id"]
     env.post(c, f"/admin/users/{uid}/revoke", page="/admin/users")
     assert env.portal.user_by_email("newbie@example.com")["revoked_at"]
+
+
+def test_totp_enrolment_shows_inline_qr_and_consistent_issuer(env):
+    env.add("root@example.com", "admin")
+    c = env.client()
+    c.post("/login/email", data={"email": "root@example.com", "csrf": env.csrf(c)})
+    code = re.search(r"code is (\d{6})", env.mailer.sent[-1][2]).group(1)
+    c.post("/login/code", data={"code": code, "csrf": env.csrf(c, "/login/code")})
+    page = c.get("/login/totp").text
+    assert "<svg" in page and 'class="qr"' in page                       # inline SVG: no external image, CSP-safe
+    assert "data:image" not in page and "<img" not in page and "<script" not in page
+    issuer = re.search(r"issuer=([^&\"<\s]+)", page).group(1)
+    assert "root@example.com" not in page                                # label is the person_id, never the email
+    r = c.post("/login/totp", data={"code": "000000", "csrf": env.csrf(c, "/login/totp")})
+    assert r.status_code == 400 and "<svg" in r.text
+    assert re.search(r"issuer=([^&\"<\s]+)", r.text).group(1) == issuer   # same issuer after a wrong code

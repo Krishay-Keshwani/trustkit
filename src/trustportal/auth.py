@@ -154,6 +154,19 @@ def _pending_admin(request: Request) -> tuple[dict, str]:
     return u, s.stage
 
 
+def _enrol_view(p: Portal, u, secret: str) -> dict:
+    """Provisioning URI (label = person_id, never the email) and an inline SVG QR code (CSP-safe: no image fetch)."""
+    import io
+
+    import segno
+    from markupsafe import Markup
+    uri = pyotp.TOTP(secret).provisioning_uri(name=u["person_id"], issuer_name=p.ctx().program.name)
+    buf = io.BytesIO()
+    segno.make(uri, error="m").save(buf, kind="svg", scale=6, border=4, xmldecl=False, svgns=True,
+                                    svgclass="qr", lineclass=None, title="Authenticator QR code")
+    return {"secret": secret, "uri": uri, "qr": Markup(buf.getvalue().decode("utf-8"))}
+
+
 @router.get("/login/totp", response_class=HTMLResponse)
 def totp_page(request: Request):
     p = portal_of(request)
@@ -164,8 +177,7 @@ def totp_page(request: Request):
             p.db.run("UPDATE users SET totp_secret=? WHERE id=?", (secret, u["id"]))
         else:
             secret = u["totp_secret"]
-        uri = pyotp.TOTP(secret).provisioning_uri(name=u["person_id"], issuer_name=p.ctx().program.name)
-        return render(request, "login_totp.html", forms=True, enrol=True, secret=secret, uri=uri)
+        return render(request, "login_totp.html", forms=True, enrol=True, **_enrol_view(p, u, secret))
     return render(request, "login_totp.html", forms=True, enrol=False)
 
 
@@ -181,9 +193,8 @@ def totp_submit(request: Request, form=Depends(post_form)):
     p.audit(u["id"], "login.totp_failed", str(u["id"]))
     enrol = stage == "totp_enrol"
     secret = u["totp_secret"] if enrol else None
-    return render(request, "login_totp.html", status_code=400, forms=True, enrol=enrol, secret=secret,
-                  uri=pyotp.TOTP(secret).provisioning_uri(name=u["person_id"], issuer_name="portal") if secret else "",
-                  error="That code is not valid.")
+    return render(request, "login_totp.html", status_code=400, forms=True, enrol=enrol,
+                  **(_enrol_view(p, u, secret) if secret else {}), error="That code is not valid.")
 
 
 @router.post("/logout")

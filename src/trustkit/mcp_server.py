@@ -7,7 +7,8 @@ cause an action is `request_task`, which refuses unless the operator sets TRUST_
 Data-access level is per client (`agent_access` in program.yaml: status-only | pseudonymised | full; default
 pseudonymised; an unknown value is treated as status-only):
   status-only    get_status, list_gaps, get_control (no evidence IDs), search_policies, answer_question (no evidence IDs)
-  pseudonymised  all of the above plus list_evidence (metadata only) and evidence IDs in get_control / answer_question
+  pseudonymised  all of the above plus list_evidence (metadata only), list_commitments, and evidence IDs in
+                 get_control / answer_question
   full           same tools as pseudonymised (no tool ever returns file bytes, identities or the salt)
 request_task is only offered from pseudonymised upwards, and still needs TRUST_MCP_ALLOW_TASKS=1.
 """
@@ -157,6 +158,31 @@ class TrustTools:
                       "note": "metadata only; file contents are never returned",
                       "evidence": [{k: e[k] for k in EVIDENCE_FIELDS if k in e} for e in rows[:limit]]})
 
+    def list_commitments(self, control: str | None = None) -> dict:
+        """Active contractual commitments with their state; optionally only those that depend on `control`."""
+        from . import commitments as cm
+        c = self._ctx()
+        if not may_read(c.program, "commitments/"):
+            return _denied("list_commitments", access_level(c.program))
+        if not cm.register_path(c.dir).exists():
+            return {"commitments": [], "note": "no commitments register for this client"}
+        reg = cm.load(c.dir)
+        st = self._status(c)["controls"]
+        items = cm.by_control(reg, control.strip()) if control else cm.active(reg)
+
+        def state(x) -> str:
+            if not x.controls:
+                return "unmapped"
+            if any(st.get(k, {}).get("status") in cm.BAD_STATUSES for k in x.controls):
+                return "at risk"
+            return "on track" if any(k in st for k in x.controls) else "not tracked"
+
+        return scrub({"commitments": [{"id": x.id, "counterparty": x.counterparty, "source": x.source, "document": x.document,
+                                       "clause": x.clause, "summary": x.summary, "controls": x.controls, "state": state(x),
+                                       "owner_role": x.owner_role,
+                                       "renewal_date": x.renewal_date.isoformat() if x.renewal_date else None}
+                                      for x in items], "data_access": access_level(c.program)})
+
     def search_policies(self, query: str, limit: int = 5) -> dict:
         c = self._ctx()
         if not may_read(c.program, "policies/"):
@@ -193,12 +219,15 @@ class TrustTools:
         return {"ok": r.returncode == 0, "exit_code": r.returncode}
 
 
-READ_ONLY_TOOLS = ("get_status", "list_gaps", "get_control", "list_evidence", "search_policies", "answer_question")
+READ_ONLY_TOOLS = ("get_status", "list_gaps", "get_control", "list_evidence", "list_commitments", "search_policies",
+                   "answer_question")
 DESCRIPTIONS = {
     "get_status": "Readiness per framework and control status counts for this client (computed deterministically).",
     "list_gaps": "Controls and requirements that are not passing (optionally for one framework), with status and owner role.",
     "get_control": "One catalog control with its current status, evidence spec statuses and evidence IDs.",
     "list_evidence": "Evidence metadata (IDs, dates, results, hashes) for a control or evidence spec. Never returns file contents.",
+    "list_commitments": "Active contractual commitments (contracts, DPAs, SLAs) mapped to controls, each with state "
+                        "on track / at risk / unmapped; optionally only those that depend on one control.",
     "search_policies": "Search approved policies; returns short cited excerpts.",
     "answer_question": "Answer a security-questionnaire style question from passing controls and approved policies, with citations; "
                        "otherwise returns NEEDS HUMAN.",

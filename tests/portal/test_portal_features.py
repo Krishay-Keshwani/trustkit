@@ -135,6 +135,29 @@ def test_policy_ack_each_mode_writes_evidence_automatically(env):
     assert [x for x in ev(env) if x.get("spec") == "POL-01.M2" and x["path"].endswith("policy-acknowledgements.csv")]
 
 
+def test_superseded_version_acks_reach_client_log_with_real_times(env):
+    from trustkit import policies
+    ver = env.approve_policy(PID).meta.version
+    env.add("alice@example.com", "employee")
+    env.add("bob@example.com", "employee")
+    env.add("root@example.com", "admin")
+    c = env.login("alice@example.com")
+    c.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(c, f"/policies/{PID}"), "version": ver})
+    alice_ts = env.portal.db.one("SELECT ts FROM policy_acks")[0]
+    pol = policies.find_policy(env.dir, PID)                                    # policy revised after Alice acked
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "1.1"}), encoding="utf-8", newline="")
+    b = env.login("bob@example.com")
+    b.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(b, f"/policies/{PID}"), "version": "1.1"})
+    a = env.login("root@example.com")
+    assert env.post(a, "/admin/policies/record-acks", page="/admin/policies").status_code == 303
+    log = [json.loads(l) for l in (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8").splitlines()]
+    alice = datasets.person_id(env.portal.salt, "alice@example.com")
+    bob = datasets.person_id(env.portal.salt, "bob@example.com")
+    got = {(r["person_id"], r["version"], r["acknowledged_at"]) for r in log}
+    assert (alice, ver, alice_ts) in got and any(p == bob and v == "1.1" for p, v, _ in got)
+    assert "@" not in (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8")
+
+
 # ------------------------------------------------------------------ 4. training
 def test_training_fail_then_pass_writes_dataset_and_evidence(env):
     mods = tk_content.load_training()

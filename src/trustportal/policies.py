@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
-from trustkit.policies import record_acknowledgements
+from trustkit.policies import record_acknowledgement_rows
 
 from . import content
 from .core import Portal, mask_email
@@ -15,25 +15,25 @@ STAFF = ("employee", "owner", "admin")
 
 
 def record_ack_evidence(p: Portal, actor: int | None, only: tuple[str, str] | None = None) -> list[dict]:
-    """POL-01.M2 via trustkit.policies.record_acknowledgements: person_id only (HMAC with the client salt), never emails.
-    Pushes every portal acknowledgement not yet in the client log (or only `only` = (policy_id, version))."""
-    rows = p.db.q("SELECT u.person_id, a.policy_id, a.version FROM policy_acks a JOIN users u ON u.id=a.user_id "
+    """POL-01.M2 via trustkit.policies.record_acknowledgement_rows: person_id only (HMAC with the client salt), never
+    emails. Pushes every portal acknowledgement with its real version and time, including acknowledgements of versions
+    that have since been superseded (they were approved when acknowledged). `only` = (policy_id, version)."""
+    rows = p.db.q("SELECT u.person_id, a.policy_id, a.version, a.ts FROM policy_acks a JOIN users u ON u.id=a.user_id "
                   "ORDER BY a.ts, a.id")
-    groups: dict[str, list[str]] = {}
+    groups: dict[str, list[dict]] = {}
     current = content.policies(p)
     for r in rows:
-        pol = current.get(r["policy_id"])
-        if not pol or not pol["approved"] or pol["version"] != r["version"]:
-            continue                       # acknowledgements of superseded versions stay in the portal DB only
+        if r["policy_id"] not in current:
+            continue                       # policy removed from the client folder: nothing to attach it to
         if only and only != (r["policy_id"], r["version"]):
             continue
-        groups.setdefault(r["policy_id"], []).append(r["person_id"])
+        groups.setdefault(r["policy_id"], []).append(
+            {"person_id": r["person_id"], "version": r["version"], "acknowledged_at": r["ts"]})
     out = []
     with p.lock:
         c = p.ctx()
-        for pid, people in sorted(groups.items()):
-            e = record_acknowledgements(c, pid, people, now=p.now())
-            out.append(e)
+        for pid, acks in sorted(groups.items()):
+            out.append(record_acknowledgement_rows(c, pid, acks, now=p.now()))
         if out:
             p.commit("portal: policy acknowledgements")
     for e in out:

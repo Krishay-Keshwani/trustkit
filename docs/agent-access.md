@@ -16,7 +16,7 @@ trust client access <slug> --set status-only  # or pseudonymised (default) | ful
 These are **never** readable at any level: `datasets/_identities.jsonl` (the person_id-to-email map), `datasets/.salt`, `portal/` (app database, outbox), `.git/`, and anything outside the client folder.
 
 ## How it is enforced
-- **Code:** `trustkit.access.agent_may_read(program, relpath)` is the single rule used by agent-facing trustkit interfaces. The MCP server exposes only the tools a level allows.
+- **Code:** `trustkit.access.agent_may_read(program, relpath)` is the single rule used by agent-facing trustkit interfaces. The MCP server exposes only the tools a level allows: at `status-only` get_status, list_gaps, get_control (no evidence IDs), search_policies and answer_question; from `pseudonymised` also list_evidence (metadata only), list_commitments and request_task (still off unless the operator sets TRUST_MCP_ALLOW_TASKS=1).
 - **Task briefs:** `trust task` appends the client's rules to every kanban task body (`agent_rules(program)`).
 - **Agent instructions:** the `grc` SOUL tells the agent to check `trust client access <slug>` before opening files and to prefer `trust` commands over reading files.
 

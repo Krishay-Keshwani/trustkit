@@ -50,7 +50,20 @@ def load_program(slug: str) -> Program:
     return program
 
 
+LOCAL_IDENTITY = ("trustkit", "trustkit@localhost.invalid")   # non-routable; client repos are never pushed
+
+
+def ensure_identity(d: Path) -> None:
+    """Give the client repo a local commit identity if git has none (fresh machines); never touches global config."""
+    ok = all(subprocess.run(["git", "-C", str(d), "var", v], capture_output=True).returncode == 0
+             for v in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"))
+    if not ok:
+        subprocess.run(["git", "-C", str(d), "config", "user.name", LOCAL_IDENTITY[0]], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(d), "config", "user.email", LOCAL_IDENTITY[1]], check=True, capture_output=True)
+
+
 def git_commit(d: Path, message: str) -> None:
+    ensure_identity(d)
     subprocess.run(["git", "-C", str(d), "add", "-A"], check=True, capture_output=True)
     r = subprocess.run(["git", "-C", str(d), "commit", "-q", "-m", message], capture_output=True, text=True)
     if r.returncode not in (0, 1):          # 1 = nothing to commit

@@ -56,7 +56,7 @@ Role checks are made on the server from the session row, never from the client.
 
 * **Email one-time code**: 6 digits, stored as a salted hash (per-code salt), 10 minute expiry, 5 attempts, rate-limited per email and per IP, entered in a POST body. Unknown emails get the same response and no mail. Delivery goes through the `Mailer` interface: the default writes `<client>/portal/outbox/*.eml`; `mailer.type: smtp` reads the connection settings from env vars whose **names** are in the config.
 * **OIDC** (authlib, authorization-code + PKCE + nonce + state): enabled when `oidc:` is configured. `form_post` response mode keeps the code out of URLs. The IdP email must match an active portal user.
-* **Admins** must also pass **TOTP** (pyotp); the first login enrols the authenticator.
+* **Admins** must also pass **TOTP** (pyotp); the first login enrols the authenticator with an inline SVG QR code (segno; no image fetch, CSP-safe) and the typed key as a fallback. The account label is the person_id, never the email.
 * Session: random id, server-side row, signed `HttpOnly`, `SameSite=Lax` cookie (`Secure` unless `cookie_secure: false` on loopback dev), idle and absolute expiry, id rotated at login. CSRF token on every POST. Security headers: `Content-Security-Policy: default-src 'self'`, `X-Frame-Options: DENY`, `Referrer-Policy`, `X-Content-Type-Options`.
 * **Audit log**: append-only SQLite table (UPDATE/DELETE blocked by triggers) with `ts`, `actor_user_id`, `action`, `object_id` and a hash chain. `audit-export` turns it into evidence.
 
@@ -112,4 +112,6 @@ Logs carry status codes, ids, counts and sizes. Never emails, codes, tokens, coo
 
 ## Tests
 
-`uv run pytest -q tests/portal` (synthetic users at `example.com` only).
+`uv run pytest -q tests/portal` (synthetic users at `example.com` only). `tests/portal/test_portal_live_server.py` starts the real `trust portal serve` process on a free loopback port and drives the employee journey over real HTTP (login by emailed code, cookie flags, policy acknowledgement, forged CSRF refused, sign-out).
+
+Manual browser check (done 2026-12-09 in Chrome against `trust portal serve` on 127.0.0.1): trust center, employee code login and acknowledgement, owner evidence upload through the file input, admin TOTP enrolment with QR code, dashboard, acknowledgement evidence, sign-out. The `__Host-` session cookie (`Secure`, `HttpOnly`, `SameSite=Lax`) works on plain-http loopback because browsers treat 127.0.0.1 as a secure context. There is no JavaScript to test.

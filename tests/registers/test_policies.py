@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 import yaml
@@ -85,3 +86,30 @@ def test_record_acknowledgements(run, acme, cdir):
         policies.record_acknowledgements(c, "POL-101", ["alice@example.com"], now)
     with pytest.raises(ValueError):
         policies.record_acknowledgements(c, "POL-101", [], now)
+
+
+def test_acknowledgement_rows_keep_superseded_versions_and_real_times(run, acme, cdir):
+    import pytest
+    run("policy", "init", acme)
+    run("policy", "approve", acme, "POL-101", "--by", "CEO")                 # -> v1.0
+    c = ctx(acme)
+    pol = policies.find_policy(c.dir, "POL-101")
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "1.1"}), encoding="utf-8", newline="")
+    now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+    e = policies.record_acknowledgement_rows(c, "POL-101", [
+        {"person_id": "a1b2c3d4e5f60718", "version": "1.0", "acknowledged_at": "2026-11-02T09:15:00+00:00"},
+        {"person_id": "0011223344556677", "version": "1.1", "acknowledged_at": "2026-12-01T10:00:00+00:00"},
+        {"person_id": "ffeeddccbbaa9988"}], now)                                # defaults: current version, now
+    log = [json.loads(l) for l in (c.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8").splitlines()]
+    got = {(r["person_id"], r["version"], r["acknowledged_at"]) for r in log}
+    assert ("a1b2c3d4e5f60718", "1.0", "2026-11-02T09:15:00+00:00") in got     # superseded version kept, real time
+    assert ("0011223344556677", "1.1", "2026-12-01T10:00:00+00:00") in got
+    assert ("ffeeddccbbaa9988", "1.1", "2026-12-08T12:00:00+00:00") in got
+    assert "1 for superseded versions" in e["note"]
+    with pytest.raises(ValueError, match="newer"):
+        policies.record_acknowledgement_rows(c, "POL-101", [{"person_id": "a1b2c3d4e5f60718", "version": "2.0"}], now)
+    with pytest.raises(ValueError, match="future"):
+        policies.record_acknowledgement_rows(c, "POL-101", [
+            {"person_id": "a1b2c3d4e5f60718", "acknowledged_at": "2027-01-01T00:00:00+00:00"}], now)
+    with pytest.raises(ValueError, match="acknowledged_at"):
+        policies.record_acknowledgement_rows(c, "POL-101", [{"person_id": "a1b2c3d4e5f60718", "acknowledged_at": "yesterday"}], now)

@@ -30,6 +30,7 @@ Templates live in `templates/policies/*.md` with front matter `id, title, versio
 - `trust policy approve <slug> <policy-id> --by <role>` sets `approved_at` and `approved_by`, bumps `0.x` to `1.0`, and registers the policy file as manual evidence for each spec in `evidence_for` (unknown specs are skipped with a warning).
 - `trust policy due <slug>` lists unapproved policies and those past `approved_at + review_cycle_months`.
 - `trust policy ack <slug> <policy-id> --person <person_id> ...` and the Python function `trustkit.policies.record_acknowledgements(ctx, policy_id, person_ids, now)` append to `policies/acknowledgements.jsonl` and register the cumulative, de-duplicated log as POL-01.M2. Only the pseudonymous `person_id` is accepted (emails are rejected). The policy must be approved. This is the hook for the portal.
+- `trustkit.policies.record_acknowledgement_rows(ctx, policy_id, rows, now)` takes rows of `{person_id, version, acknowledged_at}` and keeps each acknowledgement's real version and time. An acknowledgement of a version older than the current one is kept as-is (it was approved when acknowledged); a newer-than-current version or a future timestamp is refused. The portal uses this, so acknowledgements of superseded versions reach the client log. The POL-01.M2 evidence note counts how many are for superseded versions.
 
 ## Risks
 
@@ -52,6 +53,17 @@ Templates live in `templates/policies/*.md` with front matter `id, title, versio
 - `privacy/ropa.yaml`: `reviewed_at?`, `activities: [{id, activity, purpose, lawful_basis, data_categories, data_subjects, recipients, transfers, retention, security_measures, dpia_required}]`. `lawful_basis` is a GDPR art. 6 basis (`consent, contract, legal-obligation, vital-interests, public-task, legitimate-interests`) or `dpdp-consent` / `dpdp-legitimate-use`. `trust privacy ropa <slug> [--init] [--evidence]` validates (duplicates are errors; a required DPIA that is missing, high-risk categories without `dpia_required`, and a stale `reviewed_at` are warnings); `--evidence` registers PRV-90.M1.
 - DPIA: `trust privacy dpia new <slug> <id>` (id is a RoPA activity id) creates `privacy/dpia/<id>.md` from `templates/privacy/dpia.md` (GDPR art. 35(7) structure; also usable for a DPDP Significant Data Fiduciary). `dpia approve <slug> <id> --by <role>` refuses while `TODO:` placeholders remain, then sets status approved and registers PRV-91.M1. `dpia list` shows approved, draft and required-but-missing.
 - DSAR: `privacy/dsar.yaml` `requests: [{id, received_at, type access|correction|erasure|portability|grievance|nomination, jurisdiction gdpr|dpdp|ccpa, due_days?, closed_at?}]`. There is deliberately no field for requester identity. Default periods: GDPR 30 days (extendable to a 90-day ceiling), CCPA 45 days (ceiling 90), DPDP 90 days (the grievance-redressal ceiling in DPDP Rules 2025, rule 14(3)). **Verify the periods against current law and your published policy**; override per request with `due_days`. `dsar add|close|list|due`; `list --evidence` registers PRV-92.M1 unless an open request is overdue. Requests closed after the deadline are shown as LATE in the evidence, not hidden.
+
+## Commitments
+
+Security and privacy promises from customer contracts, DPAs, SLAs, order forms, RFPs and certifications, each mapped to the controls that keep it. Register: `<client>/commitments/register.yaml` (per client, never shared). Counterparties are organisations; owners are roles; emails are rejected.
+
+- `trust commitments init <slug>` writes a one-entry template (status `draft`).
+- `trust commitments validate <slug>`: errors for unknown controls and duplicate ids; warnings for active commitments with no mapped controls or a passed renewal date.
+- `trust commitments list <slug> [--control IAM-01]`: all commitments, or the active ones that depend on one control ("which customers does this failing control affect?").
+- `trust commitments report <slug>`: table with state per commitment (`on track`, `AT RISK`, `unmapped`) and an at-risk section naming the failing controls; registered as CMP-10.M1. Refused while the register has errors.
+- `trust monitor` prints `COMMITMENT COM-xxx (...) at risk: <control> now <status>` only in the run where a mapped control goes from good to bad (silent on the first run and when nothing changed).
+- MCP: `list_commitments` (pseudonymised and full data-access levels only).
 
 ## Assets
 
