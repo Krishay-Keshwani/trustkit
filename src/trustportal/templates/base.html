@@ -3,7 +3,7 @@
 <a href="{{ l[0] }}"{% if l[0] == path %} aria-current="page"{% endif %}>{{ l[1] }}{% if l[2] and counts.get(l[2]) %} <span class="n">{{ counts[l[2]] }}<span class="vh"> open</span></span>{% endif %}</a>
 {%- endmacro %}
 {% set links, own = nav_links(auth.role if auth else None) -%}
-{% set counts = nav_counts(request) if auth else {} -%}
+{% set counts = nav_counts(request) if auth and (status_code or 200) < 400 else {} -%}
 {% set path = request.url.path -%}
 {% set who = ((auth.user["name"] ~ ", ") if auth and auth.user["name"] else "") ~ (auth.role if auth else "") -%}
 {% set index_html %}{% block index %}{% endblock %}{% endset -%}
@@ -25,10 +25,12 @@
   {% if auth %}
   <div class="who">
     {% if own %}
-    <details class="acct"><summary>{{ who }}</summary>
-      <div class="acct-sheet"><p>Your own work</p>{% for l in own %}{{ link(l, path, counts) }}{% endfor %}</div></details>
-    {% else %}<span>{{ who }}</span>{% endif %}
+    <details class="acct"><summary aria-label="Account menu for {{ who }}">{{ who }}</summary>
+      <div class="acct-sheet"><p>Your own work</p>{% for l in own %}{{ link(l, path, counts) }}{% endfor %}
+        <form method="post" action="/logout">{{ csrf_field(csrf) }}<button type="submit">Sign out</button></form></div></details>
+    {% else %}<span>{{ who }}</span>
     <form method="post" action="/logout">{{ csrf_field(csrf) }}<button type="submit">Sign out</button></form>
+    {% endif %}
   </div>
   <details class="menu"><summary>Menu</summary><div class="sheet">
     {% for l in links %}{{ link(l, path, counts) }}{% endfor %}
@@ -39,7 +41,7 @@
 </div></header>
 <div class="page{% if not has_index %} no-index{% endif %}{% if not has_margin %} no-margin{% endif %}">
   {% if has_index %}<nav class="index" aria-label="On this page">{{ index_html }}</nav>{% endif %}
-  <main class="col" id="main">
+  <main class="col" id="main" tabindex="-1">
     {{ flash_msg(flash) }}
     {% block body %}{% endblock %}
   </main>

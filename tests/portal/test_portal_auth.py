@@ -220,8 +220,11 @@ def test_totp_enrolment_shows_inline_qr_and_consistent_issuer(env):
     page = c.get("/login/totp").text
     assert "<svg" in page and 'class="qr"' in page                       # inline SVG: no external image, CSP-safe
     assert "data:image" not in page and "<img" not in page
-    scripts = re.findall("<script[^>]*>", page)
-    assert scripts and all('src="/static/' in s for s in scripts), scripts      # external /static scripts only, never inline
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", page, re.S | re.I)
+    assert scripts, "no script tags at all"
+    assert all('src="/static/' in attrs for attrs, _ in scripts), scripts           # external /static scripts only...
+    assert all(not body.strip() for _, body in scripts), scripts                    # ...never an inline body
+    assert not re.search(r"\son[a-z]+\s*=", page, re.I)                             # no inline event-handler attributes
     issuer = re.search(r"issuer=([^&\"<\s]+)", page).group(1)
     assert "root@example.com" not in page                                # label is the person_id, never the email
     r = c.post("/login/totp", data={"code": "000000", "csrf": env.csrf(c, "/login/totp")})

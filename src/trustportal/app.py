@@ -14,7 +14,7 @@ from trustkit.client import client_dir as _client_dir
 
 from .core import Portal
 from .mailer import Mailer
-from .web import PKG, BodyLimitMiddleware, NeedLogin, SecurityMiddleware, render
+from .web import PKG, BodyLimitMiddleware, NeedLogin, SecurityMiddleware, apply_security_headers, render
 
 log = logging.getLogger("trustportal")
 ROUTERS = ["auth", "admin", "owner", "policies", "training", "access_review", "auditor", "vendor", "trustcenter", "api"]
@@ -54,6 +54,21 @@ def create_app(slug: str, *, client_dir: Path | None = None, mailer: Mailer | No
     @app.exception_handler(404)
     async def _not_found(request: Request, exc):
         return await _http_error(request, HTTPException(404, "not found"))
+
+    @app.exception_handler(Exception)
+    async def _server_error(request: Request, exc: Exception):
+        # Starlette runs this outside SecurityMiddleware, so the response must carry the security headers itself.
+        log.error("unhandled %s on %s", type(exc).__name__, request.url.path)      # type and path only: no message, no PII
+        secure = portal.cfg.cookie_secure
+        if request.url.path.startswith("/api/"):
+            resp = JSONResponse({"detail": "internal error"}, status_code=500)
+        else:
+            try:
+                resp = render(request, "error.html", status_code=500, code=500, detail="")
+            except Exception:  # noqa: BLE001 - the error page itself must never raise
+                resp = HTMLResponse("<h1>500</h1><p>Something went wrong on our side.</p>", status_code=500)
+        apply_security_headers(resp.headers, secure=secure)
+        return resp
 
     app.add_middleware(BodyLimitMiddleware, limit=portal.cfg.upload_max_bytes + 64 * 1024)
     app.add_middleware(SecurityMiddleware, secure=portal.cfg.cookie_secure)

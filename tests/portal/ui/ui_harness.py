@@ -38,14 +38,29 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+_CHROMIUM: list[bool] = []          # the launch probe takes seconds: run it once per process
+
+
 def chromium_available() -> bool:
-    try:
-        from playwright.sync_api import sync_playwright
-        with sync_playwright() as p:
-            p.chromium.launch(headless=True).close()
-        return True
-    except Exception:       # missing package, missing browser binary, no sandbox: skip rather than fail
-        return False
+    if not _CHROMIUM:
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                p.chromium.launch(headless=True).close()
+            _CHROMIUM.append(True)
+        except Exception:       # missing package, missing browser binary, no sandbox
+            _CHROMIUM.append(False)
+    return _CHROMIUM[0]
+
+
+def ui_required() -> bool:
+    """TRUST_UI_REQUIRED=1 (CI): a missing Chromium is a failure, not a skip."""
+    return os.environ.get("TRUST_UI_REQUIRED") == "1"
+
+
+def skip_ui() -> bool:
+    """True where the UI tests should be skipped (Chromium cannot launch and it is not required)."""
+    return not chromium_available() and not ui_required()
 
 
 class UiServer:
@@ -56,11 +71,19 @@ class UiServer:
         self.emails = dict(EMAILS)
         self._totp: dict[str, str] = {}
         self._cookies: dict[str, list[dict]] = {}
+        self._old_mail: set[str] = set()
+
+    def _outbox(self) -> list[str]:
+        return glob.glob(str(self.client_dir / "portal" / "outbox" / "*.eml"))
+
+    def mark_outbox(self) -> None:
+        """Call just before requesting a sign-in code: mail already in the outbox is never mistaken for the new one."""
+        self._old_mail = {os.path.basename(f) for f in self._outbox()}
 
     def emailed_code(self, email: str) -> str:
         for _ in range(60):
-            for f in sorted(glob.glob(str(self.client_dir / "portal" / "outbox" / "*.eml")), key=os.path.getmtime,
-                            reverse=True):
+            for f in sorted((f for f in self._outbox() if os.path.basename(f) not in self._old_mail),
+                            key=os.path.getmtime, reverse=True):
                 text = Path(f).read_text(encoding="utf-8", errors="ignore")
                 m = re.search(r"(?<!\d)(\d{6})(?!\d)", text.split("\n\n", 1)[-1]) if email in text else None
                 if m:
@@ -90,24 +113,43 @@ def ui_server(tmp_path_factory):
                        owner_roles=["Head of IT"] if role == "owner" else None,
                        expires_at="2099-12-31" if role in ("auditor", "guest") else None,
                        vendor_name="Example Vendor Ltd" if role == "vendor" else None)
-    port = _free_port()
     env = {**os.environ, "TRUST_HOME": str(home), "PYTHONUNBUFFERED": "1"}
     env.pop("TRUST_CONTENT", None)
-    proc = subprocess.Popen([sys.executable, "-m", "trustkit.cli", "portal", "serve", slug, "--port", str(port)],
-                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}"
-    try:
+    logfile = tmp_path_factory.mktemp("ui-log") / "portal.log"
+
+    def tail() -> str:
+        try:
+            return "\n".join(logfile.read_text(encoding="utf-8", errors="replace").splitlines()[-40:])
+        except OSError:
+            return "(no log)"
+
+    def start():
+        port = _free_port()
+        with open(logfile, "ab") as log:           # the server's own output (never sign-in codes: it only logs requests)
+            proc = subprocess.Popen([sys.executable, "-m", "trustkit.cli", "portal", "serve", slug, "--port", str(port)],
+                                    env=env, stdout=log, stderr=subprocess.STDOUT)
+        return proc, f"http://127.0.0.1:{port}"
+
+    def wait_ready(proc, base) -> str:
         for _ in range(160):
             try:
                 if httpx.get(base + "/login", timeout=1).status_code == 200:
-                    break
+                    return "ok"
             except httpx.HTTPError:
                 pass
             if proc.poll() is not None:
-                pytest.fail("portal exited early")
+                return "exited"
             time.sleep(0.25)
-        else:
-            pytest.fail("portal did not start")
+        return "timeout"
+
+    proc, base = start()
+    state = wait_ready(proc, base)
+    if state == "exited":                           # most often the free port was taken in between: retry once on a new one
+        proc, base = start()
+        state = wait_ready(proc, base)
+    try:
+        if state != "ok":
+            pytest.fail(f"portal {'exited early' if state == 'exited' else 'did not start'}; last log lines:\n{tail()}")
         yield UiServer(base, cdir)
     finally:
         proc.terminate()
@@ -119,6 +161,8 @@ def ui_server(tmp_path_factory):
 
 @pytest.fixture(scope="session")
 def browser():
+    if not chromium_available():
+        pytest.fail("Chromium cannot launch here and TRUST_UI_REQUIRED=1") if ui_required() else pytest.skip("no Chromium")
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
@@ -138,7 +182,8 @@ class Probe:
 
 @pytest.fixture
 def page(browser, ui_server):
-    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=ui_server.base)
+    # reduced motion: the settle-in tweens never run, so measurements (contrast, positions) need no fixed sleeps
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=ui_server.base, reduced_motion="reduce")
     ctx.add_init_script("""
         window.__csp = [];
         document.addEventListener('securitypolicyviolation', e =>
@@ -180,6 +225,7 @@ def signed_in(page, role: str):
         return page
     page.goto("/login")
     page.fill('form[action="/login/email"] input[name="email"]', email)
+    srv.mark_outbox()
     page.click('form[action="/login/email"] button[type="submit"], form[action="/login/email"] button:not([type])')
     page.wait_for_url("**/login/code")
     page.fill('input[name="code"]', srv.emailed_code(email))
@@ -214,12 +260,24 @@ def _axe(page) -> list[dict]:
         "({id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(' ')})))" % AXE_TAGS)
 
 
+def settle(page) -> None:
+    """Fonts loaded and one frame painted: the state measurements need (no fixed sleeps)."""
+    page.evaluate("document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => r(true))))")
+
+
+FOOT_EDGE_JS = """() => {
+    const m = document.querySelector('main'), f = document.querySelector('footer.foot p');
+    return [m.getBoundingClientRect().left, f.getBoundingClientRect().left];
+}"""
+
+
 def check_page(page, name: str, status: int = 200):
     """Everything the portal promises about one rendered page. Collects all problems, then fails once."""
     probe: Probe = page.probe
     problems: list[str] = []
+    page.emulate_media(reduced_motion="reduce")
     page.wait_for_load_state("networkidle")
-    page.wait_for_timeout(1600)        # let the settle-in motion finish before measuring contrast
+    settle(page)
     if probe.status != status:
         problems.append(f"status {probe.status}, expected {status}")
     doc = page.url
@@ -243,7 +301,11 @@ def check_page(page, name: str, status: int = 200):
 
     for w in WIDTHS:
         page.set_viewport_size({"width": w, "height": 900})
-        page.wait_for_timeout(120)
+        settle(page)
+        if w <= 1024:                    # no index column here: the footer text starts exactly where the reading column does
+            main_left, foot_left = page.evaluate(FOOT_EDGE_JS)
+            if abs(main_left - foot_left) > 1:
+                problems.append(f"footer edge {foot_left:.1f}px != main edge {main_left:.1f}px at {w}px")
         sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
         if sw > iw:
             wide = page.evaluate("""(iw) => [...document.querySelectorAll('body *')]
@@ -255,7 +317,7 @@ def check_page(page, name: str, status: int = 200):
 
     def shoot(w, scheme):
         page.set_viewport_size({"width": w, "height": 900})
-        page.wait_for_timeout(120)
+        settle(page)
         page.screenshot(path=str(SHOTS / f"{name}-{w}-{scheme}.png"), full_page=True)
 
     page.emulate_media(color_scheme="light")
@@ -264,7 +326,7 @@ def check_page(page, name: str, status: int = 200):
     for scheme, w in (("light", 1440), ("light", 390), ("dark", 1440)):
         page.emulate_media(color_scheme=scheme)
         page.set_viewport_size({"width": w, "height": 900})
-        page.wait_for_timeout(150)
+        settle(page)
         for v in _axe(page):
             problems.append(f"axe[{w}/{scheme}] {v['id']} ({v['impact']}, {v['n']} nodes) first: {v['first']}")
     page.emulate_media(color_scheme="dark")

@@ -50,3 +50,47 @@ def test_nav_links_follow_require_rules():
     assert labels("auditor")[0] == ["Overview", "Evidence", "Requests"]
     assert labels("vendor")[0] == ["Questionnaires"] and labels("guest")[0] == ["My downloads"]
     assert labels(None)[0] == ["Trust center", "Sign in"]
+
+
+def _crash(env, path):
+    def route():
+        raise RuntimeError("secret-detail-do-not-leak")
+    env.app.add_api_route(path, route)
+
+
+def test_unhandled_exception_renders_500_page_with_security_headers(env):
+    from fastapi.testclient import TestClient
+    from trustportal.web import apply_security_headers
+    from starlette.datastructures import MutableHeaders
+    _crash(env, "/crash")
+    c = TestClient(env.app, base_url="https://testserver", follow_redirects=False, raise_server_exceptions=False)
+    r = c.get("/crash")
+    assert r.status_code == 500 and "Something went wrong on our side." in r.text
+    assert "secret-detail-do-not-leak" not in r.text and "RuntimeError" not in r.text
+    expect = MutableHeaders(raw=[])
+    apply_security_headers(expect, secure=env.portal.cfg.cookie_secure)
+    for k, v in expect.items():                      # exactly what SecurityMiddleware would have set
+        assert r.headers.get(k) == v, k
+    assert "default-src 'self'" in r.headers["content-security-policy"] and "no-store" in r.headers["cache-control"]
+
+
+def test_unhandled_exception_on_api_path_is_json_with_security_headers(env):
+    from fastapi.testclient import TestClient
+    _crash(env, "/api/crash")
+    c = TestClient(env.app, base_url="https://testserver", follow_redirects=False, raise_server_exceptions=False)
+    r = c.get("/api/crash")
+    assert r.status_code == 500 and r.json() == {"detail": "internal error"}
+    assert r.headers["content-type"].startswith("application/json")
+    assert "default-src 'self'" in r.headers["content-security-policy"] and r.headers["x-content-type-options"] == "nosniff"
+    assert "secret-detail-do-not-leak" not in r.text
+
+
+def test_unhandled_exception_logs_only_type_and_path(env, caplog):
+    from fastapi.testclient import TestClient
+    _crash(env, "/crash-log")
+    c = TestClient(env.app, base_url="https://testserver", raise_server_exceptions=False)
+    with caplog.at_level("ERROR", logger="trustportal"):
+        c.get("/crash-log")
+    mine = [r for r in caplog.records if r.name == "trustportal"]
+    assert mine and "RuntimeError" in mine[0].getMessage() and "/crash-log" in mine[0].getMessage()
+    assert all("secret-detail-do-not-leak" not in r.getMessage() for r in caplog.records if r.name == "trustportal")

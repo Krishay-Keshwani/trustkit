@@ -15,12 +15,18 @@
   });
 
   function focusTarget() {
-    var id = decodeURIComponent(location.hash.slice(1)), el = id && d.getElementById(id);
+    var id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }      // a malformed % sequence is not an anchor
+    var el = id && d.getElementById(id);
     if (!el) return;
-    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    if (!el.hasAttribute("tabindex")) {
+      el.setAttribute("tabindex", "-1");        // temporary: only so a footnote target can take focus
+      el.addEventListener("blur", function () { el.removeAttribute("tabindex"); }, { once: true });
+    }
     el.focus({ preventScroll: true });
   }
   window.addEventListener("hashchange", focusTarget);
+  if (location.hash) focusTarget();            // deep link straight to a footnote
 
   var g = window.gsap;
   if (!g || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

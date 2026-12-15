@@ -181,7 +181,7 @@ def render(request: Request, name: str, status_code: int = 200, forms: bool = Fa
     flash = sessions.pop_flash(p, sess) if sess else None
     c = p.ctx()
     base = {"request": request, "csrf": sess.csrf if sess else "", "auth": auth, "flash": flash,
-            "client_name": c.program.name, "slug": p.slug}
+            "client_name": c.program.name, "slug": p.slug, "status_code": status_code}
     return templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status_code)
 
 
@@ -193,6 +193,23 @@ def redirect(request: Request, url: str, flash: str | None = None) -> RedirectRe
 
 
 # ------------------------------------------------------------------ ASGI middleware
+CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+
+def apply_security_headers(h: MutableHeaders, *, secure: bool, static: bool = False) -> None:
+    """The one list of security headers. SecurityMiddleware uses it, and so does the 500 handler (Starlette runs
+    that outside the middleware stack, so its response would otherwise go out bare)."""
+    h.setdefault("Content-Security-Policy", CSP)
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not static:
+        h.setdefault("Cache-Control", "no-store")
+    if secure:
+        h.setdefault("Strict-Transport-Security", "max-age=31536000")
+
+
 class SecurityMiddleware:
     """Security headers + queued Set-Cookie headers (pure ASGI so it never buffers bodies)."""
 
@@ -208,16 +225,7 @@ class SecurityMiddleware:
         async def wrapped(message):
             if message["type"] == "http.response.start":
                 h = MutableHeaders(scope=message)
-                h.setdefault("Content-Security-Policy",
-                             "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
-                h.setdefault("X-Frame-Options", "DENY")
-                h.setdefault("X-Content-Type-Options", "nosniff")
-                h.setdefault("Referrer-Policy", "no-referrer")
-                h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-                if not static:
-                    h.setdefault("Cache-Control", "no-store")
-                if self.secure:
-                    h.setdefault("Strict-Transport-Security", "max-age=31536000")
+                apply_security_headers(h, secure=self.secure, static=static)
                 for c in scope["state"].get("set_cookies", []):
                     h.append("Set-Cookie", c)
             await send(message)
