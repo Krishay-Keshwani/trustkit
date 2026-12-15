@@ -295,3 +295,10 @@ def test_nav_counts_cached_on_request(env):
     u = _user(env)
     req = _fake_request(p, u)
     assert nav_counts(req) is nav_counts(req)
+
+
+def test_non_string_user_date_is_skipped_not_fatal(env):
+    p = _setup(env)
+    u = _user(env, "typed@example.com")
+    tasks, done = my_tasks(p, {**u, "created_at": None}, TODAY)           # TypeError, not ValueError
+    assert tasks == [] and done == []

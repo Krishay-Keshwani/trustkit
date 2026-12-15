@@ -1,22 +1,49 @@
+{% from "macros.html" import csrf_field, flash as flash_msg -%}
+{% macro link(l, path, counts) -%}
+<a href="{{ l[0] }}"{% if l[0] == path %} aria-current="page"{% endif %}>{{ l[1] }}{% if l[2] and counts.get(l[2]) %} <span class="n">{{ counts[l[2]] }}<span class="vh"> open</span></span>{% endif %}</a>
+{%- endmacro %}
+{% set links, own = nav_links(auth.role if auth else None) -%}
+{% set counts = nav_counts(request) if auth else {} -%}
+{% set path = request.url.path -%}
+{% set who = ((auth.user["name"] ~ ", ") if auth and auth.user["name"] else "") ~ (auth.role if auth else "") -%}
+{% set index_html %}{% block index %}{% endblock %}{% endset -%}
+{% set margin_html %}{% block margin %}{% endblock %}{% endset -%}
+{% set has_index = index_html|trim != "" -%}
+{% set has_margin = margin_html|trim != "" -%}
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Trust portal{% endblock %} - {{ client_name }}</title>
-<link rel="stylesheet" href="/static/style.css"></head>
-<body>
-<header><strong>{{ client_name }}</strong>
-<a href="/">Trust center</a>
-{% if auth %}
- {% if auth.role == 'admin' %}<a href="/admin">Dashboard</a><a href="/admin/users">Users</a><a href="/admin/policies">Policies</a><a href="/admin/campaigns">Access reviews</a><a href="/admin/vendors">Vendors</a><a href="/admin/requests">Access requests</a><a href="/admin/audit">Audit log</a>{% endif %}
- {% if auth.role in ('admin','owner') %}<a href="/owner">My controls</a><a href="/reviews">Reviews</a>{% endif %}
- {% if auth.role in ('admin','owner','employee') %}<a href="/policies">Policies</a><a href="/training">Training</a>{% endif %}
- {% if auth.role == 'auditor' %}<a href="/auditor">Auditor workspace</a>{% endif %}
- {% if auth.role == 'vendor' %}<a href="/vendor">Questionnaires</a>{% endif %}
- {% if auth.role == 'guest' %}<a href="/trust/downloads">My downloads</a>{% endif %}
- <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sign out</button></form>
-{% else %}<a href="/login">Sign in</a>{% endif %}
-</header>
-<main>
-{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
-{% block body %}{% endblock %}
-<p class="muted">Readiness information only. This is not an audit opinion.</p>
-</main></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Trust portal{% endblock %} – {{ client_name }} security portal</title>
+<link rel="preload" href="/static/fonts/Newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/dossier.css">
+<script src="/static/vendor/gsap-3.15.1.min.js" defer></script><script src="/static/portal.js" defer></script></head>
+<body{% if not has_index %} class="narrow"{% endif %}>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast{% if not auth %} simple{% elif auth.role == 'admin' %} many{% endif %}"><div class="mast-in">
+  <a class="mark" href="{{ home_for(auth.role if auth else None) if auth else '/' }}">{{ client_name }} <em>security portal</em></a>
+  <nav aria-label="Portal">{% for l in links %}{{ link(l, path, counts) }}{% endfor %}</nav>
+  {% if auth %}
+  <div class="who">
+    {% if own %}
+    <details class="acct"><summary>{{ who }}</summary>
+      <div class="acct-sheet"><p>Your own work</p>{% for l in own %}{{ link(l, path, counts) }}{% endfor %}</div></details>
+    {% else %}<span>{{ who }}</span>{% endif %}
+    <form method="post" action="/logout">{{ csrf_field(csrf) }}<button type="submit">Sign out</button></form>
+  </div>
+  <details class="menu"><summary>Menu</summary><div class="sheet">
+    {% for l in links %}{{ link(l, path, counts) }}{% endfor %}
+    {% if own %}<p>Your own work</p>{% for l in own %}{{ link(l, path, counts) }}{% endfor %}{% endif %}
+    <form method="post" action="/logout">{{ csrf_field(csrf) }}<button type="submit">Sign out{% if auth.user["name"] %} ({{ auth.user["name"] }}){% endif %}</button></form>
+  </div></details>
+  {% endif %}
+</div></header>
+<div class="page{% if not has_index %} no-index{% endif %}{% if not has_margin %} no-margin{% endif %}">
+  {% if has_index %}<nav class="index" aria-label="On this page">{{ index_html }}</nav>{% endif %}
+  <main class="col" id="main">
+    {{ flash_msg(flash) }}
+    {% block body %}{% endblock %}
+  </main>
+  {% if has_margin %}<aside class="margin" aria-label="Notes">{{ margin_html }}</aside>{% endif %}
+</div>
+<footer class="foot"><p>Readiness information, not an audit opinion.</p></footer>
+</body></html>

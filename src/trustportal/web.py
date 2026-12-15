@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +27,31 @@ def md_html(text: str) -> Markup:
 
 
 templates.env.filters["md"] = md_html
+log = logging.getLogger("trustportal.web")
+
+
+# Template globals import views/auth lazily: both import this module, so a top-level import would be a cycle.
+def _nav_links(role):
+    from .views import nav_links
+    return nav_links(role)
+
+
+def _nav_counts(request) -> dict:
+    """Open-item counts for the masthead; a failure here must never break the page being rendered."""
+    try:
+        from .views import nav_counts
+        return nav_counts(request)
+    except Exception as exc:        # noqa: BLE001 - navigation is decoration
+        log.warning("nav counts unavailable: %s", type(exc).__name__)
+        return {}
+
+
+def _home_for(role):
+    from .auth import home_for
+    return home_for(role) if role else "/login"
+
+
+templates.env.globals.update(nav_links=_nav_links, nav_counts=_nav_counts, home_for=_home_for)
 
 
 class NeedLogin(Exception):
@@ -150,6 +176,8 @@ def render(request: Request, name: str, status_code: int = 200, forms: bool = Fa
         auth = auth_optional(request)
     except HTTPException:
         pass
+    if auth is not None:
+        request.state.auth = auth        # lets nav_counts work on pages that use auth_optional (and on error pages)
     flash = sessions.pop_flash(p, sess) if sess else None
     c = p.ctx()
     base = {"request": request, "csrf": sess.csrf if sess else "", "auth": auth, "flash": flash,

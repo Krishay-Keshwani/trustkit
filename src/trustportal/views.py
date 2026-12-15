@@ -66,7 +66,7 @@ def my_tasks(p: Portal, user: dict, today: date) -> tuple[list[TaskItem], list[d
             continue
         try:
             due = policy_due(pol["approved_at"], user["created_at"], pdays, today)
-        except ValueError:
+        except (ValueError, TypeError):
             log.warning("skipping policy task with malformed date: policy=%s", pol["id"])
             continue
         items.append(TaskItem("policy", pol["id"], pol["title"], f"Policy, version {pol['version']}",
@@ -82,7 +82,7 @@ def my_tasks(p: Portal, user: dict, today: date) -> tuple[list[TaskItem], list[d
             continue
         try:
             due = training_due(user["created_at"], tdays, today)
-        except ValueError:
+        except (ValueError, TypeError):
             log.warning("skipping training task with malformed date: module=%s", mod.id)
             continue
         items.append(TaskItem("training", mod.id, mod.title, f"Training, {len(mod.questions)} questions",
@@ -151,8 +151,45 @@ def nav_counts(request) -> dict[str, int]:
         out["tasks"] = len(tasks_for(request)[0])
     if a.role in _STAFF_ROLES:
         st = status_for(request)["controls"]
-        out["controls"] = sum(1 for x in my_controls(p, a) if st[x.id]["status"] in NOT_OK)
+        out["controls"] = sum(1 for x in my_controls(p, a, ctx_for(request)) if st[x.id]["status"] in NOT_OK)
         out["reviews"] = sum(len(ar.undecided(camp)) for camp in ar.list_campaigns(ctx_for(request))
                              if camp.status == "open" and may_review(a, camp))
     request.state._nav = out
     return out
+
+
+# ------------------------------------------------------------------ navigation (masthead and menu)
+NavLink = tuple[str, str, str | None]          # (href, label, key into nav_counts or None)
+
+_TASKS = ("/tasks", "Your tasks", "tasks")
+_POLICIES = ("/policies", "Policies", None)
+_TRAINING = ("/training", "Training", None)
+_CONTROLS = ("/owner", "My controls", "controls")
+_REVIEWS = ("/reviews", "Access reviews", "reviews")
+
+
+def nav_links(role: str | None) -> tuple[list[NavLink], list[NavLink]]:
+    """(masthead links, the person's own staff links for the name menu) for a role; None = signed out.
+
+    Mirrors the `require()` rules of each route: a link is shown only if the role may already open the page.
+    """
+    if role is None:
+        return [("/", "Trust center", None), ("/login", "Sign in", None)], []
+    if role == "employee":
+        return [_TASKS, _POLICIES, _TRAINING], []
+    if role == "owner":
+        return [_TASKS, _POLICIES, _TRAINING, _CONTROLS, _REVIEWS], []
+    if role == "admin":
+        return ([("/admin", "Readiness", None), ("/admin/users", "People", None),
+                 ("/admin/policies", "Policy approvals", None), ("/admin/campaigns", "Reviews", None),
+                 ("/admin/vendors", "Vendors", None), ("/admin/requests", "Requests", None),
+                 ("/admin/audit", "Audit log", None)],
+                [_TASKS, _POLICIES, _TRAINING, _CONTROLS, _REVIEWS])
+    if role == "auditor":
+        return [("/auditor", "Overview", None), ("/auditor/evidence", "Evidence", None),
+                ("/auditor/audits", "Requests", None)], []
+    if role == "vendor":
+        return [("/vendor", "Questionnaires", None)], []
+    if role == "guest":
+        return [("/trust/downloads", "My downloads", None)], []
+    return [("/", "Trust center", None)], []

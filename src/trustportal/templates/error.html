@@ -1,1 +1,21 @@
-{% extends "base.html" %}{% block body %}<h1>{{ code }}</h1><p class="err">{{ detail }}</p>{% endblock %}
+{% extends "base.html" %}
+{% set headline = {403: "This page is not part of your role.", 404: "Page not found.",
+                   500: "Something went wrong on our side."}.get(code, "This request could not be completed.") -%}
+{% block title %}{{ headline }}{% endblock %}
+{% block body %}
+<div class="errorpage">
+  <p class="dateline">Error {{ code }}</p>
+  <h1>{{ headline }}</h1>
+  <p class="stand">
+    {% if code == 403 %}You cannot open this page with your current access. If you think that is wrong, ask your administrator.
+    {% elif code == 404 %}The address may be mistyped, or the page may have moved.
+    {% elif code == 500 %}The request did not finish. Try again in a moment; if it keeps happening, tell your administrator.
+    {% else %}The portal could not act on that request.{% endif %}
+  </p>
+  {% if detail and code != 404 and code != 500 %}<p class="reason">Reason given: {{ detail }}.</p>{% endif %}
+  <div class="actions">
+    {% if auth %}<a class="btn btn-primary" href="{{ home_for(auth.role) }}">Go to your home page</a>
+    {% else %}<a class="btn btn-primary" href="/login">Sign in</a><a class="btn btn-plain" href="/">Trust center</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

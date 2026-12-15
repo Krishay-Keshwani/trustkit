@@ -41,3 +41,6 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "ui: browser proof of the portal UI (Playwright Chromium; skipped where it cannot launch)",
+]

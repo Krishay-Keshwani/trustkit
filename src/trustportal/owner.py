@@ -16,8 +16,8 @@ router = APIRouter()
 UPLOAD_SUFFIXES = TEXT_SUFFIXES | {".pdf", ".png", ".jpg", ".jpeg", ".docx", ".xlsx", ".pptx"}
 
 
-def my_controls(p, a: Auth) -> list:
-    c = p.ctx()
+def my_controls(p, a: Auth, ctx=None) -> list:
+    c = ctx if ctx is not None else p.ctx()
     ctls = c.catalog.controls_for(c.program.frameworks)
     if a.role == "admin":
         return ctls

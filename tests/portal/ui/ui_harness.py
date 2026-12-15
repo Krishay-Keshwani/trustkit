@@ -1,0 +1,275 @@
+"""Browser proof harness for the portal UI: a real `trust portal serve` process on a free loopback port, a
+synthetic client (example.com users for every role) and Playwright helpers.
+
+Never prints or logs sign-in codes or TOTP secrets: they are read, used and dropped.
+"""
+from __future__ import annotations
+
+import glob
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+import pyotp
+import pytest
+
+from trustkit.cli import main
+
+HERE = Path(__file__).resolve().parent
+SHOTS = HERE / "_shots"
+AXE = HERE / "axe.min.js"
+CLIENT_NAME = "Demo <b>Co</b>"            # proves escaping of client-supplied text in every page
+LONG_TITLE = "Acceptable Use Policy for Company Devices, Accounts and Data"
+assert len(LONG_TITLE) == 60
+PASSWORDLESS_ROLES = ("employee", "owner", "admin", "auditor", "vendor", "guest")
+EMAILS = {role: f"{role}@example.com" for role in PASSWORDLESS_ROLES}
+NAMES = {"employee": "Priya Nair", "owner": "Omar Haddad", "admin": "Alice Admin", "auditor": "Ada Auditor",
+         "vendor": "Vera Vendor", "guest": "Gus Guest"}
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def chromium_available() -> bool:
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            p.chromium.launch(headless=True).close()
+        return True
+    except Exception:       # missing package, missing browser binary, no sandbox: skip rather than fail
+        return False
+
+
+class UiServer:
+    """Handle on the running portal: base URL, seeded users, and a code/TOTP cache. Secrets stay private."""
+
+    def __init__(self, base: str, client_dir: Path):
+        self.base, self.client_dir = base, client_dir
+        self.emails = dict(EMAILS)
+        self._totp: dict[str, str] = {}
+        self._cookies: dict[str, list[dict]] = {}
+
+    def emailed_code(self, email: str) -> str:
+        for _ in range(60):
+            for f in sorted(glob.glob(str(self.client_dir / "portal" / "outbox" / "*.eml")), key=os.path.getmtime,
+                            reverse=True):
+                text = Path(f).read_text(encoding="utf-8", errors="ignore")
+                m = re.search(r"(?<!\d)(\d{6})(?!\d)", text.split("\n\n", 1)[-1]) if email in text else None
+                if m:
+                    return m.group(1)
+            time.sleep(0.25)
+        raise AssertionError("no sign-in code was mailed")
+
+
+@pytest.fixture(scope="session")
+def ui_server(tmp_path_factory):
+    home = tmp_path_factory.mktemp("ui-home")
+    slug = "demo-ui"
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("TRUST_HOME", str(home))
+        mp.delenv("TRUST_CONTENT", raising=False)
+        assert main(["--no-git", "client", "init", slug, "--name", CLIENT_NAME, "--frameworks", "soc2-2017"]) == 0
+        assert main(["--no-git", "policy", "init", slug]) == 0
+        cdir = home / "clients" / slug
+        pol = cdir / "policies" / "acceptable-use.md"
+        pol.write_text(pol.read_text(encoding="utf-8").replace('title: "Acceptable Use Policy"',
+                                                              f'title: "{LONG_TITLE}"', 1), encoding="utf-8")
+        assert main(["--no-git", "policy", "approve", slug, "POL-103", "--by", "CEO"]) == 0
+        from trustportal.core import Portal
+        p = Portal(cdir, slug)
+        for role in ("employee", "owner", "admin", "auditor", "vendor", "guest"):
+            p.add_user(EMAILS[role], role, name=NAMES[role],
+                       owner_roles=["Head of IT"] if role == "owner" else None,
+                       expires_at="2099-12-31" if role in ("auditor", "guest") else None,
+                       vendor_name="Example Vendor Ltd" if role == "vendor" else None)
+    port = _free_port()
+    env = {**os.environ, "TRUST_HOME": str(home), "PYTHONUNBUFFERED": "1"}
+    env.pop("TRUST_CONTENT", None)
+    proc = subprocess.Popen([sys.executable, "-m", "trustkit.cli", "portal", "serve", slug, "--port", str(port)],
+                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(160):
+            try:
+                if httpx.get(base + "/login", timeout=1).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            if proc.poll() is not None:
+                pytest.fail("portal exited early")
+            time.sleep(0.25)
+        else:
+            pytest.fail("portal did not start")
+        yield UiServer(base, cdir)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+@pytest.fixture(scope="session")
+def browser():
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        yield b
+        b.close()
+
+
+class Probe:
+    """What a page has reported so far: console problems, failed requests, last document status."""
+
+    def __init__(self):
+        self.console: list[str] = []
+        self.failed: list[str] = []
+        self.errors: list[str] = []
+        self.status: int | None = None
+
+
+@pytest.fixture
+def page(browser, ui_server):
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=ui_server.base)
+    ctx.add_init_script("""
+        window.__csp = [];
+        document.addEventListener('securitypolicyviolation', e =>
+            window.__csp.push(e.violatedDirective + ' ' + (e.blockedURI || 'inline')));
+    """)
+    pg = ctx.new_page()
+    probe = Probe()
+    pg.probe = probe
+    pg.on("console", lambda m: probe.console.append(
+        f"{m.type}: {m.text[:200]} @ {m.location.get('url', '')}") if m.type in ("error", "warning") else None)
+    pg.on("pageerror", lambda e: probe.errors.append(str(e)[:200]))
+    pg.on("requestfailed", lambda r: probe.failed.append(f"{r.method} {r.url}"))
+
+    def on_response(r):
+        if r.request.is_navigation_request() and r.frame == pg.main_frame:
+            probe.status = r.status              # the document itself (a deliberate 403/404 is not a failure)
+        elif r.status >= 400:
+            probe.failed.append(f"{r.status} {r.url}")
+
+    def on_request(r):
+        if r.is_navigation_request() and r.frame == pg.main_frame:     # a new document: start its report afresh
+            probe.console.clear(), probe.failed.clear(), probe.errors.clear()
+
+    pg.on("request", on_request)
+    pg.on("response", on_response)
+    pg.ui_server = ui_server
+    yield pg
+    ctx.close()
+
+
+def signed_in(page, role: str):
+    """Sign in as the seeded user for `role` through the real forms. The first sign-in per role goes through the
+    email-code (and, for admin, authenticator) pages; later calls re-use that session's cookie because an
+    authenticator code can only be used once."""
+    srv: UiServer = page.ui_server
+    email = srv.emails[role]
+    if role in srv._cookies:
+        page.context.add_cookies(srv._cookies[role])
+        return page
+    page.goto("/login")
+    page.fill('form[action="/login/email"] input[name="email"]', email)
+    page.click('form[action="/login/email"] button[type="submit"], form[action="/login/email"] button:not([type])')
+    page.wait_for_url("**/login/code")
+    page.fill('input[name="code"]', srv.emailed_code(email))
+    page.click('form[action="/login/code"] button[type="submit"], form[action="/login/code"] button:not([type])')
+    if role == "admin":
+        page.wait_for_url("**/login/totp")
+        m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page.content())
+        assert m, "authenticator enrolment page has no key"
+        secret = m.group(1)
+        page.fill('input[name="code"]', pyotp.TOTP(secret).now())
+        page.click('form[action="/login/totp"] button[type="submit"], form[action="/login/totp"] button:not([type])')
+        del secret
+    page.wait_for_load_state("networkidle")
+    assert "/login" not in page.url, f"sign-in as {role} did not complete (at {page.url.split('?')[0]})"
+    srv._cookies[role] = [c for c in page.context.cookies() if c["name"].endswith("session")]
+    return page
+
+
+WIDTHS = (320, 390, 768, 1024, 1440)
+SHOT_LIGHT = (1440, 1024, 768, 390)
+SHOT_DARK = (1440, 390)
+AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]
+_AXE_JS: list[str] = []
+
+
+def _axe(page) -> list[dict]:
+    if not _AXE_JS:
+        _AXE_JS.append(AXE.read_text(encoding="utf-8"))
+    page.evaluate(_AXE_JS[0])          # CDP evaluate is not subject to the page's CSP (no inline script needed)
+    return page.evaluate(
+        "axe.run(document, {runOnly: {type: 'tag', values: %s}}).then(r => r.violations.map(v => "
+        "({id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(' ')})))" % AXE_TAGS)
+
+
+def check_page(page, name: str, status: int = 200):
+    """Everything the portal promises about one rendered page. Collects all problems, then fails once."""
+    probe: Probe = page.probe
+    problems: list[str] = []
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(1600)        # let the settle-in motion finish before measuring contrast
+    if probe.status != status:
+        problems.append(f"status {probe.status}, expected {status}")
+    doc = page.url
+    for c in probe.console:
+        if "Failed to load resource" in c and f"@ {doc}" in c and status >= 400:
+            continue                    # the browser's own note about the (intended) error document
+        problems.append("console " + c)
+    problems += [f"page error {e}" for e in probe.errors]
+    problems += [f"failed request {f}" for f in probe.failed]
+    csp = page.evaluate("window.__csp || []")
+    problems += [f"CSP violation {v}" for v in csp]
+
+    for fam in ("Newsreader", "Instrument Sans"):
+        ok = page.evaluate("""async (fam) => {
+            try { await document.fonts.load('16px "' + fam + '"'); } catch (e) { return false; }
+            return [...document.fonts].some(f => f.family.replace(/"/g, '') === fam && f.status === 'loaded')
+                   && document.fonts.check('16px "' + fam + '"');
+        }""", fam)
+        if not ok:
+            problems.append(f"font not loaded: {fam}")
+
+    for w in WIDTHS:
+        page.set_viewport_size({"width": w, "height": 900})
+        page.wait_for_timeout(120)
+        sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+        if sw > iw:
+            wide = page.evaluate("""(iw) => [...document.querySelectorAll('body *')]
+                .filter(e => e.getBoundingClientRect().right > iw + 1).slice(0, 3)
+                .map(e => e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : ''))""", iw)
+            problems.append(f"horizontal overflow at {w}px: scrollWidth {sw} > {iw} (e.g. {', '.join(wide)})")
+
+    SHOTS.mkdir(exist_ok=True)
+
+    def shoot(w, scheme):
+        page.set_viewport_size({"width": w, "height": 900})
+        page.wait_for_timeout(120)
+        page.screenshot(path=str(SHOTS / f"{name}-{w}-{scheme}.png"), full_page=True)
+
+    page.emulate_media(color_scheme="light")
+    for w in SHOT_LIGHT:
+        shoot(w, "light")
+    for scheme, w in (("light", 1440), ("light", 390), ("dark", 1440)):
+        page.emulate_media(color_scheme=scheme)
+        page.set_viewport_size({"width": w, "height": 900})
+        page.wait_for_timeout(150)
+        for v in _axe(page):
+            problems.append(f"axe[{w}/{scheme}] {v['id']} ({v['impact']}, {v['n']} nodes) first: {v['first']}")
+    page.emulate_media(color_scheme="dark")
+    for w in SHOT_DARK:
+        shoot(w, "dark")
+    page.emulate_media(color_scheme="light")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    assert not problems, f"{name}: " + "; ".join(problems)

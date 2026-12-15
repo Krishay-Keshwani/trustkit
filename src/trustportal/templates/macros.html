@@ -1,2 +1,56 @@
+{#- Dossier components. Raw status tokens stay in the markup as classes; words and shapes come from here. -#}
 {% macro csrf_field(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
-{% macro status(s) %}<span class="{{ s }}">{{ s }}</span>{% endmacro %}
+
+{% macro mark(token) -%}
+{%- set shape = {'pass': 'pass', 'approved': 'pass', 'fail': 'fail', 'stale': 'stale', 'no-evidence': 'need',
+                 'pending': 'need', 'manual': 'manual', 'error': 'error'}.get(token, 'stale') -%}
+<i class="mk {{ shape }}" aria-hidden="true"></i>
+{%- endmacro %}
+
+{% macro status(token) -%}
+{%- set words = {'pass': 'Passing', 'fail': 'Failing', 'stale': 'Out of date', 'no-evidence': 'Needs evidence',
+                 'manual': 'Manual check', 'error': 'Check could not run', 'approved': 'Approved',
+                 'pending': 'Pending'} -%}
+<span class="status {{ token }}">{{ mark(token) }}{{ words.get(token, token) }}</span>
+{%- endmacro %}
+
+{% macro page_head(dateline, h1, stand=None) -%}
+{% if dateline %}<p class="dateline">{{ dateline }}</p>{% endif %}
+<h1>{{ h1 }}</h1>
+{% if stand %}<p class="stand">{{ stand }}</p>{% endif %}
+{%- endmacro %}
+
+{#- {% call section("todo", "To do", "Overdue first") %}...{% endcall %} -#}
+{% macro section(id, title, scope=None) -%}
+<section id="{{ id }}" aria-labelledby="{{ id }}-h">
+  <div class="sh"><h2 id="{{ id }}-h">{{ title }}</h2>{% if scope %}<p>{{ scope }}</p>{% endif %}</div>
+  {{ caller() }}
+</section>
+{%- endmacro %}
+
+{% macro empty(title, text, action_href=None, action_label=None) -%}
+<div class="empty"><p class="t">{{ title }}</p><p>{{ text }}</p>
+{% if action_href and action_label %}<a class="btn btn-plain" href="{{ action_href }}">{{ action_label }}</a>{% endif %}</div>
+{%- endmacro %}
+
+{#- Extra HTML attributes are passed as keyword arguments (required=True, autocomplete="email", maxlength=254). -#}
+{% macro field(name, label, type='text', help=None, error=None, value='') -%}
+{%- set id = kwargs.get('id', 'f-' ~ name) -%}
+{%- set described = ((id ~ '-help') if help else '') ~ (' ' if help and error else '') ~ ((id ~ '-err') if error else '') -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ id }}">{{ label }}</label>
+  <input id="{{ id }}" name="{{ name }}" type="{{ type }}"{% if value != '' and value is not none %} value="{{ value }}"{% endif %}
+    {%- if described %} aria-describedby="{{ described }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}
+    {%- for k, v in kwargs.items() if k != 'id' %}{% if v is sameas true %} {{ k }}{% elif v is not none and v is not sameas false %} {{ k }}="{{ v }}"{% endif %}{% endfor %}>
+  {% if error %}<p class="error" id="{{ id }}-err">{{ error }}</p>{% endif %}
+  {% if help %}<p class="help" id="{{ id }}-help">{{ help }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro flash(msg) -%}
+{% if msg %}<div class="flash" role="status"><p>{{ msg }}</p></div>{% endif %}
+{%- endmacro %}
+
+{% macro colophon(text) -%}
+<p class="colophon">{{ text }}</p>
+{%- endmacro %}
