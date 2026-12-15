@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -147,7 +148,7 @@ def test_cli_live_mode_with_mock_records_answers(golden, tmp_path, capsys):
 def test_script_is_runnable_and_json_flag(golden, tmp_path):
     f = tmp_path / "a.json"
     f.write_text(json.dumps(perfect(golden)), encoding="utf-8")
-    p = subprocess.run(["uv", "run", "python", str(ROOT / "tools" / "run_evals.py"), "--dry-run", "--answers", str(f), "--json"],
+    p = subprocess.run([sys.executable, str(ROOT / "tools" / "run_evals.py"), "--dry-run", "--answers", str(f), "--json"],
                        cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert p.returncode == 0, p.stderr
     assert json.loads(p.stdout)["verdict"] == "PASS"
