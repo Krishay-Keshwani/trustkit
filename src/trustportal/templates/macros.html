@@ -29,7 +29,7 @@
 {%- endmacro %}
 
 {% macro empty(title, text, action_href=None, action_label=None) -%}
-<div class="empty"><p class="t">{{ title }}</p><p>{{ text }}</p>
+<div class="empty">{% if title %}<p class="t">{{ title }}</p>{% endif %}<p>{{ text }}</p>
 {% if action_href and action_label %}<a class="btn btn-plain" href="{{ action_href }}">{{ action_label }}</a>{% endif %}</div>
 {%- endmacro %}
 

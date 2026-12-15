@@ -33,7 +33,7 @@ def _short_date(iso: str) -> str:
 def your_tasks(request: Request, a: Auth = Depends(require("employee", "owner", "admin"))):
     p = portal_of(request)
     today = p.now().date()
-    items, done = tasks_for(request)                      # also what the masthead count uses: computed once
+    items, done = tasks_for(request, today)                      # also what the masthead count uses: computed once
     company = p.ctx().program.name
     pols = content.policies(p)
     why = {t.id: policy_purpose(pols[t.id]["body"], company) for t in items if t.kind == "policy" and t.id in pols}

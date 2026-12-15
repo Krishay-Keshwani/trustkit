@@ -50,7 +50,7 @@ def _signed_sid(portal: Portal, cookie: str | None) -> str | None:
     if not cookie or "." not in cookie:
         return None
     sid, _, sig = cookie.rpartition(".")
-    if hmac.compare_digest(sig.encode("utf-8", "surrogateescape"), _sig(portal, sid).encode()):
+    if hmac.compare_digest(sig.encode("utf-8", "replace"), _sig(portal, sid).encode()):
         return sid
     return None
 

@@ -131,10 +131,13 @@ def my_record(p: Portal, user: dict) -> dict[str, int]:
 
 
 def meter_width(done: int, total: int) -> str:
-    """CSS class for a meter fill ('w65'): the share rounded to the nearest 5%. CSP forbids a style attribute."""
+    """CSS class for a meter fill ('w65'): the share rounded to the nearest 5%, at least w5 once anything is done.
+    CSP forbids a style attribute."""
     if total <= 0:
         return "w0"
-    return f"w{int(100 * max(0, min(done, total)) / total / 5 + 0.5) * 5}"
+    done = max(0, min(done, total))
+    width = int(100 * done / total / 5 + 0.5) * 5
+    return f"w{max(width, 5) if done else width}"           # some progress never shows as an empty bar
 
 
 def policy_purpose(body: str, company: str) -> str:
@@ -167,12 +170,13 @@ def ctx_for(request):
     return c
 
 
-def tasks_for(request) -> tuple[list[TaskItem], list[dict]]:
-    """my_tasks for the authenticated user; computed once per request (shared by nav and /tasks)."""
+def tasks_for(request, today: date | None = None) -> tuple[list[TaskItem], list[dict]]:
+    """my_tasks for the authenticated user; computed once per request (shared by nav and /tasks). `today` lets a
+    caller that also shows the date use the same day; the first computation in a request wins (one day per request)."""
     cached = getattr(request.state, "_tasks", None)
     if cached is None:
         p = portal_of(request)
-        cached = my_tasks(p, request.state.auth.user, p.now().date())
+        cached = my_tasks(p, request.state.auth.user, today or p.now().date())
         request.state._tasks = cached
     return cached
 
