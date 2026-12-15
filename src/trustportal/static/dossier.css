@@ -173,10 +173,10 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .btn-plain:hover { border-color: var(--ink); color: var(--ink); }
 .field { display: grid; gap: 8px; margin-top: 28px; }
 .field label { font-size: 14px; font-weight: 600; }
-.field input { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.field input, .field select { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
 .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }      /* the UA grey fails 4.5:1 on the dark sheet */
-.field input:hover { border-color: var(--ink-3); }
-.field input:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
+.field input:hover, .field select:hover { border-color: var(--ink-3); }
+.field input:focus, .field select:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
 .field .help { font-size: 14px; color: var(--ink-3); }
 
 /* ---------- readiness: frameworks ---------- */
@@ -251,6 +251,79 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .done li { align-items: baseline; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
 .done li .mk { margin: 7px 0 0 4px; }
 .done li span:last-child { font-size: 14px; color: var(--ink-3); white-space: nowrap; }
+
+/* ---------- policies and training: rows, the reading column, the quiz ---------- */
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-items: start; padding: 26px 0; border-bottom: 1px solid var(--rule); }
+.row h3 { font-family: var(--serif); font-size: 24px; line-height: 1.2; font-weight: 500; font-variation-settings: "opsz" 30; text-wrap: balance; }
+.row h3 a, .side a:not(.btn), .acked a:not(.btn) { color: var(--ink); text-decoration-color: var(--act); text-decoration-thickness: 1.5px; }
+.row h3 a:hover, .side a:not(.btn):hover { color: var(--act); }
+.row .meta { margin-top: 6px; font-size: 14px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.side { display: grid; justify-items: end; gap: 10px; text-align: right; font-size: 14px; }
+.st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
+.st.over { color: var(--fail); } .st.soon { color: var(--need); }
+.acked p + p { margin-top: 8px; color: var(--ink-2); }
+.acked .btn { margin-top: 18px; }
+.ackform .help { margin-bottom: 18px; font-size: 14px; color: var(--ink-3); max-width: 56ch; }
+
+.prose { margin-top: 40px; font-family: var(--serif); font-size: 19px; line-height: 1.65; font-variation-settings: "opsz" 20; }
+.prose > :first-child { margin-top: 0; }
+.prose :is(p, ul, ol, blockquote, pre, table) { margin: 1em 0 0; }
+.prose :is(h1, h2, h3, h4) { margin: 1.9em 0 0; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.prose h1 { font-size: 33px; } .prose h2 { padding-top: 14px; border-top: 1px solid var(--rule-2); font-size: 27px; }
+.prose h3 { font-size: 22px; } .prose h4 { font: 600 16px/1.3 var(--sans); }
+.prose :is(ul, ol) { padding-left: 1.4em; }
+.prose li + li { margin-top: .4em; }
+.prose blockquote { margin-left: 0; padding-left: 18px; border-left: 3px solid var(--rule-2); color: var(--ink-2); }
+.prose a { color: var(--ink); text-decoration-color: var(--act); text-decoration-thickness: 1.5px; }
+.prose a:hover { color: var(--act); }
+.prose code { padding: 1px 5px; background: var(--act-wash); border-radius: 3px; }
+.prose pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 var(--mono); }
+.prose pre code { padding: 0; background: none; }
+.prose table { width: 100%; border-collapse: collapse; font: 15px/1.45 var(--sans); }
+.prose :is(th, td) { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
+.prose th { font-size: 13px; color: var(--ink-3); border-bottom-color: var(--ink); }
+.prose img { max-width: 100%; height: auto; }
+
+.quiz fieldset { min-width: 0; margin: 0; padding: 30px 0 14px; border: 0; border-bottom: 1px solid var(--rule); }
+.quiz fieldset:first-of-type { padding-top: 22px; }
+.quiz legend { display: grid; grid-template-columns: 40px minmax(0, 1fr); width: 100%; padding: 0; font-family: var(--serif); font-size: 21px; line-height: 1.3; font-weight: 500; font-variation-settings: "opsz" 24; }
+.quiz .qn { color: var(--ink-3); font-variant-numeric: lining-nums; }
+.opt { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 11px 8px 11px 40px; min-height: 44px; font-size: 16px; font-weight: 400; line-height: 1.45; cursor: pointer; transition: background-color .15s var(--ease); }
+.opt:hover { background: var(--act-wash); }
+.opt input { flex: none; margin: 1px 0 0; }
+.quiz .btn { margin-top: 32px; }
+.quiz .acked { margin-bottom: 8px; }
+
+/* ---------- My controls: a control as a finding, with its checks and the upload form ---------- */
+.finding.st-pass .no, .finding.st-excluded .no, .finding.st-n-a .no { color: var(--ink-3); }      /* the red numeral is for failing controls */
+.finding.st-no-evidence .no { color: var(--need); } .finding.st-stale .no { color: var(--stale); }
+.finding h3 .cid { display: block; margin-bottom: 4px; font: 600 13px/1.2 var(--sans); letter-spacing: 0; color: var(--ink-3); font-variant-numeric: lining-nums; }
+.finding .meta.set { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.finding .since { display: inline-flex; align-items: center; gap: 6px; color: var(--fail); font-weight: 600; }
+.finding .since b { color: inherit; }
+.specs { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.specs li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.specs .what b { color: var(--ink); font-weight: 600; font-variant-numeric: lining-nums; }
+.specs .ev { color: var(--ink-3); white-space: nowrap; font-variant-numeric: lining-nums; }
+.upload { margin-top: 18px; }
+.upload summary { list-style: none; width: fit-content; }
+.upload summary::-webkit-details-marker { display: none; }
+.upload form { margin-top: 4px; max-width: var(--form); }
+.upload .for { margin-top: 24px; font-size: 14px; color: var(--ink-2); }
+.upload .for b { color: var(--ink); }
+.upload .btn { margin-top: 24px; }
+.field input[type="file"] { padding: 10px 14px; font-size: 15px; line-height: 1.3; }
+@media (max-width: 860px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .side { justify-items: start; margin-top: 14px; text-align: left; }
+  .side .btn, .ackform .btn, .quiz .btn, .upload .btn { width: 100%; white-space: normal; padding-top: 12px; padding-bottom: 12px; line-height: 1.25; text-align: center; }
+  .prose { font-size: 18px; }
+  .opt { padding-left: 32px; }
+  .quiz legend { grid-template-columns: 32px minmax(0, 1fr); font-size: 20px; }
+  .specs li { grid-template-columns: minmax(0, 1fr); }
+  .upload summary { width: 100%; }
+}
 
 /* ---------- sign-in ---------- */
 .signin .col h1 { font-size: 54px; }

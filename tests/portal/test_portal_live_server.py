@@ -109,7 +109,7 @@ def test_real_server_employee_journey(live):
     session = [h for h in b.set_cookie_headers if h.startswith("__Host-tp_session=")][-1].lower()
     assert "httponly" in session and "secure" in session and "samesite=lax" in session and "path=/" in session
     page = b.get("/policies")
-    assert page.status_code == 200 and "Acceptable Use Policy" in page.text and "pending" in page.text
+    assert page.status_code == 200 and "Acceptable Use Policy" in page.text and "Read and acknowledge" in page.text and "Due " in page.text
     r = b.post("/policies/POL-103/ack", data={"csrf": b.csrf("/policies/POL-103"), "version": "1.0"})
     assert r.status_code == 303
     assert "acknowledged" in b.get("/policies").text

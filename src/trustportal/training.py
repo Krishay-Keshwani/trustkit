@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 
 from . import content
 from .core import Portal
+from .views import list_headline, module_page, module_rows, overdue_sentence
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -41,11 +42,13 @@ def record_training(p: Portal) -> list[dict]:
 
 @router.get("/training", response_class=HTMLResponse)
 def list_modules(request: Request, a: Auth = Depends(require(*STAFF))):
-    p = portal_of(request)
-    done = {r["module_id"]: r for r in p.db.q("SELECT * FROM training_completions WHERE user_id=?", (a.uid,))}
-    mods = [{"id": m.id, "title": m.title, "minutes": m.minutes, "pass_score": m.pass_score, "done": done.get(m.id)}
-            for m in content.training_modules(p).values()]
-    return render(request, "training.html", modules=mods)
+    rows = module_rows(request)                                       # read-only display model (views.py)
+    done = sum(1 for r in rows if r["completed"])
+    overdue = sum(1 for r in rows if r["state"] == "overdue")
+    minutes = sum(r["minutes"] for r in rows if not r["completed"])
+    return render(request, "training.html", modules=rows, minutes_left=minutes,
+                  headline=list_headline(done, len(rows), "course", "courses", "completed"),
+                  overdue_text=overdue_sentence(overdue))
 
 
 @router.get("/training/{mid}", response_class=HTMLResponse)
@@ -55,7 +58,7 @@ def view_module(mid: str, request: Request, a: Auth = Depends(require(*STAFF))):
     if not m:
         raise HTTPException(404, "module not found")
     done = p.db.one("SELECT * FROM training_completions WHERE user_id=? AND module_id=?", (a.uid, mid))
-    return render(request, "training_module.html", forms=True, m=m, done=done)
+    return render(request, "training_module.html", forms=True, m=m, done=done, info=module_page(request, m))
 
 
 @router.post("/training/{mid}")

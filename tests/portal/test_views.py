@@ -302,3 +302,145 @@ def test_non_string_user_date_is_skipped_not_fatal(env):
     u = _user(env, "typed@example.com")
     tasks, done = my_tasks(p, {**u, "created_at": None}, TODAY)           # TypeError, not ValueError
     assert tasks == [] and done == []
+
+
+# ------------------------------------------------------------------ owner_rows (My controls)
+def _ev(seq, day, **kw):
+    return {"seq": seq, "id": f"EV-{seq:06d}", "collected_at": f"2026-12-{day:02d}T08:00:00+00:00", **kw}
+
+
+DEVICES = {"dataset": "devices"}                     # makes the device checks applicable (they need that dataset)
+A1, A2 = "sql.devices.unencrypted", "sql.devices.stale_checkin_14d"      # END-01.A1 / END-01.A2, Head of IT
+
+
+def _fail(seq, day, check=A1, result="fail"):
+    return _ev(seq, day, check=check, result=result, source="sql")
+
+
+def _pass(seq, day, check=A1):
+    return _fail(seq, day, check, "pass")
+
+
+def _owner_rows(env, entries, roles=("Head of IT",)):
+    """owner_rows for a Head of IT owner over a hand-built evidence list (the store is replaced, nothing is written)."""
+    _clock(env)
+    p = env.portal
+    owner = _user(env, "own@example.com", "owner", owner_roles=list(roles))
+    c = p.ctx()
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=c.program,
+                                store=types.SimpleNamespace(entries=lambda: entries))
+    st = compute(c.catalog, c.program, entries, now=p.now())
+    return views.owner_rows(p, Auth(owner, None), st, ctx), st
+
+
+def _end01(rows):
+    return next(r for r in rows if r["id"] == "END-01")
+
+
+def test_owner_rows_first_failed_and_last_evidence(env):
+    # pass, fail, fail -> failing since the FIRST of the two fails; last evidence is the newest entry
+    rows, st = _owner_rows(env, [_ev(1, 1, **DEVICES), _pass(2, 2), _fail(3, 3), _fail(4, 4)])
+    r = _end01(rows)
+    assert st["controls"]["END-01"]["status"] == "fail"
+    assert r["first_failed"] == "2026-12-03T08:00:00+00:00"
+    assert r["last_evidence"] == {"id": "EV-000004", "collected_at": "2026-12-04T08:00:00+00:00"}
+    assert {"id", "title", "statement", "status", "frequency", "owner_role", "specs"} <= set(r)   # existing keys kept
+    assert [s["id"] for s in r["specs"]][:2] == ["END-01.A1", "END-01.A2"]
+
+    # fail, pass -> passing again: no failing-since date
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2), _pass(3, 3)])
+    r = _end01(rows)
+    assert r["first_failed"] is None and r["last_evidence"]["id"] == "EV-000003"
+
+
+def test_owner_rows_failing_run_edge_cases(env):
+    # an older failure that was fixed does not count; only the trailing run does
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2), _pass(3, 3), _fail(4, 5), _fail(5, 6)])
+    assert _end01(rows)["first_failed"] == "2026-12-05T08:00:00+00:00"
+    # 'could not run' is not a pass either
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _pass(2, 2), _fail(3, 3, result="error"), _fail(4, 4)])
+    assert _end01(rows)["first_failed"] == "2026-12-03T08:00:00+00:00"
+    # two checks: another check's later pass does not restart the clock of the one that keeps failing
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2), _pass(3, 3, A2), _fail(4, 4)])
+    assert _end01(rows)["first_failed"] == "2026-12-02T08:00:00+00:00"
+    # the earliest of the checks that are failing now
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2), _fail(3, 3, A2), _fail(4, 4)])
+    assert _end01(rows)["first_failed"] == "2026-12-02T08:00:00+00:00"
+    # no automated evidence at all: nothing failing; a manual upload is still the last evidence
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _ev(2, 7, spec="END-01.M1", source="portal")])
+    r = _end01(rows)
+    assert r["first_failed"] is None and r["last_evidence"] == {"id": "EV-000002", "collected_at": "2026-12-07T08:00:00+00:00"}
+    # a control with no evidence of any kind
+    rows, _ = _owner_rows(env, [])
+    assert all(r["last_evidence"] is None and r["first_failed"] is None for r in rows)
+    # a manual upload between failures does not break the run
+    rows, _ = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2), _ev(3, 3, spec="END-01.M1", source="portal"), _fail(4, 4)])
+    assert _end01(rows)["first_failed"] == "2026-12-02T08:00:00+00:00"
+
+
+def test_owner_rows_order_and_scope(env):
+    rows, st = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2)])
+    assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), key=lambda i: (st["controls"][i]["status"] == "pass", i))
+    assert any(r["id"] == "END-01" and r["status"] == "fail" for r in rows)
+    assert {r["owner_role"] for r in rows} == {"Head of IT"}
+    rows, _ = _owner_rows(env, [], roles=("No Such Role",))
+    assert rows == []
+
+
+def test_owner_rows_does_not_write(env):
+    _clock(env)
+    p = env.portal
+    owner = _user(env, "own@example.com", "owner", owner_roles=["Head of IT"])
+    c = p.ctx()
+    entries = [_ev(1, 1, **DEVICES), _fail(2, 2)]
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=c.program, store=types.SimpleNamespace(entries=lambda: entries))
+    st = compute(c.catalog, c.program, entries, now=p.now())
+
+    def snapshot():
+        return (p.ctx().store.entries(), p.db.one("SELECT COUNT(*) FROM audit_log")[0],
+                p.db.one("SELECT COUNT(*) FROM policy_acks")[0], p.db.one("SELECT COUNT(*) FROM users")[0])
+    before = snapshot()
+    views.owner_rows(p, Auth(owner, None), st, ctx)
+    assert snapshot() == before
+
+
+def test_list_headline_rules():
+    assert views.list_headline(4, 6, "policy", "policies", "acknowledged") == "You have acknowledged 4 of 6 policies."
+    assert views.list_headline(6, 6, "policy", "policies", "acknowledged") == "All 6 policies acknowledged."
+    assert views.list_headline(0, 1, "policy", "policies", "acknowledged") == "You have acknowledged 0 of 1 policy."
+    assert views.list_headline(1, 1, "policy", "policies", "acknowledged") == "The policy is acknowledged."
+    assert views.list_headline(0, 0, "policy", "policies", "acknowledged") == "No policies to acknowledge yet."
+    assert views.list_headline(1, 3, "course", "courses", "completed") == "You have completed 1 of 3 courses."
+    assert views.list_headline(3, 3, "course", "courses", "completed") == "All 3 courses completed."
+    assert views.list_headline(0, 0, "course", "courses", "completed") == "No courses to complete yet."
+
+
+def test_reading_body_keeps_one_h1_and_fills_company():
+    body = "# Acceptable Use\n\nFor {{COMPANY}} staff.\n\n# Part two\n\n```\n# not a heading\n```\n\n## Scope\n"
+    out = views.reading_body(body, "acceptable use", "Demo Co")
+    assert out.startswith("For Demo Co staff.") and "## Part two" in out and "\n# Part two" not in "\n" + out
+    assert "```\n# not a heading\n```" in out and "## Scope" in out
+    # a title that differs is kept, as a section heading
+    assert views.reading_body("# Other title\n\ntext", "Real title", "X").startswith("## Other title")
+    assert views.reading_body("no heading", "T", "X") == "no heading"
+
+
+def test_date_text():
+    assert views.date_text("2026-12-15T09:00:00+00:00") == "15 Dec"
+    assert views.date_text("2026-12-05", True) == "5 Dec 2026"
+    assert views.date_text(date(2027, 1, 3), True) == "3 Jan 2027"
+    assert views.date_text("") == "" and views.date_text(None) == "" and views.date_text("not a date") == ""
+
+
+def test_owner_headline_rules():
+    assert views.owner_headline([], "owner") == "No controls are assigned to you."
+    ok = [{"status": "pass"}] * 3
+    assert views.owner_headline(ok, "owner") == "All 3 of your controls are passing."
+    assert views.owner_headline(ok + [{"status": "fail"}], "owner") == "One of your 4 controls needs attention."
+    assert views.owner_headline(ok + [{"status": "fail"}, {"status": "stale"}], "owner") == "Two of your 5 controls need attention."
+    assert views.owner_headline(ok + [{"status": "fail"}], "admin") == "One of the 4 controls needs attention."
+    assert views.owner_headline([{"status": "pass"}], "owner") == "Your one control is passing."
+    assert views.owner_headline([{"status": "fail"}], "owner") == "Your one control needs attention."
+    assert views.owner_headline([{"status": "fail"}, {"status": "no-evidence"}], "owner") == "All 2 of your controls need attention."
+    assert views.owner_headline([{"status": "no-evidence"}] * 12, "admin") == "All 12 controls need attention."
+    assert views.owner_headline([{"status": "pass"}, {"status": "excluded"}], "owner") == "None of your 2 controls needs attention."

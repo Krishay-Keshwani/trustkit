@@ -425,3 +425,82 @@ def test_tasks_page(page):
     finally:
         for f, text in saved.items():
             f.write_text(text, encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------------------------- policies, training, My controls
+def test_staff_pages(page):
+    """Employee: policies, reader, training, module (then the acknowledged/completed states); owner: My controls with a
+    failing automated check seeded through the evidence store the same way `trust check` writes it."""
+    from trustkit import content as tk_content
+    from trustkit.evidence import EvidenceStore
+    srv = page.ui_server
+
+    signed_in(page, "employee")
+    page.goto("/policies")
+    assert page.locator("h1").count() == 1 and page.locator("ul.rows li.row").count() >= 1
+    assert page.locator("ul.rows li.row").first.locator("a").count() >= 1
+    check_page(page, "policies")
+    page.locator("ul.rows li.row a").first.click()
+    page.wait_for_url(re.compile(r".*/policies/POL-\d+$"))
+    assert page.locator("main h1").count() == 1
+    assert page.locator("form[action$='/ack'] button.btn-primary").inner_text().strip() == "I have read and acknowledge this policy"
+    assert page.locator("div.prose").count() == 1 and page.locator(".margin").inner_text().count("Version") >= 1
+    width = page.evaluate("document.querySelector('div.prose').getBoundingClientRect().width")
+    assert width <= 680.5, f"reading column is {width}px wide"
+    check_page(page, "policy")
+    page.goto("/training")
+    assert page.locator("ul.rows li.row").count() >= 1
+    check_page(page, "training")
+    page.goto("/training/security-awareness")
+    n = len(tk_content.load_training()["security-awareness"].questions)
+    assert page.locator("form[action='/training/security-awareness'] fieldset").count() == n
+    assert page.locator("fieldset legend").count() == n and page.locator("fieldset input[type=radio]").count() >= 2 * n
+    check_page(page, "training-module")
+
+    # a fresh person goes through the whole flow: acknowledge, pass the quiz, see the finished states
+    email = "staff-flow@example.com"
+    srv.add_user(email, "employee", "Sam Staff")
+    _sign_in_fresh(page, email)
+    page.goto("/policies/POL-103")
+    page.click("form[action$='/ack'] button.btn-primary")
+    page.wait_for_url("**/policies")
+    assert page.locator("main [role='status']").count() == 1 and "Acknowledged" in page.locator("main [role='status']").inner_text()
+    assert page.locator("ul.rows li.row .status.pass").count() == 1
+    check_page(page, "policies-acknowledged")
+    page.goto("/policies/POL-103")
+    assert page.locator("form[action$='/ack']").count() == 0 and page.locator(".status.pass").count() >= 1
+    check_page(page, "policy-acknowledged")
+    page.goto("/training/security-awareness")
+    for i, q in enumerate(tk_content.load_training()["security-awareness"].questions):
+        page.check(f"input[name='q{i}'][value='{q.answer}']")
+    page.click("form[action='/training/security-awareness'] button[type=submit]")
+    page.wait_for_url("**/training")
+    assert "Passed" in page.locator("main [role='status']").inner_text()
+    check_page(page, "training-completed")
+
+    # owner: one failing automated check (device encryption) with two failures in a row
+    page.context.clear_cookies()
+    store = EvidenceStore(srv.client_dir)
+    manifest = store.manifest
+    before = manifest.read_bytes() if manifest.exists() else b""
+    known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
+    now = datetime.now(timezone.utc)
+    try:
+        store.add_bytes(b"{}", name="devices.jsonl", now=now - timedelta(days=6), meta={"source": "portal", "dataset": "devices"})
+        for days in (4, 1):
+            store.add_bytes(b'{"exception_count": 1}', name="sql.devices.unencrypted.json", now=now - timedelta(days=days),
+                            meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "fail"})
+        signed_in(page, "owner")
+        page.goto("/owner")
+        assert page.locator("h1").count() == 1
+        assert page.locator("article.finding").count() >= 2
+        failing = page.locator("article.finding#END-01")
+        assert failing.get_attribute("class") == "finding st-fail" and "Failing since" in failing.inner_text()
+        assert failing.locator(".status.fail").count() >= 1 and failing.locator("form[action='/owner/upload']").count() == 1
+        assert page.locator("form[action='/owner/upload'] input[type=file]").first.get_attribute("id")
+        check_page(page, "owner-controls")
+    finally:
+        manifest.write_bytes(before)                      # leave the shared client as it was found
+        for f in (store.root / "files").glob("*"):
+            if f.name not in known:
+                f.unlink()

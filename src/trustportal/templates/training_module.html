@@ -1,8 +1,28 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}{{ m.title }}{% endblock %}{% block body %}
-<h1>{{ m.title }}</h1><p class="muted">About {{ m.minutes }} minutes. Pass score {{ m.pass_score }}%.</p>
-<div class="card">{{ m.body_md | md }}</div>
-{% if done %}<p class="pass">Completed {{ done.completed_at }} with {{ done.score }}%. You may retake the quiz.</p>{% endif %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, csrf_field, due_state, done_state %}
+{% block title %}{{ m.title }}{% endblock %}
+{% block body %}
+{% set n = m.questions | length %}
+{% set stand = "About " ~ m.minutes ~ " " ~ ("minute" if m.minutes == 1 else "minutes") ~ " to read, then " ~ n ~ " " ~ ("question" if n == 1 else "questions") ~ ". You need " ~ m.pass_score ~ "% to pass." %}
+{{ page_head("Training", m.title, stand) }}
+<div class="prose">{{ info.body | md }}</div>
+{% call section("quiz", "Check your understanding", n ~ " " ~ ("question" if n == 1 else "questions") ~ ", pass mark " ~ m.pass_score ~ "%") %}
+<div class="quiz">
+{% if done %}<p class="acked">{{ done_state("Completed " ~ info.done_on ~ " with " ~ done.score ~ "%") }} You may retake the quiz.</p>{% endif %}
 <form method="post" action="/training/{{ m.id }}">{{ csrf_field(csrf) }}
-{% for q in m.questions %}{% set i = loop.index0 %}<div class="card"><p><strong>{{ loop.index }}. {{ q.q }}</strong></p>
-{% for o in q.options %}<label><input type="radio" name="q{{ i }}" value="{{ loop.index0 }}" required> {{ o }}</label><br>{% endfor %}</div>{% endfor %}
-<button>Submit answers</button></form>{% endblock %}
+{% for q in m.questions %}{% set i = loop.index0 %}
+  <fieldset>
+    <legend><span class="qn">{{ loop.index }}</span>{{ q.q }}</legend>
+    {% for o in q.options %}<label class="opt"><input type="radio" name="q{{ i }}" value="{{ loop.index0 }}" required><span>{{ o }}</span></label>{% endfor %}
+  </fieldset>
+{% endfor %}
+  <button class="btn btn-primary" type="submit">Submit answers</button>
+</form>
+</div>
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Pass mark</b>{{ m.pass_score }}%</div>
+<div class="mnote"><b>Time</b>About {{ m.minutes }} {{ "minute" if m.minutes == 1 else "minutes" }}</div>
+<div class="mnote"><b>Your status</b>{% if done %}{{ done_state("Completed " ~ info.done_on ~ " with " ~ done.score ~ "%") }}{% elif info.label %}{{ due_state(info.state, info.label) }}{% else %}Not completed yet{% endif %}</div>
+<div class="mnote"><b>Retaking</b>You may retake the quiz as often as you need to. A pass is kept as evidence, with your score and the time.</div>
+{% endblock %}

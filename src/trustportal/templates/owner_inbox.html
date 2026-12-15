@@ -1,12 +1,55 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field, status %}{% block title %}My controls{% endblock %}{% block body %}
-<h1>My controls</h1>
-{% if not rows %}<p>No controls are assigned to your owner roles.</p>{% endif %}
-{% for r in rows %}<div class="card"><h2>{{ r.id }} {{ r.title }} {{ status(r.status) }}</h2>
-<p class="muted">Owner role: {{ r.owner_role }}. Frequency: {{ r.frequency }}.</p><p>{{ r.statement }}</p>
-<table><tr><th>Evidence</th><th>Description</th><th>Status</th><th>Latest</th></tr>
-{% for s in r.specs %}<tr><td>{{ s.id }}</td><td>{{ s.description }}</td><td>{{ status(s.status) }}</td><td>{{ s.evidence or '' }}</td></tr>{% endfor %}</table>
-{% set manual = r.specs | selectattr('kind', 'equalto', 'manual') | list %}
-{% if manual %}<form method="post" action="/owner/upload" enctype="multipart/form-data">{{ csrf_field(csrf) }}
-<label>Evidence for <select name="spec">{% for s in manual %}<option value="{{ s.id }}">{{ s.id }}</option>{% endfor %}</select></label>
-<input type="file" name="file" required> <input name="note" placeholder="note (optional)" maxlength="500"> <button>Upload evidence</button></form>{% endif %}
-</div>{% endfor %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, mark, csrf_field, field, colophon %}
+{% block title %}My controls{% endblock %}
+{% block body %}
+{{ page_head("My controls", headline, ("Controls that need attention come first. Each file you upload becomes a numbered entry in the evidence record, with the time it was added." if rows else None)) }}
+{% call section("controls", "Controls", "Not passing first, then by ID") %}
+{% if rows %}
+{% for r in rows %}
+<article class="finding st-{{ r.status | replace('/', '-') }}" id="{{ r.id }}">
+  <span class="no" aria-hidden="true">{{ loop.index }}</span>
+  <div>
+    <h3 id="{{ r.id }}-h"><span class="cid">{{ r.id }}</span>{{ r.title }}</h3>
+    <p class="meta set">{{ status(r.status) }}<span>Owner role <b>{{ r.owner_role }}</b></span><span>Frequency <b>{{ r.frequency }}</b></span></p>
+    <p class="meta set">{% if r.failing_since %}<span class="since">{{ mark("fail") }}{{ "Failing" if r.status == "fail" else "Check could not run" }} since <b>{{ r.failing_since }}</b></span>{% endif %}<span>{% if r.last_evidence %}Last evidence <b>{{ r.last_evidence.id }}</b>{% if r.last_text %} on {{ r.last_text }}{% endif %}{% else %}No evidence yet{% endif %}</span></p>
+    <p class="body">{{ r.statement }}</p>
+    <ul class="specs">
+    {% for s in r.specs %}
+      <li>{{ status(s.status) }}<span class="what"><b>{{ s.id }}</b> {{ s.description }}</span>{% if s.evidence %}<span class="ev">{{ s.evidence }}</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+    {% set manual = r.specs | selectattr("kind", "equalto", "manual") | list %}
+    {% if manual %}
+    <details class="upload"{% if loop.first and r.status != "pass" %} open{% endif %}>
+      <summary class="btn btn-plain">Add evidence</summary>
+      <form method="post" action="/owner/upload" enctype="multipart/form-data">{{ csrf_field(csrf) }}
+        {% if manual | length > 1 %}
+        <div class="field"><label for="spec-{{ r.id }}">Evidence for</label>
+          <select id="spec-{{ r.id }}" name="spec">{% for s in manual %}<option value="{{ s.id }}">{{ s.id }}: {{ s.description }}</option>{% endfor %}</select></div>
+        {% else %}
+        <input type="hidden" name="spec" value="{{ manual[0].id }}"><p class="for">Evidence for <b>{{ manual[0].id }}</b>: {{ manual[0].description }}</p>
+        {% endif %}
+        {{ field("file", "File", type="file", help="Accepted: " ~ accepted ~ ". Up to " ~ max_size ~ ".", id="file-" ~ r.id, required=True, accept=accept) }}
+        {{ field("note", "Note (optional)", help="Kept with the evidence entry. Up to 500 characters.", id="note-" ~ r.id, maxlength=500) }}
+        <button class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" type="submit">Upload evidence</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</article>
+{% endfor %}
+{% else %}
+{{ empty("Nothing to look after yet.", "No controls are assigned to your owner roles. An administrator sets which roles you own.", "/tasks", "Back to your tasks") }}
+{% endif %}
+{% endcall %}
+{% if rows %}{{ colophon("Status as of " ~ as_of ~ ", computed from the evidence record.") }}{% endif %}
+{% endblock %}
+{% block margin %}
+{% if rows %}
+<div class="mnote"><b>{{ "All controls" if role == "admin" else "Your controls" }}</b>
+  <ul class="ledger">{% for c in status_counts %}<li>{{ status(c.token) }}<span>{{ c.n }}</span></li>{% endfor %}</ul></div>
+<div class="mnote"><b>{{ "Scope" if role == "admin" else "Your owner roles" }}</b>{{ "Every control, for every owner role." if role == "admin" else (roles | join(", ")) }}</div>
+<div class="mnote"><b>What to upload</b>Anything an auditor could use to confirm the control works: a report, an export, a screenshot. Text files are scanned and credentials such as API tokens are masked before they are stored.</div>
+{% else %}
+<div class="mnote"><b>Questions</b>Ask your security lead if you expected to see controls here.</div>
+{% endif %}
+{% endblock %}

@@ -10,8 +10,17 @@
 {% macro status(token) -%}
 {%- set words = {'pass': 'Passing', 'fail': 'Failing', 'stale': 'Out of date', 'no-evidence': 'Needs evidence',
                  'manual': 'Manual check', 'error': 'Check could not run', 'approved': 'Approved',
-                 'pending': 'Pending'} -%}
+                 'pending': 'Pending', 'n/a': 'Not applicable', 'excluded': 'Excluded'} -%}
 <span class="status {{ token }}">{{ mark(token) }}{{ words.get(token, token) }}</span>
+{%- endmacro %}
+
+{#- Row states for policies and training: shape + words (the deadline label, or what was done and when). -#}
+{% macro due_state(state, label) -%}
+<span class="st {{ {'overdue': 'over', 'soon': 'soon'}.get(state, 'later') }}">{{ mark({'overdue': 'fail', 'soon': 'pending'}.get(state, 'stale')) }}{{ label }}</span>
+{%- endmacro %}
+
+{% macro done_state(text) -%}
+<span class="status pass">{{ mark('pass') }}{{ text }}</span>
 {%- endmacro %}
 
 {% macro page_head(dateline, h1, stand=None) -%}

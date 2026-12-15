@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from trustkit.commands.core import TEXT_SUFFIXES
-from trustkit.status import compute
 
 from .web import Auth, portal_of, post_form, redirect, render, require
 
@@ -27,19 +26,22 @@ def my_controls(p, a: Auth, ctx=None) -> list:
 
 @router.get("/owner", response_class=HTMLResponse)
 def inbox(request: Request, a: Auth = Depends(require("owner", "admin"))):
+    from .views import ctx_for, date_text, owner_headline, owner_rows, status_for   # views imports this module
     p = portal_of(request)
-    c = p.ctx()
-    st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
-    rows = []
-    for ctl in my_controls(p, a):
-        s = st["controls"][ctl.id]
-        rows.append({"id": ctl.id, "title": ctl.title, "statement": ctl.statement, "status": s["status"],
-                     "frequency": ctl.frequency, "owner_role": ctl.owner_role,
-                     "specs": [{"id": e.id, "description": e.description, "kind": e.kind,
-                                "status": s["specs"].get(e.id, {}).get("status", s.get("status")),
-                                "evidence": s["specs"].get(e.id, {}).get("evidence")} for e in ctl.evidence]})
-    rows.sort(key=lambda r: (r["status"] == "pass", r["id"]))
-    return render(request, "owner_inbox.html", forms=True, rows=rows)
+    # status and ctx are computed once per request (the masthead count for owners uses the same ones)
+    rows = owner_rows(p, a, status_for(request), ctx_for(request))
+    for r in rows:
+        ff, le = r["first_failed"], r["last_evidence"]
+        r["failing_since"] = date_text(ff) if ff and r["status"] in ("fail", "error") else ""
+        r["last_text"] = date_text(le["collected_at"]) if le else ""
+    order = ("fail", "error", "stale", "no-evidence", "pass")
+    counts = [{"token": t, "n": n} for t in order if (n := sum(1 for r in rows if r["status"] == t))]
+    mb = p.cfg.upload_max_bytes
+    return render(request, "owner_inbox.html", forms=True, rows=rows, status_counts=counts, role=a.role,
+                  headline=owner_headline(rows, a.role), roles=sorted({r["owner_role"] for r in rows}),
+                  accept=",".join(sorted(UPLOAD_SUFFIXES)), accepted=", ".join(sorted(UPLOAD_SUFFIXES)),
+                  max_size=f"{mb // 1048576} MB" if mb >= 1048576 and mb % 1048576 == 0 else f"{max(1, mb // 1024)} KB",
+                  as_of=date_text(p.now(), True))
 
 
 @router.post("/owner/upload")

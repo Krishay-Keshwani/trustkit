@@ -8,6 +8,7 @@ from trustkit.policies import record_acknowledgement_rows
 
 from . import content
 from .core import Portal, mask_email
+from .views import list_headline, overdue_sentence, policy_page, policy_rows
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -43,10 +44,12 @@ def record_ack_evidence(p: Portal, actor: int | None, only: tuple[str, str] | No
 
 @router.get("/policies", response_class=HTMLResponse)
 def list_policies(request: Request, a: Auth = Depends(require(*STAFF))):
-    p = portal_of(request)
-    acked = {(r["policy_id"], r["version"]) for r in p.db.q("SELECT policy_id, version FROM policy_acks WHERE user_id=?", (a.uid,))}
-    pols = [{**x, "acked": (x["id"], x["version"]) in acked} for x in content.policies(p).values() if x["approved"]]
-    return render(request, "policies.html", policies=pols)
+    rows = policy_rows(request)                                       # read-only display model (views.py)
+    done = sum(1 for r in rows if r["acked"])
+    overdue = sum(1 for r in rows if r["state"] == "overdue")
+    return render(request, "policies.html", policies=rows, open_count=len(rows) - done,
+                  headline=list_headline(done, len(rows), "policy", "policies", "acknowledged"),
+                  overdue_text=overdue_sentence(overdue))
 
 
 @router.get("/policies/{pid}", response_class=HTMLResponse)
@@ -57,7 +60,7 @@ def view_policy(pid: str, request: Request, a: Auth = Depends(require(*STAFF))):
         raise HTTPException(404, "policy not found")
     acked = p.db.one("SELECT 1 FROM policy_acks WHERE user_id=? AND policy_id=? AND version=?",
                      (a.uid, pid, pol["version"])) is not None
-    return render(request, "policy.html", forms=True, pol=pol, acked=acked)
+    return render(request, "policy.html", forms=True, pol=pol, acked=acked, info=policy_page(request, pol))
 
 
 @router.post("/policies/{pid}/ack")

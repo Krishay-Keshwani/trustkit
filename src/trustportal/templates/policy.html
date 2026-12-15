@@ -1,7 +1,29 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}{{ pol.title }}{% endblock %}{% block body %}
-<h1>{{ pol.title }} <span class="muted">v{{ pol.version }}</span></h1>
-<p class="muted">Approved {{ pol.approved_at }} by {{ pol.approved_by }}. Owner role: {{ pol.owner_role }}.</p>
-<div class="card">{{ pol.body | md }}</div>
-{% if acked %}<p class="pass">You have acknowledged this version.</p>{% else %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, csrf_field, due_state, done_state %}
+{% block title %}{{ pol.title }}{% endblock %}
+{% block body %}
+{% set stand = ("You acknowledged this version on " ~ info.acked_on ~ ".") if acked else "Read it through, then acknowledge it at the end. Your acknowledgement is kept as evidence, with the version and the time." %}
+{{ page_head("Policy, version " ~ pol.version, pol.title, stand) }}
+<div class="prose">{{ info.body | md }}</div>
+{% call section("acknowledge", "Acknowledge", "Version " ~ pol.version) %}
+{% if acked %}
+<div class="acked">
+  <p>{{ done_state("Acknowledged on " ~ info.acked_on) }}</p>
+  <p>You have read version {{ pol.version }} of this policy. The acknowledgement is kept as evidence, with the version and the time.</p>
+  <a class="btn btn-plain" href="/policies">Back to policies</a>
+</div>
+{% else %}
+<div class="ackform">
 <form method="post" action="/policies/{{ pol.id }}/ack">{{ csrf_field(csrf) }}<input type="hidden" name="version" value="{{ pol.version }}">
-<button>I have read and understood this policy</button></form>{% endif %}{% endblock %}
+  <p class="help">By acknowledging you confirm that you have read and understood version {{ pol.version }}.</p>
+  <button class="btn btn-primary" type="submit">I have read and acknowledge this policy</button>
+</form>
+</div>
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Version</b>{{ pol.version }}{% if info.approved_on %}, approved {{ info.approved_on }}{% if info.approved_by %} by {{ info.approved_by }}{% endif %}{% endif %}</div>
+<div class="mnote"><b>Owner role</b>{{ pol.owner_role }}</div>
+<div class="mnote"><b>Review due</b>{{ info.review_due or "Not set" }}</div>
+<div class="mnote"><b>Your status</b>{% if acked %}{{ done_state("Acknowledged on " ~ info.acked_on) }}{% elif info.label %}{{ due_state(info.state, info.label) }}{% else %}Not acknowledged yet{% endif %}</div>
+{% endblock %}

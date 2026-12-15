@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from trustkit import accessreview as ar
@@ -210,6 +210,194 @@ def nav_counts(request) -> dict[str, int]:
                              if camp.status == "open" and may_review(a, camp))
     request.state._nav = out
     return out
+
+
+# ------------------------------------------------------------------ policies, training: list and reader models
+_MON = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_VERB_BASE = {"acknowledged": "acknowledge", "completed": "complete"}
+
+
+def date_text(value, year: bool = False) -> str:
+    """'15 Dec' / '15 Dec 2026' from an ISO date or datetime string (UTC, as the portal writes them); '' when empty
+    or not a date."""
+    if value is None or value == "":
+        return ""
+    try:
+        d = value if isinstance(value, date) else datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if isinstance(d, datetime):
+        d = d.date()
+    return f"{d.day} {_MON[d.month - 1]}" + (f" {d.year}" if year else "")
+
+
+def list_headline(done: int, total: int, one: str, many: str, verb: str) -> str:
+    """'You have acknowledged 4 of 6 policies.' / 'All 6 policies acknowledged.' / 'No policies to acknowledge yet.'"""
+    if total <= 0:
+        return f"No {many} to {_VERB_BASE.get(verb, verb)} yet."
+    if done >= total:
+        return f"The {one} is {verb}." if total == 1 else f"All {total} {many} {verb}."
+    return f"You have {verb} {done} of {total} {one if total == 1 else many}."
+
+
+def reading_body(body: str, title: str, company: str) -> str:
+    """Display text for a policy or course body: {{COMPANY}} filled in, a leading '# <title>' line dropped (the page
+    already has that heading) and any other top-level '# ' heading demoted to '## ' so the page keeps one <h1>.
+    Nothing else changes; rendering and escaping stay with the md filter."""
+    lines = body.replace("{{COMPANY}}", company).replace("\r\n", "\n").split("\n")
+    for i, ln in enumerate(lines):
+        if ln.strip():
+            if ln.startswith("# ") and ln[2:].strip().casefold() == title.strip().casefold():
+                lines = lines[i + 1:]
+            break
+    out, fence = [], ""
+    for ln in lines:                                   # the page's own title is the only <h1>: other '# ' headings become '## '
+        m = re.match(r"\s{0,3}(`{3,}|~{3,})", ln)
+        if m:
+            fence = "" if fence and m.group(1)[0] == fence else (fence or m.group(1)[0])
+        out.append("#" + ln if not fence and not m and ln.startswith("# ") else ln)
+    return "\n".join(out).lstrip("\n")
+
+
+def _due_fields(task: TaskItem | None) -> dict:
+    return {"label": task.label if task else "", "state": task.due.state if task else ""}
+
+
+def policy_rows(request) -> list[dict]:
+    """The signed-in person's approved policies for /policies: still-open ones first (overdue, then by due date), then
+    the acknowledged ones. Read-only."""
+    p = portal_of(request)
+    uid = request.state.auth.user["id"]
+    acked = {(r["policy_id"], r["version"]): r["ts"] for r in
+             p.db.q("SELECT policy_id, version, ts FROM policy_acks WHERE user_id=?", (uid,))}
+    open_ = {t.id: t for t in tasks_for(request)[0] if t.kind == "policy"}
+    rows = []
+    for pol in content.policies(p).values():
+        if not pol["approved"]:
+            continue
+        ts = acked.get((pol["id"], pol["version"]))
+        t = open_.get(pol["id"])
+        rows.append({"id": pol["id"], "title": pol["title"], "version": pol["version"],
+                     "approved_on": date_text(pol["approved_at"], True), "acked": ts is not None,
+                     "acked_on": date_text(ts, True) if ts else "", **_due_fields(t)})
+    order = {t.id: i for i, t in enumerate(tasks_for(request)[0])}
+    rows.sort(key=lambda r: (r["acked"], order.get(r["id"], 10**6), str(r["title"]).casefold()))
+    return rows
+
+
+def policy_page(request, pol: dict) -> dict:
+    """What the reader's margin shows about one policy and the person's own state. Read-only."""
+    p = portal_of(request)
+    uid = request.state.auth.user["id"]
+    row = p.db.one("SELECT ts FROM policy_acks WHERE user_id=? AND policy_id=? AND version=?",
+                   (uid, pol["id"], pol["version"]))
+    t = next((x for x in tasks_for(request)[0] if x.kind == "policy" and x.id == pol["id"]), None)
+    by = pol["approved_by"]
+    return {"approved_on": date_text(pol["approved_at"], True),
+            "approved_by": "" if "@" in by else by,                 # a role (CEO), never a person's email address
+            "review_due": date_text(pol["review_due"], True),
+            "acked_on": date_text(row["ts"], True) if row else "", **_due_fields(t),
+            "body": reading_body(pol["body"], pol["title"], ctx_for(request).program.name)}
+
+
+def module_rows(request) -> list[dict]:
+    """The signed-in person's training modules for /training (open first, as for policies). Read-only."""
+    p = portal_of(request)
+    uid = request.state.auth.user["id"]
+    done = {r["module_id"]: r for r in p.db.q(
+        "SELECT module_id, score, completed_at FROM training_completions WHERE user_id=?", (uid,))}
+    items = tasks_for(request)[0]
+    open_ = {t.id: t for t in items if t.kind == "training"}
+    order = {t.id: i for i, t in enumerate(items)}
+    rows = []
+    for m in content.training_modules(p).values():
+        d = done.get(m.id)
+        rows.append({"id": m.id, "title": m.title, "minutes": m.minutes, "pass_score": m.pass_score,
+                     "questions": len(m.questions), "completed": d is not None,
+                     "done_on": date_text(d["completed_at"], True) if d else "", "score": d["score"] if d else None,
+                     **_due_fields(open_.get(m.id))})
+    rows.sort(key=lambda r: (r["completed"], order.get(r["id"], 10**6), str(r["title"]).casefold()))
+    return rows
+
+
+def module_page(request, m) -> dict:
+    p = portal_of(request)
+    uid = request.state.auth.user["id"]
+    d = p.db.one("SELECT score, completed_at FROM training_completions WHERE user_id=? AND module_id=?", (uid, m.id))
+    t = next((x for x in tasks_for(request)[0] if x.kind == "training" and x.id == m.id), None)
+    return {"done_on": date_text(d["completed_at"], True) if d else "", "score": d["score"] if d else None,
+            **_due_fields(t), "body": reading_body(m.body_md, m.title, ctx_for(request).program.name)}
+
+
+# ------------------------------------------------------------------ My controls
+def _failing_since(ctl, entries: list[dict]) -> str | None:
+    """Earliest `collected_at` of the trailing run of non-pass results, for the check that has been failing longest
+    among this control's automated checks that are failing now. Entries are in chain order (oldest first). Runs are
+    tracked per (check, zone), the unit status.py judges, so one check's later pass never restarts another's clock.
+    None when every automated check is currently passing or there is no automated evidence."""
+    checks = {s.check for s in ctl.evidence if s.kind != "manual" and s.check}
+    start: dict[tuple, str | None] = {}
+    for e in entries:
+        c = e.get("check")
+        if c not in checks:
+            continue
+        key = (c, e.get("zone", "main"))
+        if e.get("result") == "pass":
+            start[key] = None
+        elif start.get(key) is None:
+            start[key] = e["collected_at"]
+    failing = [v for v in start.values() if v is not None]
+    return min(failing) if failing else None          # UTC ISO strings written by one code path: they sort as times
+
+
+def _last_evidence(ctl, entries: list[dict]) -> dict | None:
+    manual = {s.id for s in ctl.evidence if s.kind == "manual"}
+    checks = {s.check for s in ctl.evidence if s.kind != "manual" and s.check}
+    last = None
+    for e in entries:
+        if (e.get("check") in checks) or (e.get("check") is None and e.get("spec") in manual):
+            last = e
+    return {"id": last["id"], "collected_at": last["collected_at"]} if last else None
+
+
+def owner_rows(p: Portal, a, st: dict, ctx) -> list[dict]:
+    """My controls: one dict per control the person owns (all of them for an admin), not-passing first then by id.
+    On top of status and per-spec status it carries `first_failed` (when the trailing run of failing automated
+    results began, or None) and `last_evidence` ({id, collected_at} of the newest entry for any of the control's specs
+    or checks, or None). Read-only: `st` is trustkit's compute() output, `ctx.store.entries()` the evidence chain."""
+    entries = ctx.store.entries()
+    rows = []
+    for ctl in my_controls(p, a, ctx):
+        s = st["controls"][ctl.id]
+        rows.append({"id": ctl.id, "title": ctl.title, "statement": ctl.statement, "status": s["status"],
+                     "frequency": ctl.frequency, "owner_role": ctl.owner_role,
+                     "specs": [{"id": e.id, "description": e.description, "kind": e.kind,
+                                "status": s["specs"].get(e.id, {}).get("status", s.get("status")),
+                                "evidence": s["specs"].get(e.id, {}).get("evidence")} for e in ctl.evidence],
+                     "first_failed": _failing_since(ctl, entries), "last_evidence": _last_evidence(ctl, entries)})
+    rows.sort(key=lambda r: (r["status"] == "pass", r["id"]))
+    return rows
+
+
+def owner_headline(rows: list[dict], role: str) -> str:
+    """'Two of your 5 controls need attention.' Built from the counts only. Admins see every control, so 'the'."""
+    n = len(rows)
+    mine = "your" if role != "admin" else "the"
+    if n == 0:
+        return "No controls are assigned to you." if role != "admin" else "No controls are in scope."
+    bad = sum(1 for r in rows if r["status"] in NOT_OK)
+    if bad == 0:
+        if all(r["status"] == "pass" for r in rows):
+            if n == 1:
+                return f"{'Your' if mine == 'your' else 'The'} one control is passing."
+            return f"All {n} of your controls are passing." if mine == "your" else f"All {n} controls are passing."
+        return f"None of {mine} {n} controls needs attention."
+    if n == 1:
+        return f"{'Your' if mine == 'your' else 'The'} one control needs attention."
+    if bad == n:
+        return f"All {n} of your controls need attention." if mine == "your" else f"All {n} controls need attention."
+    word = _WORDS[bad].capitalize() if bad < 10 else str(bad)
+    return f"{word} of {mine} {n} controls {'needs' if bad == 1 else 'need'} attention."
 
 
 # ------------------------------------------------------------------ navigation (masthead and menu)
