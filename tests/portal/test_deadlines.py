@@ -65,3 +65,21 @@ def test_invalid_date_raises_value_error(bad):
 def test_config_rejects_out_of_range(field, val):
     with pytest.raises(ValidationError):
         PortalConfig.model_validate({"deadlines": {field: val}})
+
+
+def test_offset_crossing_midnight_backwards():
+    # 00:30 at +05:30 on 1 Dec is 19:00 UTC on 30 Nov
+    assert training_due("2026-12-01T00:30:00+05:30", 0, today=date(2026, 12, 15)).date == date(2026, 11, 30)
+
+
+def test_space_separated_datetime_parses():
+    assert training_due("2026-12-01 09:00", 0, today=date(2026, 12, 15)).date == date(2026, 12, 1)
+
+
+def test_leap_day_plus_365():
+    assert training_due("2028-02-29", 365, today=date(2028, 3, 1)).date == date(2029, 2, 28)
+
+
+def test_due_in_2_days():
+    d = policy_due("2026-11-17", "2026-01-01", 30, today=date(2026, 12, 15))
+    assert d.days == 2 and due_label(d) == "Due in 2 days"
