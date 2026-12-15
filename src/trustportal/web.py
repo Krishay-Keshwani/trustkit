@@ -22,6 +22,15 @@ templates = Jinja2Templates(directory=str(PKG / "templates"))
 _md = MarkdownIt("js-default").enable("table")      # raw HTML disabled; javascript: links rejected
 
 
+def md_parse(text: str) -> list:
+    """markdown-it tokens for `text` (the same parser as md_html), for callers that adjust them before rendering."""
+    return _md.parse(text)
+
+
+def md_render(tokens: list) -> Markup:
+    return Markup(_md.renderer.render(tokens, _md.options, {}))
+
+
 def md_html(text: str) -> Markup:
     return Markup(_md.render(text))
 

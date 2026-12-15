@@ -43,7 +43,7 @@
 <div class="page{% if not has_index %} no-index{% endif %}{% if not has_margin %} no-margin{% endif %}{% if page_class_html|trim %} {{ page_class_html|trim }}{% endif %}">
   {% if has_index %}<nav class="index" aria-label="On this page">{{ index_html }}</nav>{% endif %}
   <main class="col" id="main" tabindex="-1">
-    {{ flash_msg(flash) }}
+    {% block flash %}{{ flash_msg(flash) }}{% endblock %}
     {% block body %}{% endblock %}
   </main>
   {% if has_margin %}<aside class="margin" aria-label="Notes">{{ margin_html }}</aside>{% endif %}

@@ -437,6 +437,11 @@ def test_staff_pages(page):
 
     signed_in(page, "employee")
     page.goto("/policies")
+    page.set_viewport_size({"width": 390, "height": 844})        # the scope label sits below its heading on phones
+    assert page.evaluate("(() => { const h = document.querySelector('#policies .sh h2').getBoundingClientRect(); "
+                         "const p = document.querySelector('#policies .sh p').getBoundingClientRect(); "
+                         "return p.top >= h.bottom - 1 && p.height < 40; })()")
+    page.set_viewport_size({"width": 1440, "height": 900})
     assert page.locator("h1").count() == 1 and page.locator("ul.rows li.row").count() >= 1
     assert page.locator("ul.rows li.row").first.locator("a").count() >= 1
     check_page(page, "policies")
@@ -471,7 +476,17 @@ def test_staff_pages(page):
     assert page.locator("form[action$='/ack']").count() == 0 and page.locator(".status.pass").count() >= 1
     check_page(page, "policy-acknowledged")
     page.goto("/training/security-awareness")
-    for i, q in enumerate(tk_content.load_training()["security-awareness"].questions):
+    qs = tk_content.load_training()["security-awareness"].questions
+    for i, q in enumerate(qs):                                   # a failed attempt: every answer wrong
+        page.check(f"input[name='q{i}'][value='{(q.answer + 1) % len(q.options)}']")
+    page.click("form[action='/training/security-awareness'] button[type=submit]")
+    page.wait_for_url("**/training/security-awareness")
+    flash = page.locator("main [role='status']")
+    assert flash.count() == 1 and "Try again" in flash.inner_text()
+    assert flash.evaluate("el => el.nextElementSibling.tagName") == "FORM"      # directly above the quiz form
+    assert flash.evaluate("el => !!el.closest('section#quiz')")
+    check_page(page, "training-module-failed")
+    for i, q in enumerate(qs):
         page.check(f"input[name='q{i}'][value='{q.answer}']")
     page.click("form[action='/training/security-awareness'] button[type=submit]")
     page.wait_for_url("**/training")
@@ -498,6 +513,9 @@ def test_staff_pages(page):
         assert failing.get_attribute("class") == "finding st-fail" and "Failing since" in failing.inner_text()
         assert failing.locator(".status.fail").count() >= 1 and failing.locator("form[action='/owner/upload']").count() == 1
         assert page.locator("form[action='/owner/upload'] input[type=file]").first.get_attribute("id")
+        assert page.locator("article.finding").first.get_attribute("id") == "END-01"           # failing first
+        assert page.locator("article.finding[aria-labelledby]").count() == page.locator("article.finding").count()
+        assert page.locator("input[type=file][aria-describedby~='accepted-types']").count() == page.locator("input[type=file]").count()
         check_page(page, "owner-controls")
     finally:
         manifest.write_bytes(before)                      # leave the shared client as it was found

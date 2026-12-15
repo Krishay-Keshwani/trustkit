@@ -9,7 +9,7 @@
 {% for t in items %}
   <li class="task{% if t.due.state == 'overdue' %} over{% endif %}"><div>
     <h3>{{ t.title }}</h3>
-    <p class="meta"><span class="{{ {'overdue': 'due', 'soon': 'soon', 'later': 'later'}[t.due.state] }}">{{ mark({'overdue': 'fail', 'soon': 'pending', 'later': 'stale'}[t.due.state]) }}{{ t.label }}</span><span>{{ t.detail }}</span><span>About {{ t.minutes }} {{ "minute" if t.minutes == 1 else "minutes" }}</span></p>
+    <p class="meta"><span class="{{ {'overdue': 'due', 'soon': 'soon', 'later': 'later'}[t.due.state] }}">{{ mark({'overdue': 'fail', 'soon': 'pending', 'later': 'later'}[t.due.state]) }}{{ t.label }}</span><span>{{ t.detail }}</span><span>About {{ t.minutes }} {{ "minute" if t.minutes == 1 else "minutes" }}</span></p>
     {% if why.get(t.id) %}<p class="why">{{ why[t.id] }}</p>{% endif %}
   </div><a class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" href="{{ t.href }}">{{ t.action }}</a></li>
 {% endfor %}

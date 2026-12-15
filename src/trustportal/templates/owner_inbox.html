@@ -1,26 +1,34 @@
-{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, mark, csrf_field, field, colophon %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, mark, csrf_field, field, colophon, flash as flash_msg %}
 {% block title %}My controls{% endblock %}
+{#- The flash (upload result) is shown at the top of the Controls section, directly under its heading and above the first control: an upload form sits in a collapsed disclosure on each card, and the message reports on whichever one was used. -#}
+{% block flash %}{% endblock %}
 {% block body %}
 {{ page_head("My controls", headline, ("Controls that need attention come first. Each file you upload becomes a numbered entry in the evidence record, with the time it was added." if rows else None)) }}
-{% call section("controls", "Controls", "Not passing first, then by ID") %}
+{% call section("controls", "Controls", "Failing first, longest-failing at the top, then by status") %}
+{{ flash_msg(flash) }}
 {% if rows %}
 {% for r in rows %}
-<article class="finding st-{{ r.status | replace('/', '-') }}" id="{{ r.id }}">
+{% set quiet = r.status == "excluded" %}
+<article class="finding st-{{ r.status | replace('/', '-') }}{% if quiet %} quiet{% endif %}" id="{{ r.id }}" aria-labelledby="{{ r.id }}-h">
   <span class="no" aria-hidden="true">{{ loop.index }}</span>
   <div>
     <h3 id="{{ r.id }}-h"><span class="cid">{{ r.id }}</span>{{ r.title }}</h3>
     <p class="meta set">{{ status(r.status) }}<span>Owner role <b>{{ r.owner_role }}</b></span><span>Frequency <b>{{ r.frequency }}</b></span></p>
+    {% if not quiet %}
     <p class="meta set">{% if r.failing_since %}<span class="since">{{ mark("fail") }}{{ "Failing" if r.status == "fail" else "Check could not run" }} since <b>{{ r.failing_since }}</b></span>{% endif %}<span>{% if r.last_evidence %}Last evidence <b>{{ r.last_evidence.id }}</b>{% if r.last_text %} on {{ r.last_text }}{% endif %}{% else %}No evidence yet{% endif %}</span></p>
+    {% endif %}
     <p class="body">{{ r.statement }}</p>
+    {% if not quiet %}
     <ul class="specs">
     {% for s in r.specs %}
       <li>{{ status(s.status) }}<span class="what"><b>{{ s.id }}</b> {{ s.description }}</span>{% if s.evidence %}<span class="ev">{{ s.evidence }}</span>{% endif %}</li>
     {% endfor %}
     </ul>
+    {% endif %}
     {% set manual = r.specs | selectattr("kind", "equalto", "manual") | list %}
-    {% if manual %}
+    {% if manual and not quiet %}
     <details class="upload"{% if loop.first and r.status != "pass" %} open{% endif %}>
-      <summary class="btn btn-plain">Add evidence</summary>
+      <summary class="btn btn-plain">Add evidence<span class="vh"> for {{ r.id }}</span></summary>
       <form method="post" action="/owner/upload" enctype="multipart/form-data">{{ csrf_field(csrf) }}
         {% if manual | length > 1 %}
         <div class="field"><label for="spec-{{ r.id }}">Evidence for</label>
@@ -28,7 +36,7 @@
         {% else %}
         <input type="hidden" name="spec" value="{{ manual[0].id }}"><p class="for">Evidence for <b>{{ manual[0].id }}</b>: {{ manual[0].description }}</p>
         {% endif %}
-        {{ field("file", "File", type="file", help="Accepted: " ~ accepted ~ ". Up to " ~ max_size ~ ".", id="file-" ~ r.id, required=True, accept=accept) }}
+        {{ field("file", "File", type="file", help="Up to " ~ max_size ~ ". The accepted file types are listed in the notes on this page.", describedby="accepted-types", id="file-" ~ r.id, required=True, accept=accept) }}
         {{ field("note", "Note (optional)", help="Kept with the evidence entry. Up to 500 characters.", id="note-" ~ r.id, maxlength=500) }}
         <button class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" type="submit">Upload evidence</button>
       </form>
@@ -48,6 +56,7 @@
 <div class="mnote"><b>{{ "All controls" if role == "admin" else "Your controls" }}</b>
   <ul class="ledger">{% for c in status_counts %}<li>{{ status(c.token) }}<span>{{ c.n }}</span></li>{% endfor %}</ul></div>
 <div class="mnote"><b>{{ "Scope" if role == "admin" else "Your owner roles" }}</b>{{ "Every control, for every owner role." if role == "admin" else (roles | join(", ")) }}</div>
+<div class="mnote" id="accepted-types"><b>Accepted file types</b>{{ accepted }}. Up to {{ max_size }} each.</div>
 <div class="mnote"><b>What to upload</b>Anything an auditor could use to confirm the control works: a report, an export, a screenshot. Text files are scanned and credentials such as API tokens are masked before they are stored.</div>
 {% else %}
 <div class="mnote"><b>Questions</b>Ask your security lead if you expected to see controls here.</div>

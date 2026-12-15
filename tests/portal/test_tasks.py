@@ -87,6 +87,7 @@ def test_tasks_page_shows_overdue_first_and_counts(env):
     assert "Your tasks, Tuesday 15 December 2026" in html
     assert views.tasks_headline(open_) in html
     assert "One is overdue." in html and "kept as evidence for Demo Portal Co" in html
+    assert html.count('<i class="mk hollow" aria-hidden="true"></i>Due 9 Jan') == 1       # not-yet-due is a hollow square, not a circle
     assert html.count('class="btn btn-primary"') == 1                      # only the first task is the primary action
     first = open_[0]
     assert f'class="btn btn-primary" href="{first.href}">{first.action}</a>' in html
@@ -127,32 +128,40 @@ def test_tasks_and_record_show_only_own_data(env):
     a = _mix(env)
     p = env.portal
     b = _user(env, "other@example.com")
-    pols = [x for x in content.policies(p).values() if x["approved"]]
-    mods = list(content.training_modules(p))
+    pols = sorted((x for x in content.policies(p).values() if x["approved"]), key=lambda x: x["id"])
+    mods = sorted(content.training_modules(p))
+    assert len(pols) == 2 and len(mods) > 2
+    pol_a, pol_b = pols                                   # each person did a different policy and a different module
+    mod_a, mod_b = mods[0], mods[1]
+    title = lambda mid: content.training_modules(p)[mid].title      # noqa: E731
+    for u, pol, mod, score in ((a, pol_a, mod_a, 88), (b, pol_b, mod_b, 93)):
+        p.db.run("INSERT INTO policy_acks(user_id, policy_id, version, ts) VALUES (?,?,?,?)",
+                 (u["id"], pol["id"], pol["version"], "2026-12-14T08:00:00+00:00"))
+        p.db.run("INSERT INTO training_completions(user_id, module_id, score, completed_at) VALUES (?,?,?,?)",
+                 (u["id"], mod, score, "2026-12-13T08:00:00+00:00"))
     n_pol, n_mod = len(pols), len(mods)
-    assert n_pol == 2 and n_mod > 1
-    _everything_done(env, b)                                   # B acknowledged every policy (current version) and passed every module
-    zeros = {"policies_done": 0, "policies_total": n_pol, "training_done": 0, "training_total": n_mod}
-    assert my_record(p, a) == zeros
-    assert my_record(p, b) == {"policies_done": n_pol, "policies_total": n_pol, "training_done": n_mod,
-                               "training_total": n_mod}
+    assert my_record(p, a) == {"policies_done": 1, "policies_total": n_pol, "training_done": 1, "training_total": n_mod}
+    assert my_record(p, b) == my_record(p, a)             # same counts, but they are counts of different things
 
-    html = env.login("emp@example.com").get("/tasks").text
-    todo = html.split('id="todo"', 1)[1].split('id="done"', 1)[0]
-    for t in [x["title"] for x in pols] + [content.training_modules(p)[m].title for m in mods]:
-        assert f"<h3>{t}</h3>" in todo, t
-    assert len(re.findall(r"<h3>", todo)) == n_pol + n_mod
-    assert f'aria-label="0 of {n_pol} policies acknowledged"' in html
-    assert f'aria-label="0 of {n_mod} courses completed"' in html
-    assert 'class="empty"' not in todo and "Nothing finished yet this year" in html
+    def parts(html):
+        todo = html.split('id="todo"', 1)[1].split('id="done"', 1)[0]
+        done = html.split('id="done"', 1)[1]
+        return todo, done
 
-    html = env.login("other@example.com").get("/tasks").text
-    todo = html.split('id="todo"', 1)[1].split('id="done"', 1)[0]
-    assert 'class="empty"' in todo and "<h3>" not in todo
-    assert "Nothing to do." in html
-    assert f'aria-label="{n_pol} of {n_pol} policies acknowledged"' in html
-    assert f'aria-label="{n_mod} of {n_mod} courses completed"' in html
-    assert 'class="done"' in html
+    for email, mine_pol, mine_mod, other_pol, other_mod, score_mine, score_other in (
+            ("emp@example.com", pol_a, mod_a, pol_b, mod_b, "88%", "93%"),
+            ("other@example.com", pol_b, mod_b, pol_a, mod_a, "93%", "88%")):
+        html = env.login(email).get("/tasks").text
+        todo, done = parts(html)
+        # what the person did is in "Already done" and not "To do"; the other person's work is the reverse
+        assert mine_pol["title"] in done and title(mine_mod) in done and mine_pol["title"] not in todo
+        assert title(mine_mod) not in todo and f"passed with {score_mine}" in done
+        assert other_pol["title"] not in done and title(other_mod) not in done and f"passed with {score_other}" not in done
+        assert f"<h3>{other_pol['title']}</h3>" in todo and f"<h3>{title(other_mod)}</h3>" in todo
+        assert len(re.findall(r"<h3>", todo)) == (n_pol - 1) + (n_mod - 1)
+        assert f'aria-label="1 of {n_pol} policies acknowledged"' in html
+        assert f'aria-label="1 of {n_mod} courses completed"' in html
+        assert 'class="empty"' not in todo and "Nothing finished yet this year" not in html
 
 
 def test_empty_todo_does_not_repeat_the_headline(env):

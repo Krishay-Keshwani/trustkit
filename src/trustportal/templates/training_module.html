@@ -1,13 +1,16 @@
-{% extends "base.html" %}{% from "macros.html" import page_head, section, csrf_field, due_state, done_state %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, csrf_field, due_state, done_state, flash as flash_msg %}
 {% block title %}{{ m.title }}{% endblock %}
+{#- The flash (a failed attempt's score) is shown inside the quiz, directly above the form (spec 12.3), not at the top of the page. -#}
+{% block flash %}{% endblock %}
 {% block body %}
 {% set n = m.questions | length %}
 {% set stand = "About " ~ m.minutes ~ " " ~ ("minute" if m.minutes == 1 else "minutes") ~ " to read, then " ~ n ~ " " ~ ("question" if n == 1 else "questions") ~ ". You need " ~ m.pass_score ~ "% to pass." %}
 {{ page_head("Training", m.title, stand) }}
-<div class="prose">{{ info.body | md }}</div>
+<div class="prose">{{ info.body }}</div>
 {% call section("quiz", "Check your understanding", n ~ " " ~ ("question" if n == 1 else "questions") ~ ", pass mark " ~ m.pass_score ~ "%") %}
 <div class="quiz">
 {% if done %}<p class="acked">{{ done_state("Completed " ~ info.done_on ~ " with " ~ done.score ~ "%") }} You may retake the quiz.</p>{% endif %}
+{{ flash_msg(flash) }}
 <form method="post" action="/training/{{ m.id }}">{{ csrf_field(csrf) }}
 {% for q in m.questions %}{% set i = loop.index0 %}
   <fieldset>

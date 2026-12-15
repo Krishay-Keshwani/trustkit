@@ -176,11 +176,11 @@ def test_owner_rows_render_as_findings_with_upload_form(env):
     env.add("olivia@example.com", "owner", owner_roles=["People Lead"])
     html = env.login("olivia@example.com").get("/owner").text
     assert re.search(r"<h1>[^<]*needs? attention\.\s*</h1>", html)
-    first = re.search(r'<article class="finding[^"]*" id="([A-Z]+-\d+)">', html)
+    first = re.search(r'<article class="finding[^"]*" id="([A-Z]+-\d+)"[^>]*>', html)
     c = env.portal.ctx()
     mine = sorted(x.id for x in c.catalog.controls_for(c.program.frameworks) if x.owner_role == "People Lead")
     assert first and first.group(1) == mine[0]                                            # nothing passes yet: by id
-    art = re.search(r'<article class="finding[^"]*" id="HR-01">(.*?)</article>', html, re.S).group(1)
+    art = re.search(r'<article class="finding[^"]*" id="HR-01"[^>]*>(.*?)</article>', html, re.S).group(1)
     t = _text(art)
     assert "HR-01" in t and "Owner role People Lead" in t and "annual" in t.lower()
     assert 'class="status no-evidence"' in art and "Needs evidence" in t
@@ -192,7 +192,7 @@ def test_owner_rows_render_as_findings_with_upload_form(env):
         fid = re.search(rf'<input[^>]*name="{name}"[^>]*id="([^"]+)"|<input[^>]*id="([^"]+)"[^>]*name="{name}"', form)
         fid = next(g for g in fid.groups() if g)
         assert f'for="{fid}"' in form
-    assert "Accepted" in t and ".pdf" in t
+    assert ".pdf" not in t and "Up to" in t                                               # the list is in the margin, once
     assert "<style" not in html and ' style="' not in html
 
 
@@ -207,7 +207,7 @@ def test_owner_page_shows_failing_since_and_last_evidence(env):
     env.add("it@example.com", "owner", owner_roles=["Head of IT"])
     html = env.login("it@example.com").get("/owner").text
     since = now - timedelta(days=4)
-    art = re.search(r'<article class="finding[^"]*" id="END-01">(.*?)</article>', html, re.S).group(1)
+    art = re.search(r'<article class="finding[^"]*" id="END-01"[^>]*>(.*?)</article>', html, re.S).group(1)
     t = _text(art)
     assert f"Failing since {since.day} {since:%b}" in t
     last = now - timedelta(days=2)
@@ -223,3 +223,103 @@ def test_owner_margin_ledger_counts_by_status(env):
     assert re.search(r"Your controls", margin) and "Your owner roles" in margin and "People Lead" in margin
     ledger = re.search(r'<ul class="ledger">(.*?)</ul>', margin, re.S).group(1)
     assert re.search(rf'<li><span class="status no-evidence"><i class="mk need" aria-hidden="true"></i>Needs evidence</span><span>{n}</span></li>', ledger), ledger
+
+
+def _owner_html(env, roles=("People Lead",), email="olivia@example.com"):
+    env.add(email, "owner", owner_roles=list(roles))
+    return env.login(email)
+
+
+def test_owner_findings_have_accessible_names_and_one_list_of_file_types(env):
+    c = _owner_html(env)
+    html = c.get("/owner").text
+    arts = re.findall(r'<article class="finding[^"]*" id="([A-Z]+-\d+)" aria-labelledby="([^"]+)">', html)
+    assert arts and all(lab == f"{cid}-h" and f'<h3 id="{cid}-h">' in html for cid, lab in arts)
+    assert len(arts) == html.count("<article")
+    sums = re.findall(r'<summary class="btn btn-plain">(.*?)</summary>', html, re.S)
+    assert sums and all(re.fullmatch(r'Add evidence<span class="vh"> for [A-Z]+-\d+</span>', x) for x in sums)
+    # the accepted types are listed once, in a margin note the file inputs refer to
+    assert re.sub(r'accept="[^"]*"', "", html).count(".docx") == 1 and html.count('id="accepted-types"') == 1
+    note = re.search(r'<div class="mnote" id="accepted-types">(.*?)</div>', html, re.S).group(1)
+    assert ".pdf" in note and ".docx" in note and "Accepted file types" in note
+    inputs = re.findall(r'<input[^>]*type="file"[^>]*>', html)
+    assert inputs and all("accepted-types" in re.search(r'aria-describedby="([^"]+)"', i).group(1) for i in inputs)
+    assert all(i.count("aria-describedby=") == 1 for i in inputs)
+    assert all(re.search(r'accept="[^"]*\.pdf', i) for i in inputs)                      # the picker is still filtered
+
+
+def test_owner_flash_sits_at_the_top_of_the_controls_and_only_once(env):
+    c = _owner_html(env)
+    r = c.post("/owner/upload", data={"csrf": env.csrf(c, "/owner"), "spec": "HR-01.M1"})
+    assert r.status_code == 303 and r.headers["location"] == "/owner"
+    html = c.get("/owner").text
+    msg = "Choose a file to upload."
+    assert html.count(msg) == 1 and html.count('role="status"') == 1
+    assert html.index('id="controls-h"') < html.index(msg) < html.index("<article")
+    assert html.index(msg) > html.index("<main")
+    assert msg not in c.get("/owner").text                                                # shown once, then gone
+
+
+def test_failed_quiz_flash_sits_between_the_quiz_heading_and_the_form(env):
+    _clock(env)
+    c = _staff(env)
+    m = tk_content.load_training()[MOD]
+    r = c.post(f"/training/{MOD}", data={"csrf": env.csrf(c, f"/training/{MOD}")})
+    assert r.status_code == 303 and r.headers["location"] == f"/training/{MOD}"
+    html = c.get(f"/training/{MOD}").text
+    msg = f"Score 0%; {m.pass_score}% is needed to pass. Try again."
+    assert html.count(msg) == 1 and html.count('role="status"') == 1
+    form = html.index(f'<form method="post" action="/training/{MOD}">')
+    assert html.index('id="quiz-h"') < html.index(msg) < form
+    assert html.index(msg) > html.index('id="quiz"')
+    assert "<main" in html and html.index("<h1>") < html.index(msg)                       # not above the page heading
+    assert msg not in c.get(f"/training/{MOD}").text
+
+
+def test_other_pages_keep_the_flash_at_the_top_of_main(env):
+    _clock(env)
+    ver = env.approve_policy(PID).meta.version
+    c = _staff(env)
+    _ack(env, c, ver)
+    html = c.get("/policies").text
+    assert html.index("<main") < html.index('role="status"') < html.index("<h1>")
+
+
+def test_policy_list_later_due_mark_is_not_a_radio_and_keeps_word(env):
+    _clock(env)
+    env.approve_policy(PID)
+    html = _staff(env).get("/policies").text
+    row = re.search(r'<li class="row[^"]*">(.*?)</li>', html, re.S).group(1)
+    assert '<i class="mk hollow" aria-hidden="true"></i>Due 14 Jan' in row
+
+
+def test_owner_excluded_control_is_a_quiet_card_without_upload_form(env):
+    f = env.dir / "program.yaml"
+    data = yaml.safe_load(f.read_text(encoding="utf-8"))
+    data["exclusions"] = [{"control": "DAT-12", "reason": "No such systems exist here."}]
+    f.write_text(yaml.safe_dump(data), encoding="utf-8")
+    c = _owner_html(env, ("Head of IT",), "it@example.com")
+    html = c.get("/owner").text
+    art = re.search(r'<article class="finding st-excluded quiet"[^>]* id="DAT-12"[^>]*>(.*?)</article>', html, re.S)
+    assert art, "excluded card missing"
+    t = _text(art.group(1))
+    assert "Excluded" in t and "/owner/upload" not in art.group(1) and "<form" not in art.group(1)
+    assert "DAT-12.M1" not in art.group(1)
+    other = re.search(r'<article class="finding st-no-evidence" id="AST-10"[^>]*>(.*?)</article>', html, re.S).group(1)
+    assert "/owner/upload" in other
+    ledger = re.search(r'<ul class="ledger">(.*?)</ul>', html, re.S).group(1)
+    counts = [int(x) for x in re.findall(r"<span>(\d+)</span></li>", ledger)]
+    assert sum(counts) == html.count("<article") and "Excluded" in ledger                  # the counts add up
+
+
+def test_owner_cards_are_ordered_failing_first(env):
+    from datetime import timedelta
+    now = env.portal.now()
+    store = env.portal.ctx().store
+    store.add_bytes(b"{}", name="devices.jsonl", now=now - timedelta(days=5), meta={"source": "portal", "dataset": "devices"})
+    store.add_bytes(b"{}", name="c.json", now=now - timedelta(days=2),
+                    meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "fail"})
+    c = _owner_html(env, ("Head of IT",), "it@example.com")
+    html = c.get("/owner").text
+    ids = re.findall(r'<article class="finding[^"]*" id="([A-Z]+-\d+)"', html)
+    assert ids[0] == "END-01" and "Failing first, longest-failing at the top, then by status" in html

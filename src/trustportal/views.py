@@ -4,21 +4,24 @@ Nothing here writes: no INSERT/UPDATE/DELETE, no audit entries, no evidence.
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
 
+from markupsafe import Markup
+
 from trustkit import accessreview as ar
-from trustkit.status import compute
+from trustkit.commands.core import TEXT_SUFFIXES
+from trustkit.status import compute, zones_of
 
 from . import content
 from .access_review import may_review
 from .core import Portal
 from .deadlines import Due, due_label, policy_due, training_due
-from .owner import my_controls
-from .web import portal_of
+from .web import Auth, md_parse, md_render, portal_of
 
 log = logging.getLogger("trustportal.views")
 
@@ -28,6 +31,7 @@ _WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight"
 _PURPOSE_HEAD = re.compile(r"#{1,6}\s*(?:\d+\.?\s*)?purpose\b", re.I)
 _TASK_ROLES = ("employee", "owner", "admin")
 _STAFF_ROLES = ("owner", "admin")
+UPLOAD_SUFFIXES = TEXT_SUFFIXES | {".pdf", ".png", ".jpg", ".jpeg", ".docx", ".xlsx", ".pptx"}
 
 
 @dataclass
@@ -192,6 +196,16 @@ def status_for(request) -> dict:
     return st
 
 
+def my_controls(p, a: Auth, ctx=None) -> list:
+    """The catalog controls the person owns (every control for an admin). `ctx` saves a second p.ctx() per request."""
+    c = ctx if ctx is not None else p.ctx()
+    ctls = c.catalog.controls_for(c.program.frameworks)
+    if a.role == "admin":
+        return ctls
+    mine = {r.lower() for r in json.loads(a.user["owner_roles"])}
+    return [x for x in ctls if x.owner_role.lower() in mine]
+
+
 def nav_counts(request) -> dict[str, int]:
     cached = getattr(request.state, "_nav", None)
     if cached is not None:
@@ -240,23 +254,29 @@ def list_headline(done: int, total: int, one: str, many: str, verb: str) -> str:
     return f"You have {verb} {done} of {total} {one if total == 1 else many}."
 
 
-def reading_body(body: str, title: str, company: str) -> str:
-    """Display text for a policy or course body: {{COMPANY}} filled in, a leading '# <title>' line dropped (the page
-    already has that heading) and any other top-level '# ' heading demoted to '## ' so the page keeps one <h1>.
-    Nothing else changes; rendering and escaping stay with the md filter."""
-    lines = body.replace("{{COMPANY}}", company).replace("\r\n", "\n").split("\n")
-    for i, ln in enumerate(lines):
-        if ln.strip():
-            if ln.startswith("# ") and ln[2:].strip().casefold() == title.strip().casefold():
-                lines = lines[i + 1:]
-            break
-    out, fence = [], ""
-    for ln in lines:                                   # the page's own title is the only <h1>: other '# ' headings become '## '
-        m = re.match(r"\s{0,3}(`{3,}|~{3,})", ln)
-        if m:
-            fence = "" if fence and m.group(1)[0] == fence else (fence or m.group(1)[0])
-        out.append("#" + ln if not fence and not m and ln.startswith("# ") else ln)
-    return "\n".join(out).lstrip("\n")
+def _plain_text(inline) -> str:
+    return "".join(t.content for t in (inline.children or []) if t.type in ("text", "code_inline"))
+
+
+def _fold(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def reading_body(body: str, title: str, company: str) -> Markup:
+    """HTML for a policy or course body, ready for the reading column: {{COMPANY}} filled in, a leading heading that
+    repeats the page's title dropped (equal to it or contained in it, ignoring case and spacing) and every other <h1>
+    demoted to <h2>, so the page keeps its one <h1> however the heading was written (ATX, indented, setext, in a
+    quote or a list). Parsed and rendered with the portal's markdown-it setup (web.md_parse / md_render): raw HTML in
+    the source stays escaped text."""
+    tokens = md_parse(body.replace("{{COMPANY}}", company))
+    if len(tokens) >= 3 and tokens[0].type == "heading_open":
+        heading = _fold(_plain_text(tokens[1]))
+        if heading and heading in _fold(title):
+            tokens = tokens[3:]
+    for t in tokens:
+        if t.type in ("heading_open", "heading_close") and t.tag == "h1":
+            t.tag = "h2"
+    return md_render(tokens)
 
 
 def _due_fields(task: TaskItem | None) -> dict:
@@ -330,42 +350,89 @@ def module_page(request, m) -> dict:
 
 
 # ------------------------------------------------------------------ My controls
-def _failing_since(ctl, entries: list[dict]) -> str | None:
-    """Earliest `collected_at` of the trailing run of non-pass results, for the check that has been failing longest
-    among this control's automated checks that are failing now. Entries are in chain order (oldest first). Runs are
-    tracked per (check, zone), the unit status.py judges, so one check's later pass never restarts another's clock.
-    None when every automated check is currently passing or there is no automated evidence."""
-    checks = {s.check for s in ctl.evidence if s.kind != "manual" and s.check}
-    start: dict[tuple, str | None] = {}
+OWNER_RANK = {"fail": 0, "error": 1, "stale": 2, "no-evidence": 3, "manual": 4, "pass": 5}      # anything else: 6
+_FAILING = ("fail", "error")
+
+
+class _Evidence:
+    """The evidence chain indexed once: entries (oldest first) by check id and, for manual uploads, by spec id."""
+
+    def __init__(self, entries: list[dict]):
+        self.by_check: dict[str, list[dict]] = {}
+        self.by_spec: dict[str, list[dict]] = {}
+        for e in entries:
+            if e.get("check") is not None:
+                self.by_check.setdefault(e["check"], []).append(e)
+            elif e.get("spec") is not None:
+                self.by_spec.setdefault(e["spec"], []).append(e)
+
+    def last(self, ctl) -> dict | None:
+        """{id, collected_at} of the newest entry for any of the control's checks or manual specs, or None."""
+        found = [lst[-1] for c in {s.check for s in ctl.evidence if s.kind != "manual" and s.check}
+                 if (lst := self.by_check.get(c))]
+        found += [lst[-1] for s in ctl.evidence if s.kind == "manual" and (lst := self.by_spec.get(s.id))]
+        last = max(found, key=lambda e: e["seq"], default=None)
+        return {"id": last["id"], "collected_at": last["collected_at"]} if last else None
+
+
+def _run_start(entries: list[dict]) -> str | None:
+    """When the trailing run of non-pass results in `entries` (oldest first) began; None if the last one passed."""
+    start = None
     for e in entries:
-        c = e.get("check")
-        if c not in checks:
-            continue
-        key = (c, e.get("zone", "main"))
         if e.get("result") == "pass":
-            start[key] = None
-        elif start.get(key) is None:
-            start[key] = e["collected_at"]
-    failing = [v for v in start.values() if v is not None]
-    return min(failing) if failing else None          # UTC ISO strings written by one code path: they sort as times
+            start = None
+        elif start is None:
+            start = e["collected_at"]
+    return start
 
 
-def _last_evidence(ctl, entries: list[dict]) -> dict | None:
-    manual = {s.id for s in ctl.evidence if s.kind == "manual"}
-    checks = {s.check for s in ctl.evidence if s.kind != "manual" and s.check}
-    last = None
-    for e in entries:
-        if (e.get("check") in checks) or (e.get("check") is None and e.get("spec") in manual):
-            last = e
-    return {"id": last["id"], "collected_at": last["collected_at"]} if last else None
+def _failing_since(ctl, ev: _Evidence, st_ctl: dict, ctx) -> str | None:
+    """Earliest start of the failing run, among what status.py currently judges as failing for this control: its
+    automated specs whose status is fail or error. An SQL check is judged over all its entries; a CLI check per
+    zone, and only in the zones that fail now (so a zone outside the program, or one where the check is n/a, never
+    counts). Runs are tracked per (check, zone), one check's pass never restarts another's clock. None when nothing
+    automated is failing. Timestamps are UTC ISO strings written by one code path: they sort as times."""
+    starts: list[str] = []
+    for spec in ctl.evidence:
+        if spec.kind == "manual" or not spec.check:
+            continue
+        judged = st_ctl["specs"].get(spec.id, {})
+        if judged.get("status") not in _FAILING:
+            continue
+        entries = ev.by_check.get(spec.check, [])
+        if spec.check in ctx.catalog.sqlchecks:                      # zone-agnostic, like status.py
+            groups = [entries]
+        else:
+            zones = judged.get("zones")
+            if zones is None:                                        # one applicable zone: status.py leaves the map out
+                zones = {z: judged["status"] for z, systems in zones_of(ctx.program)
+                         if ctx.catalog.check_applicable(spec.check, {k for k, v in systems.model_dump().items() if v})}
+            failing = {z for z, v in zones.items() if v in _FAILING}
+            groups = [[e for e in entries if e.get("zone", "main") == z] for z in failing]
+        starts += [t for g in groups if (t := _run_start(g))]
+    return min(starts) if starts else None
+
+
+def sort_owner_rows(rows: list[dict]) -> list[dict]:
+    """Failing first, longest-failing at the top, then by status: fail, error, stale, no-evidence, manual, pass, and
+    anything else (excluded, n/a) last. Among failing and erroring controls the oldest `first_failed` leads and one
+    with no date comes last; ties go by id. Sorts in place and returns the list."""
+    def key(r):
+        rank = OWNER_RANK.get(r["status"], 6)
+        ff = r.get("first_failed") if rank <= 1 else None
+        return (rank, ff is None, ff or "", r["id"])
+    rows.sort(key=key)
+    return rows
 
 
 def owner_rows(p: Portal, a, st: dict, ctx) -> list[dict]:
-    """My controls: one dict per control the person owns (all of them for an admin), not-passing first then by id.
+    """My controls: one dict per control the person owns (all of them for an admin), failing first, the control that
+    has been failing longest at the top, then by status and id (see sort_owner_rows).
     On top of status and per-spec status it carries `first_failed` (when the trailing run of failing automated
     results began, or None) and `last_evidence` ({id, collected_at} of the newest entry for any of the control's specs
-    or checks, or None). Read-only: `st` is trustkit's compute() output, `ctx.store.entries()` the evidence chain."""
-    entries = ctx.store.entries()
+    or checks, or None). Read-only: `st` is trustkit's compute() output, `ctx.store.entries()` the evidence chain,
+    which is indexed once for all controls."""
+    ev = _Evidence(ctx.store.entries())
     rows = []
     for ctl in my_controls(p, a, ctx):
         s = st["controls"][ctl.id]
@@ -374,9 +441,30 @@ def owner_rows(p: Portal, a, st: dict, ctx) -> list[dict]:
                      "specs": [{"id": e.id, "description": e.description, "kind": e.kind,
                                 "status": s["specs"].get(e.id, {}).get("status", s.get("status")),
                                 "evidence": s["specs"].get(e.id, {}).get("evidence")} for e in ctl.evidence],
-                     "first_failed": _failing_since(ctl, entries), "last_evidence": _last_evidence(ctl, entries)})
-    rows.sort(key=lambda r: (r["status"] == "pass", r["id"]))
-    return rows
+                     "first_failed": _failing_since(ctl, ev, s, ctx), "last_evidence": ev.last(ctl)})
+    return sort_owner_rows(rows)
+
+
+def owner_page(p: Portal, a, st: dict, ctx) -> dict:
+    """Everything /owner shows, built from the rows: the rows with their display dates, the ledger counts for the
+    margin (one entry per status present, so they add up to the number of rows), headline, the owner roles, the
+    upload size and the accepted file types. Read-only."""
+    rows = owner_rows(p, a, st, ctx)
+    for r in rows:
+        ff, le = r["first_failed"], r["last_evidence"]
+        r["failing_since"] = date_text(ff) if ff and r["status"] in _FAILING else ""
+        r["last_text"] = date_text(le["collected_at"]) if le else ""
+    seen = {r["status"] for r in rows}
+    order = [t for t in ("fail", "error", "stale", "no-evidence", "pass", "excluded") if t in seen]
+    order += sorted(seen - set(order))                                  # never drop a status the ledger does not know
+    counts = [{"token": t, "n": sum(1 for r in rows if r["status"] == t)} for t in order]
+    mb = p.cfg.upload_max_bytes
+    suffixes = sorted(UPLOAD_SUFFIXES)
+    return {"rows": rows, "status_counts": counts, "headline": owner_headline(rows, a.role),
+            "roles": sorted({r["owner_role"] for r in rows}), "accept": ",".join(suffixes),
+            "accepted": ", ".join(suffixes),
+            "max_size": f"{mb // 1048576} MB" if mb >= 1048576 and mb % 1048576 == 0 else f"{max(1, mb // 1024)} KB",
+            "as_of": date_text(p.now(), True)}
 
 
 def owner_headline(rows: list[dict], role: str) -> str:

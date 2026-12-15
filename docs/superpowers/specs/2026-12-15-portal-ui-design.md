@@ -158,7 +158,7 @@ The public trust center is the one marketing-like page. The `design-taste-fronte
 - Status: shape + word, and a visually hidden word inside threads and bars; charts have a text equivalent.
 - Responsive at 320, 390, 768, 1024, 1440; no horizontal scroll; tables become stacked rows below 768 px.
 - Print stylesheet for auditor matrix, evidence list and audit log: no masthead, index or buttons, disclosures expanded, rules kept.
-- Performance budget per page: CSS under 40 KB, own JS under 5 KB, GSAP 73 KB (cached, deferred), fonts under 120 KB in total after subsetting and instancing, no layout shift from the font (`font-display: swap` with metric-compatible fallback stack).
+- Performance budget per page: CSS under 14 KB gzip (raw under 64 KB), served compressed from /static only; HTML is never compressed (BREACH: constant per-session CSRF token); own JS under 5 KB, GSAP 73 KB (cached, deferred), fonts under 120 KB in total after subsetting and instancing, no layout shift from the font (`font-display: swap` with metric-compatible fallback stack).
 
 ## 8. Assets and dependencies
 

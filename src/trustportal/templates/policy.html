@@ -3,7 +3,7 @@
 {% block body %}
 {% set stand = ("You acknowledged this version on " ~ info.acked_on ~ ".") if acked else "Read it through, then acknowledge it at the end. Your acknowledgement is kept as evidence, with the version and the time." %}
 {{ page_head("Policy, version " ~ pol.version, pol.title, stand) }}
-<div class="prose">{{ info.body | md }}</div>
+<div class="prose">{{ info.body }}</div>
 {% call section("acknowledge", "Acknowledge", "Version " ~ pol.version) %}
 {% if acked %}
 <div class="acked">

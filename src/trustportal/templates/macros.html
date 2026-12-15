@@ -3,7 +3,7 @@
 
 {% macro mark(token) -%}
 {%- set shape = {'pass': 'pass', 'approved': 'pass', 'fail': 'fail', 'stale': 'stale', 'no-evidence': 'need',
-                 'pending': 'need', 'manual': 'manual', 'error': 'error'}.get(token, 'stale') -%}
+                 'pending': 'need', 'manual': 'manual', 'error': 'error', 'later': 'hollow'}.get(token, 'stale') -%}
 <i class="mk {{ shape }}" aria-hidden="true"></i>
 {%- endmacro %}
 
@@ -16,7 +16,7 @@
 
 {#- Row states for policies and training: shape + words (the deadline label, or what was done and when). -#}
 {% macro due_state(state, label) -%}
-<span class="st {{ {'overdue': 'over', 'soon': 'soon'}.get(state, 'later') }}">{{ mark({'overdue': 'fail', 'soon': 'pending'}.get(state, 'stale')) }}{{ label }}</span>
+<span class="st {{ {'overdue': 'over', 'soon': 'soon'}.get(state, 'later') }}">{{ mark({'overdue': 'fail', 'soon': 'pending'}.get(state, 'later')) }}{{ label }}</span>
 {%- endmacro %}
 
 {% macro done_state(text) -%}
@@ -45,12 +45,12 @@
 {#- Extra HTML attributes are passed as keyword arguments (required=True, autocomplete="email", maxlength=254). -#}
 {% macro field(name, label, type='text', help=None, error=None, value='') -%}
 {%- set id = kwargs.get('id', 'f-' ~ name) -%}
-{%- set described = ((id ~ '-help') if help else '') ~ (' ' if help and error else '') ~ ((id ~ '-err') if error else '') -%}
+{%- set described = (([id ~ '-help'] if help else []) + ([id ~ '-err'] if error else []) + ([kwargs.describedby] if kwargs.describedby else [])) | join(' ') -%}
 <div class="field{% if error %} has-error{% endif %}">
   <label for="{{ id }}">{{ label }}</label>
   <input id="{{ id }}" name="{{ name }}" type="{{ type }}"{% if value != '' and value is not none %} value="{{ value }}"{% endif %}
     {%- if described %} aria-describedby="{{ described }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}
-    {%- for k, v in kwargs.items() if k != 'id' %}{% if v is sameas true %} {{ k }}{% elif v is not none and v is not sameas false %} {{ k }}="{{ v }}"{% endif %}{% endfor %}>
+    {%- for k, v in kwargs.items() if k not in ('id', 'describedby') %}{% if v is sameas true %} {{ k }}{% elif v is not none and v is not sameas false %} {{ k }}="{{ v }}"{% endif %}{% endfor %}>
   {% if error %}<p class="error" id="{{ id }}-err">{{ error }}</p>{% endif %}
   {% if help %}<p class="help" id="{{ id }}-help">{{ help }}</p>{% endif %}
 </div>

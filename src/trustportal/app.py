@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from trustkit.client import client_dir as _client_dir
 
@@ -20,6 +21,25 @@ log = logging.getLogger("trustportal")
 ROUTERS = ["auth", "admin", "owner", "tasks", "policies", "training", "access_review", "auditor", "vendor", "trustcenter", "api"]
 
 
+class StaticTextGzip:
+    """Gzip for text assets under /static only (.css, .js); fonts and everything else go out as stored.
+
+    HTML is deliberately never compressed: every page carries a constant per-session CSRF token next to reflected
+    text, the shape of a BREACH attack. Static files hold no secrets and nothing reflected, so they are safe to
+    compress. The wrapped app (StaticFiles) keeps its headers; the security and caching headers are added around it
+    by SecurityMiddleware either way. Vary: Accept-Encoding is on every css/js answer (Starlette adds it for bodies
+    of at least `minimum_size` bytes)."""
+
+    def __init__(self, app, minimum_size: int = 500):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=minimum_size)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].lower().endswith((".css", ".js")):
+            return await self.gzip(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+
 def create_app(slug: str, *, client_dir: Path | None = None, mailer: Mailer | None = None, clock=None,
                content_dir: Path | None = None, cfg=None) -> FastAPI:
     d = Path(client_dir) if client_dir else _client_dir(slug)
@@ -28,7 +48,7 @@ def create_app(slug: str, *, client_dir: Path | None = None, mailer: Mailer | No
     portal = Portal(d, slug, cfg=cfg, mailer=mailer, clock=clock, content_dir=content_dir)
     app = FastAPI(title=f"Trust portal ({slug})", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.portal = portal
-    app.mount("/static", StaticFiles(directory=str(PKG / "static")), name="static")
+    app.mount("/static", StaticTextGzip(StaticFiles(directory=str(PKG / "static")), minimum_size=500), name="static")
     for name in ROUTERS:
         try:
             mod = importlib.import_module(f"trustportal.{name}")

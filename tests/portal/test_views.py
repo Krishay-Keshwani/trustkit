@@ -2,9 +2,12 @@
 import types
 from datetime import date, datetime, timezone
 
+from markupsafe import Markup
+
 
 from trustkit import accessreview as ar
 from trustkit import policies as kit_policies
+from trustkit.models import Program
 from trustkit.status import compute
 from trustportal import content, views
 from trustportal.config import Deadlines, PortalConfig
@@ -321,15 +324,16 @@ def _pass(seq, day, check=A1):
     return _fail(seq, day, check, "pass")
 
 
-def _owner_rows(env, entries, roles=("Head of IT",)):
+def _owner_rows(env, entries, roles=("Head of IT",), program=None):
     """owner_rows for a Head of IT owner over a hand-built evidence list (the store is replaced, nothing is written)."""
     _clock(env)
     p = env.portal
     owner = _user(env, "own@example.com", "owner", owner_roles=list(roles))
     c = p.ctx()
-    ctx = types.SimpleNamespace(catalog=c.catalog, program=c.program,
+    prog = Program.model_validate({**c.program.model_dump(), **program}) if program else c.program
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=prog,
                                 store=types.SimpleNamespace(entries=lambda: entries))
-    st = compute(c.catalog, c.program, entries, now=p.now())
+    st = compute(c.catalog, prog, entries, now=p.now())
     return views.owner_rows(p, Auth(owner, None), st, ctx), st
 
 
@@ -378,13 +382,94 @@ def test_owner_rows_failing_run_edge_cases(env):
     assert _end01(rows)["first_failed"] == "2026-12-02T08:00:00+00:00"
 
 
-def test_owner_rows_order_and_scope(env):
+def test_first_failed_ignores_entries_that_status_does_not_judge(env):
+    # an SQL check that is n/a (its dataset is absent) has failing entries but no failing spec: no date
+    rows, st = _owner_rows(env, [_fail(1, 1), _fail(2, 2)])
+    assert st["controls"]["END-01"]["specs"]["END-01.A1"]["status"] == "n/a"
+    assert _end01(rows)["first_failed"] is None
+
+
+AWS = {"systems": {"aws": {"profile": "p", "account_id": "1"}},
+       "zones": [{"id": "eu", "name": "EU", "systems": {"aws": {"profile": "q", "account_id": "2"}}},
+                 {"id": "gh", "name": "GH", "systems": {"github": {"org": "o", "token_env": "T"}}}]}
+TRAIL = "aws.cloudtrail.multi_region"
+
+
+def _aws(seq, day, zone, result="fail", check=TRAIL):
+    return _ev(seq, day, check=check, result=result, zone=zone, source="cli")
+
+
+def _log01(rows):
+    return next(r for r in rows if r["id"] == "LOG-01")
+
+
+def test_first_failed_ghost_and_inapplicable_zones_do_not_set_an_earlier_date(env):
+    eng = ("Head of Engineering",)
+    # 'ghost' is not a zone of the program; 'gh' has no AWS: status never looks at their entries
+    rows, st = _owner_rows(env, [_aws(1, 1, "ghost"), _aws(2, 2, "gh"), _aws(3, 6, "main")], eng, AWS)
+    assert st["controls"]["LOG-01"]["status"] == "fail"
+    assert _log01(rows)["first_failed"] == "2026-12-06T08:00:00+00:00"
+
+
+def test_first_failed_is_per_failing_zone(env):
+    eng = ("Head of Engineering",)
+    # main passes now (its old failure is over); eu has been failing since day 13
+    rows, st = _owner_rows(env, [_aws(1, 8, "main"), _aws(2, 12, "main", "pass"), _aws(3, 13, "eu")], eng, AWS)
+    assert st["controls"]["LOG-01"]["specs"]["LOG-01.A1"]["zones"] == {"main": "pass", "eu": "fail"}
+    assert _log01(rows)["first_failed"] == "2026-12-13T08:00:00+00:00"
+    # both zones failing: the earlier run wins; a later pass in the OTHER zone does not restart it
+    rows, _ = _owner_rows(env, [_aws(1, 2, "main"), _aws(2, 3, "eu"), _aws(3, 5, "eu", "pass"), _aws(4, 6, "eu")], eng, AWS)
+    assert _log01(rows)["first_failed"] == "2026-12-02T08:00:00+00:00"
+    # a zone that only errors counts too
+    rows, _ = _owner_rows(env, [_aws(1, 2, "main", "pass"), _aws(2, 3, "eu", "error"), _aws(3, 4, "eu")], eng, AWS)
+    assert _log01(rows)["first_failed"] == "2026-12-03T08:00:00+00:00"
+
+
+def test_owner_rows_scope_and_real_order(env):
     rows, st = _owner_rows(env, [_ev(1, 1, **DEVICES), _fail(2, 2)])
-    assert [r["id"] for r in rows] == sorted((r["id"] for r in rows), key=lambda i: (st["controls"][i]["status"] == "pass", i))
     assert any(r["id"] == "END-01" and r["status"] == "fail" for r in rows)
+    assert rows[0]["id"] == "END-01"                                                   # the failing control leads
+    assert [r["status"] for r in rows] == sorted((r["status"] for r in rows), key=lambda t: views.OWNER_RANK.get(t, 6))
     assert {r["owner_role"] for r in rows} == {"Head of IT"}
     rows, _ = _owner_rows(env, [], roles=("No Such Role",))
     assert rows == []
+
+
+def _row(id, status, first_failed=None):
+    return {"id": id, "status": status, "first_failed": first_failed}
+
+
+def test_owner_order_failing_first_longest_failing_on_top_then_by_status():
+    rows = [_row("Z-09", "excluded"), _row("A-01", "pass"), _row("B-02", "manual"), _row("C-03", "no-evidence"),
+            _row("D-04", "stale"), _row("E-05", "error", "2026-12-09T08:00:00+00:00"),
+            _row("F-06", "fail", "2026-12-10T08:00:00+00:00"), _row("G-07", "fail", "2026-12-02T08:00:00+00:00"),
+            _row("H-08", "fail", None), _row("I-09", "fail", "2026-12-02T08:00:00+00:00"), _row("J-10", "n/a"),
+            _row("K-11", "error", "2026-12-01T08:00:00+00:00")]
+    out = views.sort_owner_rows(rows)
+    # fail: oldest first_failed first (ties by id), no date last; then error likewise; then stale, no-evidence, manual,
+    # pass; unknown statuses (excluded, n/a) last, by id
+    assert [r["id"] for r in out] == ["G-07", "I-09", "F-06", "H-08", "K-11", "E-05", "D-04", "C-03", "B-02", "A-01",
+                                      "J-10", "Z-09"]
+    assert out is rows or sorted(r["id"] for r in out) == sorted(r["id"] for r in rows)
+
+
+def test_owner_page_builds_display_data_and_counts_add_up(env):
+    _clock(env)
+    p = env.portal
+    owner = _user(env, "own@example.com", "owner", owner_roles=["Head of IT"])
+    c = p.ctx()
+    prog = Program.model_validate({**c.program.model_dump(),
+                                   "exclusions": [{"control": "DAT-12", "reason": "No laptops are used here."}]})
+    entries = [_ev(1, 1, **DEVICES), _fail(2, 2)]
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=prog, store=types.SimpleNamespace(entries=lambda: entries))
+    st = compute(c.catalog, prog, entries, now=p.now())
+    page = views.owner_page(p, Auth(owner, None), st, ctx)
+    assert {"rows", "status_counts", "headline", "roles", "accept", "accepted", "max_size", "as_of"} <= set(page)
+    assert sum(x["n"] for x in page["status_counts"]) == len(page["rows"])            # excluded is counted too
+    assert any(x["token"] == "excluded" for x in page["status_counts"])
+    assert page["rows"][0]["failing_since"] == "2 Dec" and page["rows"][0]["last_text"] == "2 Dec"
+    assert page["max_size"].endswith(("MB", "KB")) and ".pdf" in page["accepted"] and ".pdf" in page["accept"].split(",")
+    assert page["as_of"] == "15 Dec 2026"
 
 
 def test_owner_rows_does_not_write(env):
@@ -417,12 +502,35 @@ def test_list_headline_rules():
 
 def test_reading_body_keeps_one_h1_and_fills_company():
     body = "# Acceptable Use\n\nFor {{COMPANY}} staff.\n\n# Part two\n\n```\n# not a heading\n```\n\n## Scope\n"
-    out = views.reading_body(body, "acceptable use", "Demo Co")
-    assert out.startswith("For Demo Co staff.") and "## Part two" in out and "\n# Part two" not in "\n" + out
-    assert "```\n# not a heading\n```" in out and "## Scope" in out
+    out = views.reading_body(body, "acceptable use policy", "Demo Co")
+    assert isinstance(out, Markup)
+    assert "<h1" not in out and "Acceptable Use" not in out                  # the leading heading (contained in the title) goes
+    assert out.startswith("<p>For Demo Co staff.</p>") and "<h2>Part two</h2>" in out and "<h2>Scope</h2>" in out
+    assert "# not a heading" in out and "<h2>not a heading" not in out        # inside a fence it stays text
     # a title that differs is kept, as a section heading
-    assert views.reading_body("# Other title\n\ntext", "Real title", "X").startswith("## Other title")
-    assert views.reading_body("no heading", "T", "X") == "no heading"
+    assert "<h2>Other title</h2>" in views.reading_body("# Other title\n\ntext", "Real title", "X")
+    assert views.reading_body("no heading", "T", "X") == "<p>no heading</p>\n"
+    # equal after case and whitespace folding; a setext heading counts as well
+    assert "Real" not in views.reading_body("#   REAL   title \n\ntext", "Real title", "X")
+    assert "Real" not in views.reading_body("Real title\n=====\n\ntext", " real  TITLE", "X")
+    # a leading heading that is not the title is kept
+    assert "<h2>Overview</h2>" in views.reading_body("# Overview\n\ntext", "Real title", "X")
+
+
+def test_reading_body_leaves_no_h1_however_the_heading_is_written():
+    for src in ("para\n\n  # x\n", "para\n\nx\n===\n", "para\n\n> # x\n", "para\n\n- # x\n", "para\n\n1. # x\n",
+                "# x\n", "  # x\n", "x\n===\n", "> # x\n", "- # x\n", "para\n\n# *x*\n", "para\n\n# x #\n"):
+        out = views.reading_body(src, "Real title", "Co")
+        assert "<h1" not in out and "</h1>" not in out, (src, out)
+        assert "<h2>" in out and "x" in out, (src, out)
+
+
+def test_reading_body_introduces_no_raw_html():
+    out = views.reading_body("para {{COMPANY}}\n\n# <script>alert(1)</script>\n\n<script>alert(2)</script> <b>b</b>\n\n"
+                             "- <img src=x onerror=alert(3)>\n", "T", "<i>Co</i>")
+    assert "<script" not in out and "<b>" not in out and "<img" not in out and "<i>" not in out
+    assert "&lt;script&gt;" in out and "&lt;i&gt;Co&lt;/i&gt;" in out
+    assert "<h2>&lt;script&gt;alert(1)&lt;/script&gt;</h2>" in out
 
 
 def test_date_text():
