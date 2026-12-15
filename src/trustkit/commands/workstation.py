@@ -4,12 +4,29 @@ from __future__ import annotations
 
 import os
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 
 from ..client import trust_home
 from ..workstation import SensitiveContent, backup, check_destination, hermes_home, snapshot
 
 REPO = Path(__file__).resolve().parents[3]
+
+
+def find_age(env: Mapping[str, str] | None = None) -> str:
+    """age binary: $TRUST_AGE_BIN, then PATH, then winget's package folder (winget does not always add a PATH link)."""
+    e: Mapping[str, str] = os.environ if env is None else env
+    if e.get("TRUST_AGE_BIN"):
+        return e["TRUST_AGE_BIN"]
+    found = shutil.which("age")
+    if found:
+        return found
+    local = e.get("LOCALAPPDATA")
+    if local:
+        hits = sorted(Path(local, "Microsoft", "WinGet", "Packages").glob("FiloSottile.age_*/age/age.exe"))
+        if hits:
+            return str(hits[-1])
+    return "age"
 
 
 def register(sub) -> None:
@@ -24,7 +41,7 @@ def register(sub) -> None:
     b.add_argument("--recipient", default=os.environ.get("TRUST_BACKUP_AGE_RECIPIENT", ""),
                    help="age PUBLIC key (age1...); default $TRUST_BACKUP_AGE_RECIPIENT")
     b.add_argument("--profile", default="grc")
-    b.add_argument("--age", default=os.environ.get("TRUST_AGE_BIN") or shutil.which("age") or "age")
+    b.add_argument("--age", default=find_age())
     b.set_defaults(func=cmd_backup)
     c = ws.add_parser("check-dest", help="say whether a folder is acceptable for client-data backups")
     c.add_argument("dest")

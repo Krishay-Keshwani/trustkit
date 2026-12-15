@@ -36,7 +36,9 @@ _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
 _ALLOWED_EMAIL_DOMAIN = re.compile(r"@(example\.(com|org|net)|[a-z0-9.-]*\.invalid|localhost)$", re.I)
 _SECRET = re.compile(r"(api[_-]?key|token|secret|password|passwd)\s*[:=]\s*['\"]?[A-Za-z0-9_\-/+]{16,}", re.I)
 _PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")
-_AGE_PUBLIC = re.compile(r"^age1[0-9a-z]{58}$")
+# age public keys are Bech32: classic X25519 'age1' + 58 chars; age >= 1.4 hybrid post-quantum 'age1pq1' + a long payload.
+_BECH32 = "[qpzry9x8gf2tvdw0s3jn54khce6mua7l]"
+_AGE_PUBLIC = re.compile(rf"^(age1{_BECH32}{{58}}|age1pq1{_BECH32}{{100,}})$")
 
 
 class SensitiveContent(Exception):
@@ -254,7 +256,9 @@ def backup(dest: Path, recipient: str, *, trust_home: Path, home: Path, profile:
     try:
         os.chmod(stage, 0o700)
         root = stage / f"trustkit-workstation-{stamp}"
-        clients = sorted(p for p in (trust_home / "clients").glob("*") if (p / "program.yaml").exists()) \
+        # Every folder under clients/ is backed up, not only ones with program.yaml: an older or half-initialised
+        # client folder still holds client data, and a backup must never skip data silently.
+        clients = sorted(p for p in (trust_home / "clients").iterdir() if p.is_dir() and not p.name.startswith(".")) \
             if (trust_home / "clients").is_dir() else []
         for c in clients:
             _copy_client(c, root / "clients" / c.name)

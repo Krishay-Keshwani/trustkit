@@ -21,7 +21,10 @@ trust workstation check-dest E:\TrustKit-Backups
 trust workstation backup --dest E:\TrustKit-Backups     # recipient from $env:TRUST_BACKUP_AGE_RECIPIENT
 ```
 
-Backups are encrypted with [age](https://age-encryption.org) to a **public** key, so they run unattended. The private
+Backups are encrypted with [age](https://age-encryption.org) 1.4 to a **public** key, so they run unattended. age 1.4
+makes post-quantum hybrid keys by default (`age1pq1…`, about 2,000 characters); both these and classic `age1…` keys are
+accepted. winget does not always put `age` on PATH; `trust workstation backup` also looks in winget's package folder
+(or set `TRUST_AGE_BIN`). The private
 key (`AGE-SECRET-KEY-…`) is never stored on this machine: keep it offline (password manager plus a printed copy in a
 safe place). Without it, no backup can be read. Test a restore at least quarterly.
 
@@ -36,13 +39,14 @@ setx TRUST_BACKUP_AGE_RECIPIENT age1...
 
 ## Rebuild from scratch
 
-1. Install Git, uv, Python 3.12+, Hermes (`hermes setup`), and age.
+1. Install Git, uv, Python 3.12+, Hermes (`hermes setup`), and age (`winget install --id FiloSottile.age --exact`).
 2. Platform: `git clone https://github.com/Krishay-Keshwani/trustkit C:\Users\<you>\compliance\platform`, then
    `uv sync` and `uv run playwright install chromium`. For pushing, sign in with a project-only GitHub login
    (see "GitHub sign-in for this repo" below).
 3. Restore the latest backup to a local folder:
    `age -d -i E:\age-key.txt trustkit-workstation-<stamp>.tar.age | tar -x -C C:\restore`
    Then check every file against the manifest: each `MANIFEST.json` `sha256` entry must match.
+   Every folder under `clients\` is included, even one without `program.yaml` (older or half-set-up clients).
 4. Client repos: move `C:\restore\trustkit-workstation-<stamp>\clients\*` to `C:\Users\<you>\compliance\clients\`, then
    for each client run `trust evidence verify <slug>` (evidence chain) and `trust doctor` (no remotes, push guard).
 5. Hermes profile: `hermes profile import C:\restore\…\hermes\grc-profile.tar.gz`. If the export is unavailable,

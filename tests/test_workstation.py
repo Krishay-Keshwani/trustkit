@@ -35,7 +35,7 @@ def fake_home(tmp_path: Path, soul: str = "# GRC analyst\nUse `trust status <slu
     (g / "memories").mkdir()
     (g / "memories" / "MEMORY.md").write_text("Acme's auditor is ...\n")
     (g / "state.db").write_bytes(b"x")
-    (g / ".env").write_text("ANTHROPIC_API_KEY=sk-ant-xxxxxxxxxxxxxxxxxxxxxxxx\n")
+    (g / ".env").write_text("ANTHROPIC_API_KEY=«redacted:sk-…»\n")
     (g / "cron").mkdir()
     (g / "cron" / "jobs.json").write_text(json.dumps({"jobs": [{"id": "1", "name": "grc-monitor", "script": "trust-monitor.sh",
                                                                "schedule": {"expr": "0 6 * * *"}, "last_error": "x",
@@ -91,7 +91,8 @@ def test_destination_refuses_git_tree_and_cloud_folders(tmp_path, monkeypatch):
 
 def test_recipient_must_be_public_key():
     check_recipient(RECIPIENT)
-    for bad in ("", "AGE-SECRET-KEY-1QQQ", "age1short"):
+    check_recipient("age1pq1" + "q" * 1900)          # age >= 1.4 hybrid post-quantum recipient
+    for bad in ("", "AGE-SECRET-KEY-1QQQ", "age1short", "age1" + "b" * 58, "age1pq1"):
         with pytest.raises(ValueError):
             check_recipient(bad)
 
@@ -148,6 +149,9 @@ def _client(trust_home: Path, slug: str) -> tuple[Path, sqlite3.Connection]:
 
 def test_backup_archives_clients_and_profile_encrypted_only(trust_home, tmp_path):
     d, con = _client(trust_home, "acme")
+    legacy = trust_home / "clients" / "old-format"            # no program.yaml, no git: still client data
+    (legacy / "evidence").mkdir(parents=True)
+    (legacy / "evidence" / "note.md").write_text("legacy evidence")
     home = fake_home(tmp_path)
     dest = tmp_path / "usb"
     dest.mkdir()
@@ -166,18 +170,19 @@ def test_backup_archives_clients_and_profile_encrypted_only(trust_home, tmp_path
     r = backup(dest, RECIPIENT, trust_home=trust_home, home=home, exporter=exporter, encryptor=encryptor,
                now=datetime(2026, 12, 15, 8, 0, tzinfo=timezone.utc))
     con.close()
-    assert r["archive"].endswith("trustkit-workstation-20261215T080000Z.tar.age") and r["clients"] == ["acme"]
+    assert r["archive"].endswith("trustkit-workstation-20261215T080000Z.tar.age") and r["clients"] == ["acme", "old-format"]
     assert [p.name for p in dest.iterdir()] == ["trustkit-workstation-20261215T080000Z.tar.age"]   # nothing plain
     root = tmp_path / "check" / "trustkit-workstation-20261215T080000Z"
     assert (root / "clients" / "acme" / ".git").is_dir()
     assert (root / "clients" / "acme" / "datasets" / ".salt").read_text() == "s"
+    assert (root / "clients" / "old-format" / "evidence" / "note.md").read_text() == "legacy evidence"
     copy = sqlite3.connect(root / "clients" / "acme" / "portal" / "app.db")
     assert copy.execute("SELECT x FROM t").fetchone() == (42,)          # WAL content captured
     copy.close()
     assert not list(root.rglob("*-wal"))
     assert (root / "hermes" / "grc-profile.tar.gz").read_bytes() == b"profile-archive"
     man = json.loads((root / "MANIFEST.json").read_text())
-    assert man["clients"] == ["acme"] and "hermes/skills-manifest.json" in man["sha256"]
+    assert man["clients"] == ["acme", "old-format"] and "hermes/skills-manifest.json" in man["sha256"]
 
 
 def test_backup_refuses_bad_destination_before_reading_anything(trust_home, tmp_path):
@@ -201,3 +206,13 @@ def test_cli_check_dest(tmp_path, capsys, monkeypatch):
     gd.mkdir()
     assert main(["workstation", "check-dest", str(gd)]) == 1
     assert "cloud-synced" in capsys.readouterr().out
+
+def test_find_age_falls_back_to_winget_package_folder(tmp_path, monkeypatch):
+    from trustkit.commands.workstation import find_age
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    exe = tmp_path / "Microsoft" / "WinGet" / "Packages" / "FiloSottile.age_Microsoft.Winget.Source_x" / "age" / "age.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"")
+    assert find_age({"LOCALAPPDATA": str(tmp_path)}) == str(exe)
+    assert find_age({"LOCALAPPDATA": str(tmp_path), "TRUST_AGE_BIN": "C:/x/age.exe"}) == "C:/x/age.exe"
+    assert find_age({}) == "age"
