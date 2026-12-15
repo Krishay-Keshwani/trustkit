@@ -4,7 +4,7 @@ import re
 import sqlite3
 
 import pytest
-from ui_harness import CLIENT_NAME, SHOTS, check_page, signed_in, skip_ui, totp_after
+from ui_harness import CLIENT_NAME, SHOTS, check_page, placeholder_contrast, signed_in, skip_ui, totp_after
 
 # TRUST_UI_REQUIRED=1 turns "Chromium cannot launch" into a failure (the `browser` fixture) instead of a skip
 pytestmark = [pytest.mark.ui, pytest.mark.skipif(skip_ui(), reason="Playwright Chromium cannot launch here")]
@@ -24,6 +24,15 @@ def nav_links(page) -> dict[str, dict]:
 def test_error_pages_and_signin(page):
     page.goto("/login")
     assert page.locator("h1").count() == 1
+    # axe does not check placeholders: the field's own hint text must reach 4.5:1 in both schemes (WCAG 1.4.3)
+    page.set_viewport_size({"width": 390, "height": 844})
+    for scheme in ("light", "dark"):
+        page.emulate_media(color_scheme=scheme)
+        pc = placeholder_contrast(page, 'form[action="/login/email"] input[name="email"]')
+        print(f"placeholder contrast {scheme}: {pc['ratio']:.2f}:1 (text {pc['fg']} on {pc['bg']})")
+        assert pc["opacity"] == "1" and pc["ratio"] >= 4.5, f"placeholder contrast {pc['ratio']:.2f}:1 in {scheme}"
+    page.emulate_media(color_scheme="light")
+    page.set_viewport_size({"width": 1440, "height": 900})
     check_page(page, "login")
 
     page.goto("/this-page-does-not-exist")
@@ -205,7 +214,7 @@ def _wrong(code: str) -> str:
 
 
 def _steps(page) -> tuple[list[str], str]:
-    items = [li.inner_text().strip() for li in page.locator("ol.steps li").all()]
+    items = [" ".join(li.inner_text().split()) for li in page.locator("ol.steps li").all()]
     cur = page.locator("ol.steps li[aria-current='step']")
     assert cur.count() == 1
     return items, cur.inner_text().strip()
@@ -256,7 +265,7 @@ def test_signin_flow_pages(page):
     _submit_code(page, srv.emailed_code("flow-admin@example.com"))
     page.wait_for_url("**/login/totp")
     items, cur = _steps(page)
-    assert items == ["Email", "Code", "Authenticator"] and cur == "Authenticator"
+    assert items == ["Sign in (done)", "Authenticator", "Signed in"] and cur == "Authenticator"   # neutral: OIDC admins arrive here too
     m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page.content())
     assert m is not None, "enrolment page has no key"
     secret = m.group(1)
@@ -264,6 +273,15 @@ def test_signin_flow_pages(page):
     page.emulate_media(color_scheme="dark")                               # the QR keeps a white quiet zone in dark mode
     assert page.evaluate("getComputedStyle(document.querySelector('.qrbox svg.qr')).backgroundColor") == "rgb(255, 255, 255)"
     page.emulate_media(color_scheme="light")
+    qr = page.evaluate("(() => { const r = document.querySelector('.qrbox svg.qr').getBoundingClientRect(); "
+                       "return [r.width, r.height, getComputedStyle(document.querySelector('.qrbox svg.qr')).shapeRendering]; })()")
+    assert qr == [228, 228, "crispedges"]                                 # 342 viewBox units -> whole pixels per module
+    for w in (320, 390):                                                  # the long key wraps inside its box, never past the screen
+        page.set_viewport_size({"width": w, "height": 900})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), w
+        assert page.evaluate("(() => { const k = document.querySelector('.key code').getBoundingClientRect(); "
+                             "return k.left >= 0 && k.right <= window.innerWidth; })()"), w
+    page.set_viewport_size({"width": 1440, "height": 900})
     check_page(page, "signin-totp-enrol")
     page.fill('input[name="code"]', "000000")
     page.click('form[action="/login/totp"] button[type="submit"]')
@@ -282,7 +300,7 @@ def test_signin_flow_pages(page):
     _submit_code(page, srv.emailed_code("flow-admin@example.com"))
     page.wait_for_url("**/login/totp")
     items, cur = _steps(page)
-    assert items == ["Email", "Code", "Authenticator"] and cur == "Authenticator"
+    assert items == ["Sign in (done)", "Authenticator", "Signed in"] and cur == "Authenticator"   # neutral: OIDC admins arrive here too
     assert page.locator("svg.qr").count() == 0 and "Key: <code>" not in page.content()
     check_page(page, "signin-totp-check")
     code, step = totp_after(secret, step)

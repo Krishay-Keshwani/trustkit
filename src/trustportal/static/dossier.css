@@ -170,6 +170,7 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .field { display: grid; gap: 8px; margin-top: 28px; }
 .field label { font-size: 14px; font-weight: 600; }
 .field input { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }      /* the UA grey fails 4.5:1 on the dark sheet */
 .field input:hover { border-color: var(--ink-3); }
 .field input:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
 .field .help { font-size: 14px; color: var(--ink-3); }
@@ -263,6 +264,8 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .steps li[aria-current] { border-top-color: var(--ink); }
 .steps li::before { content: counter(st) " "; font-variant-numeric: lining-nums; }
 .steps li[aria-current] { color: var(--ink); font-weight: 600; }
+.steps li.done { border-top-color: var(--ink-3); }
+.steps li.done::after { content: "\2713"; content: "\2713" / ""; margin-left: 6px; font-weight: 700; color: var(--ink-2); }   /* the check is decoration: the words " (done)" are for screen readers */
 .signin .field input.code { font-size: 24px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .signin .again { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
 .signin .enrol { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: var(--form); }
@@ -270,7 +273,7 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .signin .enrol ol { margin: 12px 0 0; padding-left: 22px; color: var(--ink-2); }
 .signin .enrol li + li { margin-top: 6px; }
 .signin .key { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
-.signin .key code { display: inline-block; margin-top: 4px; padding: 6px 10px; font-size: 16px; letter-spacing: .06em; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; word-break: break-all; user-select: all; }
+.signin .key code { display: inline-block; margin-top: 4px; padding: 6px 10px; font-size: 16px; letter-spacing: .06em; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; overflow-wrap: anywhere; user-select: all; }
 .signin details { margin-top: 14px; font-size: 14px; color: var(--ink-3); max-width: var(--form); }
 .signin summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--act); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .signin details p { margin-top: 6px; font-family: var(--mono); font-size: 13px; }
@@ -366,7 +369,7 @@ code { font-family: var(--mono); font-size: .9em; }
 :where(.col form.inline button, .col td button) { margin-top: 0; min-height: 40px; }
 .pass { color: var(--pass); } .fail { color: var(--fail); } .stale, .no-evidence { color: var(--need); } .error { color: var(--fail); }
 .qrbox { display: inline-block; margin-top: 8px; padding: 12px; background: #fff; border: 1px solid var(--rule-2); border-radius: 4px; line-height: 0; }   /* white in dark mode too: a scanner needs the quiet zone */
-.qrbox svg.qr { display: block; width: 192px; height: 192px; background: #fff; }
+.qrbox svg.qr { display: block; width: 228px; height: 228px; background: #fff; shape-rendering: crispEdges; }   /* 342 viewBox units (scale 6, border 4) -> 228px: whole pixels per module */
 
 /* the footer sits at the foot of short pages too */
 body { min-height: 100vh; display: flex; flex-direction: column; }

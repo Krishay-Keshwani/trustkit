@@ -75,3 +75,22 @@ def test_install_on_uvicorn_is_idempotent():
             lg.removeFilter(f)
         for f in before:
             lg.addFilter(f)
+
+
+def test_app_factory_installs_the_filter_once(env, monkeypatch):
+    """`uvicorn trustportal.app:app_factory --factory` (not only `trust portal serve`) must log PII-safe errors."""
+    from trustportal.app import app_factory
+    lg = logging.getLogger("uvicorn.error")
+    before = [f for f in lg.filters if isinstance(f, PiiSafeErrors)]
+    for f in before:
+        lg.removeFilter(f)
+    monkeypatch.setenv("TRUST_CLIENT", env.slug)
+    try:
+        app_factory()
+        app_factory()
+        assert len([f for f in lg.filters if isinstance(f, PiiSafeErrors)]) == 1
+    finally:
+        for f in [f for f in lg.filters if isinstance(f, PiiSafeErrors)]:
+            lg.removeFilter(f)
+        for f in before:
+            lg.addFilter(f)

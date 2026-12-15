@@ -87,8 +87,9 @@ def home_for(role: str) -> str:
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     p = portal_of(request)
-    # a cookie the server no longer knows (expired, idle, forgotten): say so once. Sign-out clears the cookie, so no notice then.
-    ended = sessions.cookie_name(p) in request.cookies and get_session(request) is None
+    # a cookie this portal signed but no longer knows (expired, idle, forgotten): say so once. Sign-out clears the cookie, so no
+    # notice then; a cookie another portal on this host set (cookies ignore ports) fails the signature, so no notice either.
+    ended = sessions.issued_here(p, request.cookies.get(sessions.cookie_name(p))) and get_session(request) is None
     return render(request, "login.html", forms=True, oidc=oidc_enabled(p), ended=ended)
 
 

@@ -4,6 +4,11 @@ An unhandled error reaches uvicorn, which logs "Exception in ASGI application" w
 traceback ends with ``str(exception)``. That text can hold anything a library put in it: an email address, a row, a
 path. This filter rewrites such records to the exception *type* plus the stack frames (file, line, function, source
 line), which is what is needed to find the bug, and drops the message, its arguments and ``exc_info``.
+
+Scope: records of the ``uvicorn.error`` logger only (the ASGI "Exception in ASGI application" record). Application
+loggers and other libraries' loggers are not touched; they must not log exception messages themselves. An
+``ExceptionGroup``'s sub-exceptions are not walked: the chain follows ``__cause__``/``__context__`` only, so their
+messages are not logged either (nor are their frames).
 """
 from __future__ import annotations
 

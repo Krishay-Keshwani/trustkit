@@ -80,4 +80,6 @@ def app_factory() -> FastAPI:
     slug = os.environ.get("TRUST_CLIENT")
     if not slug:
         raise RuntimeError("TRUST_CLIENT (client slug) is not set")
+    from .logsafe import install_on_uvicorn
+    install_on_uvicorn()          # also when started as `uvicorn ... --factory`, not only via `trust portal serve`
     return create_app(slug)

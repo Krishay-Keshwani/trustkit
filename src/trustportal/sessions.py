@@ -44,6 +44,15 @@ def create(portal: Portal, *, user_id: int | None = None, pending_user_id: int |
     return f"{sid}.{_sig(portal, sid)}", Session(_hash(sid), user_id, pending_user_id, stage, csrf, None)
 
 
+def issued_here(portal: Portal, cookie: str | None) -> bool:
+    """True when the cookie carries this portal's signature (no DB access). Cookies ignore ports, so a cookie from
+    another portal on the same host reaches us too; only a cookie we signed can mean "your session ended"."""
+    if not cookie or "." not in cookie:
+        return False
+    sid, _, sig = cookie.rpartition(".")
+    return hmac.compare_digest(sig, _sig(portal, sid))
+
+
 def load(portal: Portal, cookie: str | None) -> Session | None:
     if not cookie or "." not in cookie:
         return None

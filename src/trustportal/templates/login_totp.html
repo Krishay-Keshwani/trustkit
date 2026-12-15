@@ -2,7 +2,8 @@
 {% block title %}Authenticator{% endblock %}
 {% block page_class %}signin{% endblock %}
 {% block body %}
-<ol class="steps" aria-label="Sign-in steps"><li>Email</li><li>Code</li><li aria-current="step">Authenticator</li></ol>
+{# neutral labels: an administrator reaches this page after an emailed code or after company (OIDC) sign-in, and the session does not record which #}
+<ol class="steps" aria-label="Sign-in steps"><li class="done">Sign in<span class="vh"> (done)</span></li><li aria-current="step">Authenticator</li><li>Signed in</li></ol>
 {% if enrol %}
 {{ page_head(None, "Set up your authenticator app.", "Administrators confirm with a code from an authenticator app as well as the emailed code. Set it up once; it takes a minute.") }}
 <div class="enrol">

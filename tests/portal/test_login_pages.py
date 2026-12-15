@@ -104,3 +104,72 @@ def test_session_ended_notice_only_when_a_cookie_lost_its_session(env):
     assert name not in c2.cookies or not c2.cookies.get(name)
     assert ENDED not in c2.get("/login").text
 
+
+def test_foreign_cookie_with_bad_signature_gives_no_notice(env):
+    """Cookies ignore ports: another portal on the same host may send us its own `tp_session`. Not ours: no notice."""
+    from trustportal import sessions
+    c = env.client()
+    c.cookies.set(sessions.cookie_name(env.portal), "some-other-portals-sid.0123456789abcdef0123456789abcdef")
+    r = c.get("/login")
+    assert r.status_code == 200 and ENDED not in r.text
+    c = env.client()
+    c.cookies.set(sessions.cookie_name(env.portal), "no-dot-at-all")
+    assert ENDED not in c.get("/login").text
+
+
+def test_issued_here_checks_only_the_signature(env):
+    from trustportal import sessions
+    p = env.portal
+    cookie, sess = sessions.create(p)
+    assert sessions.issued_here(p, cookie)
+    sessions.destroy(p, sess.sid_hash)                                    # row gone, signature still ours
+    assert sessions.issued_here(p, cookie) and sessions.load(p, cookie) is None
+    sid, _, sig = cookie.rpartition(".")
+    assert not sessions.issued_here(p, f"{sid}.{'0' * len(sig)}")
+    assert not sessions.issued_here(p, f"{sid}x.{sig}")
+    assert not sessions.issued_here(p, None) and not sessions.issued_here(p, "") and not sessions.issued_here(p, "nodot")
+
+
+def test_signed_cookie_whose_row_was_deleted_gives_notice(env):
+    from trustportal import sessions
+    cookie, sess = sessions.create(env.portal)
+    sessions.destroy(env.portal, sess.sid_hash)
+    c = env.client()
+    c.cookies.set(sessions.cookie_name(env.portal), cookie)
+    assert ENDED in c.get("/login").text
+
+
+def test_email_field_is_password_manager_friendly(env):
+    html = env.client().get("/login").text
+    inp = re.search(r'<input[^>]*name="email"[^>]*>', html).group(0)
+    assert 'type="email"' in inp and 'autocomplete="username"' in inp and 'inputmode="email"' in inp
+
+
+def _admin_at_totp(env):
+    env.add("adm@example.com", "admin")
+    c = env.client()
+    _request_code(env, c, "adm@example.com")
+    code = re.search(r"code is (\d{6})", env.mailer.sent[-1][2]).group(1)
+    c.post("/login/code", data={"code": code, "csrf": env.csrf(c, "/login/code")})
+    return c
+
+
+def test_totp_steps_are_neutral_and_earlier_ones_marked_done(env):
+    """The TOTP page cannot tell an email-code sign-in from a company (OIDC) one, so it must not name the first step."""
+    html = _admin_at_totp(env).get("/login/totp").text
+    steps = re.search(r'<ol class="steps".*?</ol>', html, re.S).group(0)
+    labels = [re.sub(r"<[^>]+>", "", li).strip() for li in re.findall(r"<li[^>]*>.*?</li>", steps, re.S)]
+    assert labels == ["Sign in (done)", "Authenticator", "Signed in"]
+    assert '<span class="vh"> (done)</span>' in steps and "Email" not in steps and "style=" not in steps
+    assert re.search(r'<li aria-current="step">\s*Authenticator', steps)
+    # the email-code page marks what is behind the visitor too
+    c = env.client()
+    _request_code(env, c, "adm@example.com")
+    steps = re.search(r'<ol class="steps".*?</ol>', c.get("/login/code").text, re.S).group(0)
+    assert re.search(r'<li class="done">Email<span class="vh"> \(done\)</span></li>', steps)
+
+
+def test_key_stays_one_plain_code_element(env):
+    """No chunking markup inside the key: tests and the browser harness parse `Key: <code>KEY</code>`."""
+    assert re.search(r"Key: <code>[A-Z2-7]{16,}</code>", _admin_at_totp(env).get("/login/totp").text)
+

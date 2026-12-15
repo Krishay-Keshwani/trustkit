@@ -275,10 +275,32 @@ AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"]
 _AXE_JS: list[str] = []
 
 
+PLACEHOLDER_CONTRAST_JS = """(sel) => {
+    const px = (css) => {          // any CSS colour -> [r, g, b] through a 1x1 canvas
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        const x = c.getContext('2d', {willReadFrequently: true}); x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1);
+        x.fillStyle = css; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+                                 return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+    const el = document.querySelector(sel);
+    const ph = getComputedStyle(el, '::placeholder');
+    const fg = px(ph.color), bg = px(getComputedStyle(el).backgroundColor);
+    const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+    return {ratio: (hi + .05) / (lo + .05), opacity: ph.opacity, fg, bg};
+}"""
+
+
+def placeholder_contrast(page, selector: str) -> dict:
+    """Contrast of an input's ::placeholder text against its own background (axe does not check placeholders)."""
+    return page.evaluate(PLACEHOLDER_CONTRAST_JS, selector)
+
+
 def _axe(page) -> list[dict]:
     if not _AXE_JS:
         _AXE_JS.append(AXE.read_text(encoding="utf-8"))
-    page.evaluate(_AXE_JS[0])          # CDP evaluate is not subject to the page's CSP (no inline script needed)
+    if not page.evaluate("typeof axe !== 'undefined'"):
+        page.evaluate(_AXE_JS[0])      # CDP evaluate is not subject to the page's CSP (no inline script needed)
     return page.evaluate(
         "axe.run(document, {runOnly: {type: 'tag', values: %s}}).then(r => r.violations.map(v => "
         "({id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(' ')})))" % AXE_TAGS)
@@ -347,12 +369,13 @@ def check_page(page, name: str, status: int = 200):
     page.emulate_media(color_scheme="light")
     for w in SHOT_LIGHT:
         shoot(w, "light")
-    for scheme, w in (("light", 1440), ("light", 390), ("dark", 1440)):
+    for scheme in ("light", "dark"):                # axe at every width in both schemes (the screenshots stay a subset)
         page.emulate_media(color_scheme=scheme)
-        page.set_viewport_size({"width": w, "height": 900})
-        settle(page)
-        for v in _axe(page):
-            problems.append(f"axe[{w}/{scheme}] {v['id']} ({v['impact']}, {v['n']} nodes) first: {v['first']}")
+        for w in WIDTHS:
+            page.set_viewport_size({"width": w, "height": 900})
+            settle(page)
+            for v in _axe(page):
+                problems.append(f"axe[{w}/{scheme}] {v['id']} ({v['impact']}, {v['n']} nodes) first: {v['first']}")
     page.emulate_media(color_scheme="dark")
     for w in SHOT_DARK:
         shoot(w, "dark")

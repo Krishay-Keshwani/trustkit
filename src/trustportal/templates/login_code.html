@@ -2,7 +2,7 @@
 {% block title %}Enter code{% endblock %}
 {% block page_class %}signin{% endblock %}
 {% block body %}
-<ol class="steps" aria-label="Sign-in steps"><li>Email</li><li aria-current="step">Code</li><li>Signed in</li></ol>
+<ol class="steps" aria-label="Sign-in steps"><li class="done">Email<span class="vh"> (done)</span></li><li aria-current="step">Code</li><li>Signed in</li></ol>
 {{ page_head(None, "Check your email for a code.", "If that address is registered, we’ve sent a six‑digit code. It expires in 10 minutes and works once.") }}
 <form method="post" action="/login/code">{{ csrf_field(csrf) }}
   {{ field("code", "Six-digit code", help="Type the code exactly as it appears in the email.", error=error, required=true, maxlength=6,
