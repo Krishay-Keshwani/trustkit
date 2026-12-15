@@ -87,7 +87,9 @@ def home_for(role: str) -> str:
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     p = portal_of(request)
-    return render(request, "login.html", forms=True, oidc=oidc_enabled(p))
+    # a cookie the server no longer knows (expired, idle, forgotten): say so once. Sign-out clears the cookie, so no notice then.
+    ended = sessions.cookie_name(p) in request.cookies and get_session(request) is None
+    return render(request, "login.html", forms=True, oidc=oidc_enabled(p), ended=ended)
 
 
 @router.post("/login/email")
@@ -163,7 +165,8 @@ def _enrol_view(p: Portal, u, secret: str) -> dict:
     uri = pyotp.TOTP(secret).provisioning_uri(name=u["person_id"], issuer_name=p.ctx().program.name)
     buf = io.BytesIO()
     segno.make(uri, error="m").save(buf, kind="svg", scale=6, border=4, xmldecl=False, svgns=True,
-                                    svgclass="qr", lineclass=None, title="Authenticator QR code")
+                                    svgclass="qr", lineclass=None, title="Authenticator QR code",
+                                    omitsize=True)      # viewBox instead of width/height: CSS can scale it without cropping the quiet zone
     return {"secret": secret, "uri": uri, "qr": Markup(buf.getvalue().decode("utf-8"))}
 
 

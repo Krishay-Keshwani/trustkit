@@ -1,9 +1,10 @@
 """Browser proof for the Dossier foundation: console/CSP/failed requests, overflow at five widths, fonts, axe-core
 (WCAG 2.2 AA + best practice) and screenshots. Skipped as a whole where Chromium cannot launch."""
 import re
+import sqlite3
 
 import pytest
-from ui_harness import CLIENT_NAME, SHOTS, check_page, signed_in, skip_ui
+from ui_harness import CLIENT_NAME, SHOTS, check_page, signed_in, skip_ui, totp_after
 
 # TRUST_UI_REQUIRED=1 turns "Chromium cannot launch" into a failure (the `browser` fixture) instead of a skip
 pytestmark = [pytest.mark.ui, pytest.mark.skipif(skip_ui(), reason="Playwright Chromium cannot launch here")]
@@ -85,6 +86,11 @@ def test_masthead_by_role(page):
     own = [a.get_attribute("href") for a in page.locator("header.mast .who details a").all()]
     assert "/tasks" in own and "/policies" in own and "/training" in own and "/owner" in own and "/reviews" in own
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    # a narrow page under the (wider) admin masthead: wordmark and page content share one left edge at 1440
+    assert page.locator("body.narrow").count() == 1
+    mark_left, main_left = page.evaluate("[document.querySelector('header.mast .mark').getBoundingClientRect().left, "
+                                         "document.querySelector('main').getBoundingClientRect().left]")
+    assert abs(mark_left - main_left) <= 1, f"wordmark at {mark_left}px but main at {main_left}px"
     assert page.locator(NAV).is_visible() and not page.locator("header.mast details.menu").is_visible()
     # the name menu is one control with Sign out inside it as the last item; no second, ambiguous Sign out beside it
     assert page.locator("header.mast .who > form").count() == 0
@@ -173,3 +179,151 @@ def test_harness_is_not_vacuous(page):
     msg = str(e.value)
     assert "axe[1440/light] button-name (critical" in msg and "horizontal overflow at 320px" in msg
     assert "first: " in msg and "CSP violation" in msg                   # the inline style above is reported too
+    assert "--- server log (last 40 lines) ---" in msg and "GET /login" in msg      # the server's side of the story
+
+
+# ---------------------------------------------------------------------------------------------- sign-in flow
+ENDED = "Your session ended. Sign in again to continue."
+
+
+def _request_code(page, email: str) -> None:
+    """Email step through the real form; leaves the browser on the code page."""
+    page.goto("/login")
+    page.fill('form[action="/login/email"] input[name="email"]', email)
+    page.ui_server.mark_outbox()
+    page.click('form[action="/login/email"] button[type="submit"]')
+    page.wait_for_url("**/login/code")
+
+
+def _submit_code(page, code: str) -> None:
+    page.fill('input[name="code"]', code)
+    page.click('form[action="/login/code"] button[type="submit"]')
+
+
+def _wrong(code: str) -> str:
+    return "000000" if code != "000000" else "111111"
+
+
+def _steps(page) -> tuple[list[str], str]:
+    items = [li.inner_text().strip() for li in page.locator("ol.steps li").all()]
+    cur = page.locator("ol.steps li[aria-current='step']")
+    assert cur.count() == 1
+    return items, cur.inner_text().strip()
+
+
+def _field_error(page, text: str) -> None:
+    """The error sits at the field: aria-invalid, described by the message that follows the input."""
+    inp = page.locator('input[name="code"]')
+    assert inp.get_attribute("aria-invalid") == "true"
+    err = page.locator(".field p.error")
+    assert err.count() == 1 and text in err.inner_text()
+    assert err.get_attribute("id") in inp.get_attribute("aria-describedby").split()
+    assert inp.evaluate("el => el.nextElementSibling && el.nextElementSibling.classList.contains('error')")
+    assert inp.evaluate("el => document.activeElement === el")             # focus returns to the field that failed
+
+
+def test_signin_flow_pages(page):
+    srv = page.ui_server
+    srv.add_user("flow-staff@example.com", "employee", "Fran Flow")
+    srv.add_user("flow-admin@example.com", "admin", "Ada Flow")
+
+    # 1. email step
+    page.goto("/login")
+    assert page.locator("h1").count() == 1 and "security portal" in page.locator("h1").inner_text()
+    assert CLIENT_NAME in page.locator("h1").inner_text() and page.locator("h1 b").count() == 0
+    items, cur = _steps(page)
+    assert items[:2] == ["Email", "Code"] and cur == "Email"
+    assert page.locator('input[name="email"]').get_attribute("aria-describedby") == "f-email-help"
+    check_page(page, "signin-email")
+
+    # 2. code step, then a wrong code: error at the field, status 400, same page
+    _request_code(page, "flow-staff@example.com")
+    items, cur = _steps(page)
+    assert cur == "Code" and page.locator('input[name="code"]').get_attribute("aria-invalid") is None
+    check_page(page, "signin-code")
+    real = srv.emailed_code("flow-staff@example.com")
+    _submit_code(page, _wrong(real))
+    page.wait_for_load_state("networkidle")
+    assert page.url.endswith("/login/code")
+    _field_error(page, "That code is invalid or has expired.")
+    check_page(page, "signin-code-error", status=400)
+    _submit_code(page, real)                                              # the right code still works afterwards
+    page.wait_for_url(lambda url: "/login" not in url)
+
+    # 3. an administrator: authenticator enrolment (QR + key), a wrong code, then the code
+    page.context.clear_cookies()
+    _request_code(page, "flow-admin@example.com")
+    _submit_code(page, srv.emailed_code("flow-admin@example.com"))
+    page.wait_for_url("**/login/totp")
+    items, cur = _steps(page)
+    assert items == ["Email", "Code", "Authenticator"] and cur == "Authenticator"
+    m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page.content())
+    assert m is not None, "enrolment page has no key"
+    secret = m.group(1)
+    assert page.locator(".qrbox svg.qr").is_visible() and page.locator(".qrbox svg.qr title").count() == 1
+    page.emulate_media(color_scheme="dark")                               # the QR keeps a white quiet zone in dark mode
+    assert page.evaluate("getComputedStyle(document.querySelector('.qrbox svg.qr')).backgroundColor") == "rgb(255, 255, 255)"
+    page.emulate_media(color_scheme="light")
+    check_page(page, "signin-totp-enrol")
+    page.fill('input[name="code"]', "000000")
+    page.click('form[action="/login/totp"] button[type="submit"]')
+    page.wait_for_load_state("networkidle")
+    _field_error(page, "That code is not valid.")
+    assert "Key: <code>" in page.content()                                # the retry keeps the enrolment on screen
+    check_page(page, "signin-totp-enrol-error", status=400)
+    code, step = totp_after(secret, 0)
+    page.fill('input[name="code"]', code)
+    page.click('form[action="/login/totp"] button[type="submit"]')
+    page.wait_for_url(lambda url: "/login" not in url)
+
+    # 4. the same administrator again: the check page (no QR, no key) takes the next step's code
+    page.context.clear_cookies()
+    _request_code(page, "flow-admin@example.com")
+    _submit_code(page, srv.emailed_code("flow-admin@example.com"))
+    page.wait_for_url("**/login/totp")
+    items, cur = _steps(page)
+    assert items == ["Email", "Code", "Authenticator"] and cur == "Authenticator"
+    assert page.locator("svg.qr").count() == 0 and "Key: <code>" not in page.content()
+    check_page(page, "signin-totp-check")
+    code, step = totp_after(secret, step)
+    page.fill('input[name="code"]', code)
+    page.click('form[action="/login/totp"] button[type="submit"]')
+    page.wait_for_url(lambda url: "/login" not in url)
+    del secret, code
+
+
+def test_session_ended_notice(page):
+    srv = page.ui_server
+    email = "ended@example.com"
+    srv.add_user(email, "employee", "Eve Ended")
+    _request_code(page, email)
+    _submit_code(page, srv.emailed_code(email))
+    page.wait_for_url(lambda url: "/login" not in url)
+    page.goto("/policies")
+    assert page.url.endswith("/policies")
+
+    # the server forgets this one session; the browser keeps its cookie
+    db = sqlite3.connect(srv.db_path(), timeout=30)
+    try:
+        with db:
+            n = db.execute("DELETE FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)", (email,)).rowcount
+    finally:
+        db.close()
+    assert n == 1
+    page.goto("/policies")
+    assert page.url.endswith("/login")                                    # unchanged behaviour: a redirect to sign-in
+    notice = page.locator("main [role='status']")
+    assert notice.count() == 1 and notice.inner_text().strip() == ENDED
+    check_page(page, "signin-session-ended")
+    page.goto("/login")                                                   # the notice is for that one visit
+    assert page.locator("main [role='status']").count() == 0
+
+    # a normal sign-out clears the cookie, so no notice
+    _request_code(page, email)
+    _submit_code(page, srv.emailed_code(email))
+    page.wait_for_url(lambda url: "/login" not in url)
+    page.locator("header.mast .who > form button").click()
+    page.wait_for_url(lambda url: url.endswith("/"))
+    page.goto("/login")
+    assert page.locator("form[action='/login/email']").count() == 1
+    assert ENDED not in page.content()

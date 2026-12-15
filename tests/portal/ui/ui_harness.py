@@ -66,12 +66,25 @@ def skip_ui() -> bool:
 class UiServer:
     """Handle on the running portal: base URL, seeded users, and a code/TOTP cache. Secrets stay private."""
 
-    def __init__(self, base: str, client_dir: Path):
+    def __init__(self, base: str, client_dir: Path, tail=None):
         self.base, self.client_dir = base, client_dir
         self.emails = dict(EMAILS)
         self._totp: dict[str, str] = {}
         self._cookies: dict[str, list[dict]] = {}
         self._old_mail: set[str] = set()
+        self._tail = tail
+
+    def log_tail(self) -> str:
+        """The last 40 lines the server wrote (requests and server errors; never sign-in codes)."""
+        return self._tail() if self._tail else "(no log)"
+
+    def db_path(self) -> Path:
+        return self.client_dir / "portal" / "app.db"
+
+    def add_user(self, email: str, role: str, name: str = "") -> None:
+        """Seed one more synthetic user into the running portal's database (a fresh person for a flow that needs one)."""
+        from trustportal.core import Portal
+        Portal(self.client_dir, self.client_dir.name).add_user(email, role, name=name)
 
     def _outbox(self) -> list[str]:
         return glob.glob(str(self.client_dir / "portal" / "outbox" / "*.eml"))
@@ -150,7 +163,7 @@ def ui_server(tmp_path_factory):
     try:
         if state != "ok":
             pytest.fail(f"portal {'exited early' if state == 'exited' else 'did not start'}; last log lines:\n{tail()}")
-        yield UiServer(base, cdir)
+        yield UiServer(base, cdir, tail)
     finally:
         proc.terminate()
         try:
@@ -244,6 +257,17 @@ def signed_in(page, role: str):
     return page
 
 
+def totp_after(secret: str, last_step: int) -> tuple[str, int]:
+    """(code, step) for the first 30-second step after `last_step` that the server will accept (it allows one step
+    either side of now and refuses a step it has already seen). Waits for the clock when that step is still ahead."""
+    while True:
+        now_step = int(time.time() // 30)
+        step = max(last_step + 1, now_step)
+        if step <= now_step + 1:
+            return pyotp.TOTP(secret).at(step * 30), step
+        time.sleep(1)
+
+
 WIDTHS = (320, 390, 768, 1024, 1440)
 SHOT_LIGHT = (1440, 1024, 768, 390)
 SHOT_DARK = (1440, 390)
@@ -334,4 +358,7 @@ def check_page(page, name: str, status: int = 200):
         shoot(w, "dark")
     page.emulate_media(color_scheme="light")
     page.set_viewport_size({"width": 1440, "height": 900})
-    assert not problems, f"{name}: " + "; ".join(problems)
+    if problems:
+        srv = getattr(page, "ui_server", None)
+        log = srv.log_tail() if srv else "(no log)"
+        raise AssertionError(f"{name}: " + "; ".join(problems) + "\n--- server log (last 40 lines) ---\n" + log)

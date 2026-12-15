@@ -68,6 +68,9 @@ def cmd_serve(args) -> int:
     if not cfg.cookie_secure and not loop:
         raise ValueError("cookie_secure: false is only allowed when binding loopback for local development")
     import uvicorn
+
+    from trustportal.logsafe import install_on_uvicorn
+    install_on_uvicorn()          # server errors are logged as type + frames: an exception message may hold personal data
     uvicorn.run(create_app(args.slug), host=args.host, port=args.port, log_level="info", proxy_headers=False,
                 server_header=False)
     return 0

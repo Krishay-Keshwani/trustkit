@@ -66,14 +66,14 @@ def _start(env, c, state):
 
 def test_oidc_button_hidden_without_env_vars(env, monkeypatch):
     env.rebuild(PortalConfig(oidc=OIDCConfig(issuer=ISSUER, client_id_env="NOPE_ID", client_secret_env="NOPE_SECRET")))
-    assert "identity provider" not in env.client().get("/login").text
+    assert "/login/oidc" not in env.client().get("/login").text
     assert env.client().get("/login/oidc").status_code == 404
 
 
 def test_oidc_login_success_with_pkce_form_post(env, monkeypatch):
     st = _oidc_env(env, monkeypatch)
     c = env.client()
-    assert "identity provider" in c.get("/login").text
+    assert "Sign in with your company account" in c.get("/login").text
     loc, q = _start(env, c, st)
     assert f"{loc.scheme}://{loc.netloc}{loc.path}" == f"{ISSUER}/authorize"
     assert q["response_mode"] == ["form_post"] and q["code_challenge_method"] == ["S256"] and q["client_id"] == ["client-123"]

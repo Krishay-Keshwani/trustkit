@@ -1,7 +1,24 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Sign in{% endblock %}{% block body %}
-<h1>Sign in</h1>
-<div class="card"><form method="post" action="/login/email">{{ csrf_field(csrf) }}
-<label>Work email <input type="email" name="email" required maxlength="254" autocomplete="username"></label>
-<button>Email me a sign-in code</button></form></div>
-{% if oidc %}<p><a href="/login/oidc">Sign in with your company identity provider</a></p>{% endif %}
+{% extends "base.html" %}{% from "macros.html" import csrf_field, field, flash as flash_msg, page_head %}
+{% block title %}Sign in{% endblock %}
+{% block page_class %}signin{% endblock %}
+{% block body %}
+{% if ended %}{{ flash_msg("Your session ended. Sign in again to continue.") }}{% endif %}
+<ol class="steps" aria-label="Sign-in steps"><li aria-current="step">Email</li><li>Code</li><li>Signed in</li></ol>
+{{ page_head(None, "Sign in to " ~ client_name ~ "’s security portal.", "Enter the email address " ~ client_name ~ " invited. We’ll send a six‑digit code; there is no password.") }}
+<form method="post" action="/login/email">{{ csrf_field(csrf) }}
+  {{ field("email", "Email address", type="email", help="The code works once and expires after 10 minutes.", required=true,
+           maxlength=254, autocomplete="email", inputmode="email", placeholder="name@company.com") }}
+  <button class="btn btn-primary" type="submit">Email me a sign-in code</button>
+</form>
+{% if oidc %}<p class="or">or</p>
+<a class="btn btn-plain" href="/login/oidc">Sign in with your company account</a>{% endif %}
+<div class="small-print">
+  <p>No code after a few minutes? Check your spam folder, then ask your {{ client_name }} administrator to confirm your access.</p>
+  <p>Administrators also confirm with an authenticator app after the code.</p>
+</div>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Who signs in here</b>
+  <ul class="roles"><li><b>Staff</b>Read policies and finish security training.</li><li><b>Control owners</b>Upload the evidence their controls need.</li><li><b>Auditors</b>Review evidence for the period they were given.</li><li><b>Vendors</b>Answer security questionnaires.</li></ul></div>
+<div class="mnote"><b>Your data</b>No password is stored. Sign-in codes are kept only as one-way hashes, work once and expire after 10 minutes.</div>
 {% endblock %}

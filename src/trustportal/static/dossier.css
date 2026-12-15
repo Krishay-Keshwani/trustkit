@@ -57,6 +57,8 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body.narrow { --frame: 986px; }
+body.narrow:has(.mast.many) { --frame: 1210px; }     /* the admin masthead is wider: narrow pages share its left edge */
+body.narrow.wide { --frame: 1210px; }                /* the same, for browsers without :has() */
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; }
 h1, h2, h3, p, dl, dd { margin: 0; }
 a { color: var(--act); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color .15s var(--ease); }
@@ -261,6 +263,18 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .steps li[aria-current] { border-top-color: var(--ink); }
 .steps li::before { content: counter(st) " "; font-variant-numeric: lining-nums; }
 .steps li[aria-current] { color: var(--ink); font-weight: 600; }
+.signin .field input.code { font-size: 24px; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.signin .again { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+.signin .enrol { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); max-width: var(--form); }
+.signin .enrol h2 { font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.25; }
+.signin .enrol ol { margin: 12px 0 0; padding-left: 22px; color: var(--ink-2); }
+.signin .enrol li + li { margin-top: 6px; }
+.signin .key { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+.signin .key code { display: inline-block; margin-top: 4px; padding: 6px 10px; font-size: 16px; letter-spacing: .06em; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; word-break: break-all; user-select: all; }
+.signin details { margin-top: 14px; font-size: 14px; color: var(--ink-3); max-width: var(--form); }
+.signin summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--act); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.signin details p { margin-top: 6px; font-family: var(--mono); font-size: 13px; }
+.signin .flash { max-width: var(--form); }
 
 /* ---------- responsive ---------- */
 .foot { max-width: calc(var(--frame) + 80px); margin: 0 auto; padding: 0 40px 40px; }      /* declared before the media rules below, which override it */
@@ -351,7 +365,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .col button.danger:not(.btn) { background: var(--sheet); color: var(--fail); border-color: var(--fail); }
 :where(.col form.inline button, .col td button) { margin-top: 0; min-height: 40px; }
 .pass { color: var(--pass); } .fail { color: var(--fail); } .stale, .no-evidence { color: var(--need); } .error { color: var(--fail); }
-.qrbox svg.qr { width: 192px; height: 192px; background: #fff; }
+.qrbox { display: inline-block; margin-top: 8px; padding: 12px; background: #fff; border: 1px solid var(--rule-2); border-radius: 4px; line-height: 0; }   /* white in dark mode too: a scanner needs the quiet zone */
+.qrbox svg.qr { display: block; width: 192px; height: 192px; background: #fff; }
 
 /* the footer sits at the foot of short pages too */
 body { min-height: 100vh; display: flex; flex-direction: column; }

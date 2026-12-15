@@ -8,6 +8,7 @@
 {% set who = ((auth.user["name"] ~ ", ") if auth and auth.user["name"] else "") ~ (auth.role if auth else "") -%}
 {% set index_html %}{% block index %}{% endblock %}{% endset -%}
 {% set margin_html %}{% block margin %}{% endblock %}{% endset -%}
+{% set page_class_html %}{% block page_class %}{% endblock %}{% endset -%}
 {% set has_index = index_html|trim != "" -%}
 {% set has_margin = margin_html|trim != "" -%}
 <!doctype html>
@@ -17,7 +18,7 @@
 <link rel="preload" href="/static/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/dossier.css">
 <script src="/static/vendor/gsap-3.15.1.min.js" defer></script><script src="/static/portal.js" defer></script></head>
-<body{% if not has_index %} class="narrow"{% endif %}>
+<body{% if not has_index %} class="narrow{% if auth and auth.role == 'admin' %} wide{% endif %}"{% endif %}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="mast{% if not auth %} simple{% elif auth.role == 'admin' %} many{% endif %}"><div class="mast-in">
   <a class="mark" href="{{ home_for(auth.role if auth else None) if auth else '/' }}">{{ client_name }} <em>security portal</em></a>
@@ -39,7 +40,7 @@
   </div></details>
   {% endif %}
 </div></header>
-<div class="page{% if not has_index %} no-index{% endif %}{% if not has_margin %} no-margin{% endif %}">
+<div class="page{% if not has_index %} no-index{% endif %}{% if not has_margin %} no-margin{% endif %}{% if page_class_html|trim %} {{ page_class_html|trim }}{% endif %}">
   {% if has_index %}<nav class="index" aria-label="On this page">{{ index_html }}</nav>{% endif %}
   <main class="col" id="main" tabindex="-1">
     {{ flash_msg(flash) }}
