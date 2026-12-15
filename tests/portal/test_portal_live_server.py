@@ -105,7 +105,7 @@ def test_real_server_employee_journey(live):
     r = b.post("/login/email", data={"email": "emp@example.com", "csrf": b.csrf("/login")})
     assert r.status_code == 303 and "code" not in r.headers["location"].split("?")[-1].lower().replace("/login/code", "")
     r = b.post("/login/code", data={"code": emailed_code(cdir, "emp@example.com"), "csrf": b.csrf("/login/code")})
-    assert r.status_code == 303 and r.headers["location"] == "/policies"
+    assert r.status_code == 303 and r.headers["location"] == "/tasks"
     session = [h for h in b.set_cookie_headers if h.startswith("__Host-tp_session=")][-1].lower()
     assert "httponly" in session and "secure" in session and "samesite=lax" in session and "path=/" in session
     page = b.get("/policies")

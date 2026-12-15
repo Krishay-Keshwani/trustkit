@@ -2,6 +2,7 @@
 (WCAG 2.2 AA + best practice) and screenshots. Skipped as a whole where Chromium cannot launch."""
 import re
 import sqlite3
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from ui_harness import CLIENT_NAME, SHOTS, check_page, placeholder_contrast, signed_in, skip_ui, totp_after
@@ -43,7 +44,7 @@ def test_error_pages_and_signin(page):
     signed_in(page, "employee")
     page.goto("/admin")
     assert page.locator("h1").inner_text().strip() == "This page is not part of your role."
-    assert page.locator("main a[href='/policies']").count() == 1          # a way back: home_for(employee)
+    assert page.locator("main a[href='/tasks']").count() == 1             # a way back: home_for(employee)
     check_page(page, "error-403", status=403)
 
 
@@ -345,3 +346,82 @@ def test_session_ended_notice(page):
     page.goto("/login")
     assert page.locator("form[action='/login/email']").count() == 1
     assert ENDED not in page.content()
+
+
+# ---------------------------------------------------------------------------------------------- Your tasks
+def _db(srv, sql: str, args=()):
+    db = sqlite3.connect(srv.db_path(), timeout=30)
+    try:
+        with db:
+            return db.execute(sql, args).rowcount
+    finally:
+        db.close()
+
+
+def _sign_in_fresh(page, email: str) -> None:
+    page.context.clear_cookies()
+    _request_code(page, email)
+    _submit_code(page, page.ui_server.emailed_code(email))
+    page.wait_for_url(lambda url: "/login" not in url)
+
+
+def test_tasks_page(page):
+    """An employee with an overdue policy, training due soon and a later policy; then one with everything done."""
+    from trustkit import policies as kit_policies
+    from trustportal import content
+    from trustportal.core import Portal
+    srv = page.ui_server
+    today = datetime.now(timezone.utc).date()
+    mix, done = "tasks-mix@example.com", "tasks-done@example.com"
+    srv.add_user(mix, "employee", "Mia Mix")
+    srv.add_user(done, "employee", "Dan Done")
+    pdir = srv.client_dir / "policies"
+    saved = {f: f.read_text(encoding="utf-8") for f in pdir.glob("*.md")}
+    try:
+        pol_files = {kit_policies.parse_policy(f).meta.id: f for f in saved}
+        # POL-103 (approved by the harness) approved 45 days ago -> overdue; POL-101 approved 3 days ago -> later
+        for pid, age in (("POL-103", 45), ("POL-101", 3)):
+            f = pol_files[pid]
+            f.write_text(kit_policies.set_front_matter(f.read_text(encoding="utf-8"), {
+                "approved_at": str(today - timedelta(days=age)), "approved_by": "CEO", "version": "1.0"}), encoding="utf-8")
+        created = (today - timedelta(days=55)).isoformat() + "T00:00:00+00:00"          # training due in 5 days -> soon
+        _db(srv, "UPDATE users SET created_at=? WHERE email=?", (created, mix))
+
+        _sign_in_fresh(page, mix)
+        assert page.url.endswith("/tasks")                                  # employees land here
+        assert page.locator("h1").count() == 1
+        titles = [t.strip() for t in page.locator("ol.tasks li.task h3").all_inner_texts()]
+        assert len(titles) >= 3
+        over = page.locator("ol.tasks li.task.over")
+        assert over.count() == 1 and "Overdue since" in over.inner_text()
+        assert page.locator("ol.tasks li.task").first.get_attribute("class") == "task over"       # overdue first
+        assert page.locator("ol.tasks .soon").count() >= 1 and page.locator("ol.tasks .later").count() == 1
+        assert page.locator("ol.tasks a.btn-primary").count() == 1
+        assert page.locator("ol.tasks li.task").first.locator("a.btn-primary").count() == 1
+        assert page.locator(".margin .meter").count() == 2
+        assert page.locator(".margin .meter").first.get_attribute("aria-label") == "0 of 2 policies acknowledged"
+        badge = page.locator(f"{NAV} a[href='/tasks'] .n")
+        assert badge.inner_text().replace("open", "").strip() == str(len(titles))
+        check_page(page, "tasks")
+
+        portal = Portal(srv.client_dir, srv.client_dir.name)
+        mods = content.training_modules(portal)
+        ts = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds")
+        for x in content.policies(portal).values():
+            if x["approved"]:
+                _db(srv, "INSERT INTO policy_acks(user_id, policy_id, version, ts) "
+                         "SELECT id, ?, ?, ? FROM users WHERE email=?", (x["id"], x["version"], ts, done))
+        for mid in mods:
+            _db(srv, "INSERT INTO training_completions(user_id, module_id, score, completed_at) "
+                     "SELECT id, ?, 90, ? FROM users WHERE email=?", (mid, ts, done))
+        _sign_in_fresh(page, done)
+        assert page.url.endswith("/tasks")
+        assert page.locator("h1").inner_text().strip() == "Nothing to do. You're up to date."
+        assert page.locator("ol.tasks").count() == 0 and page.locator(".empty").count() == 1
+        assert page.locator("ul.done li").count() == 2 + len(mods)
+        assert page.locator(".margin .meter").first.get_attribute("aria-label") == "2 of 2 policies acknowledged"
+        assert page.locator(f"{NAV} a[href='/tasks'] .n").count() == 0
+        check_page(page, "tasks-empty")
+    finally:
+        for f, text in saved.items():
+            f.write_text(text, encoding="utf-8")

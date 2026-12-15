@@ -5,6 +5,7 @@ Nothing here writes: no INSERT/UPDATE/DELETE, no audit entries, no evidence.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -24,6 +25,7 @@ log = logging.getLogger("trustportal.views")
 NOT_OK = ("fail", "error", "stale", "no-evidence")
 _STATE_ORDER = {"overdue": 0, "soon": 1, "later": 2}
 _WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+_PURPOSE_HEAD = re.compile(r"#{1,6}\s*(?:\d+\.?\s*)?purpose\b", re.I)
 _TASK_ROLES = ("employee", "owner", "admin")
 _STAFF_ROLES = ("owner", "admin")
 
@@ -106,6 +108,54 @@ def tasks_headline(items: list[TaskItem]) -> str:
     n = len(items)
     word = _WORDS[n].capitalize() if n < 10 else str(n)
     return f"{word} things to do, about {total} {unit} in all."
+
+
+def overdue_sentence(n: int) -> str:
+    """'One is overdue.' / 'Two are overdue.' (spelled to nine, digits after); empty when nothing is overdue."""
+    if n <= 0:
+        return ""
+    word = _WORDS[n].capitalize() if n < 10 else str(n)
+    return f"{word} {'is' if n == 1 else 'are'} overdue."
+
+
+def my_record(p: Portal, user: dict) -> dict[str, int]:
+    """How much of what exists the person has done: approved current policies acknowledged in their current
+    version, and training modules completed. Read-only."""
+    uid = user["id"]
+    acked = {(r["policy_id"], r["version"]) for r in p.db.q("SELECT policy_id, version FROM policy_acks WHERE user_id=?", (uid,))}
+    completed = {r["module_id"] for r in p.db.q("SELECT module_id FROM training_completions WHERE user_id=?", (uid,))}
+    pols = [x for x in content.policies(p).values() if x["approved"]]
+    mods = content.training_modules(p)
+    return {"policies_done": sum(1 for x in pols if (x["id"], x["version"]) in acked), "policies_total": len(pols),
+            "training_done": sum(1 for m in mods if m in completed), "training_total": len(mods)}
+
+
+def meter_width(done: int, total: int) -> str:
+    """CSS class for a meter fill ('w65'): the share rounded to the nearest 5%. CSP forbids a style attribute."""
+    if total <= 0:
+        return "w0"
+    return f"w{int(100 * max(0, min(done, total)) / total / 5 + 0.5) * 5}"
+
+
+def policy_purpose(body: str, company: str) -> str:
+    """First paragraph under the policy's 'Purpose' heading, as plain text; '' when there is none or it still
+    holds an unfilled {{PLACEHOLDER}} (never show template text as if it were the client's own)."""
+    lines = body.replace("\r\n", "\n").split("\n")
+    for i, ln in enumerate(lines):
+        if _PURPOSE_HEAD.match(ln):
+            para: list[str] = []
+            for nxt in lines[i + 1:]:
+                if not nxt.strip():
+                    if para:
+                        break
+                    continue
+                if nxt.startswith("#"):
+                    break
+                para.append(nxt.strip())
+            text = " ".join(para).replace("{{COMPANY}}", company)
+            plain = len(text) <= 220 and not any(m in text for m in ("{{", "[", "`", "*", "<"))
+            return text if plain else ""
+    return ""
 
 
 def ctx_for(request):

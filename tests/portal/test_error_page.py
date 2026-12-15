@@ -23,7 +23,7 @@ def test_error_headlines_and_way_back(env):
     c = env.login("emp@example.com")
     r = c.get("/admin")
     assert r.status_code == 403 and "This page is not part of your role." in r.text
-    assert 'class="btn btn-primary" href="/policies"' in r.text           # signed in: back to home_for(role)
+    assert 'class="btn btn-primary" href="/tasks"' in r.text              # signed in: back to home_for(role)
     r = c.get("/boom500")
     assert r.status_code == 500 and "Something went wrong on our side." in r.text
     assert "<script>alert(1)</script>" not in r.text                      # detail is escaped, 404/500 never echo it

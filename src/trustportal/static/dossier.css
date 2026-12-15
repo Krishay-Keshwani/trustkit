@@ -156,7 +156,11 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .ledger li span:last-child { font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
 .meter { margin-top: 8px; height: 3px; background: var(--rule); }
 .meter i { display: block; height: 100%; background: var(--ink); transform-origin: left; }
-.m67 { width: 66.7%; } .m33 { width: 33.3%; }
+/* meter fill widths in 5% steps (class set by the server: CSP forbids style attributes) */
+.w0 { width: 0; } .w5 { width: 5%; } .w10 { width: 10%; } .w15 { width: 15%; } .w20 { width: 20%; } .w25 { width: 25%; }
+.w30 { width: 30%; } .w35 { width: 35%; } .w40 { width: 40%; } .w45 { width: 45%; } .w50 { width: 50%; } .w55 { width: 55%; }
+.w60 { width: 60%; } .w65 { width: 65%; } .w70 { width: 70%; } .w75 { width: 75%; } .w80 { width: 80%; } .w85 { width: 85%; }
+.w90 { width: 90%; } .w95 { width: 95%; } .w100 { width: 100%; }
 
 /* ---------- buttons and fields ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; font: 600 15px/1 var(--sans);

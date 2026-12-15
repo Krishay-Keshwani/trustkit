@@ -79,7 +79,7 @@ def _activate(request: Request, user: dict):
 
 
 def home_for(role: str) -> str:
-    return {"admin": "/admin", "owner": "/owner", "employee": "/policies", "auditor": "/auditor",
+    return {"admin": "/admin", "owner": "/owner", "employee": "/tasks", "auditor": "/auditor",
             "vendor": "/vendor", "guest": "/trust/downloads"}.get(role, "/")
 
 

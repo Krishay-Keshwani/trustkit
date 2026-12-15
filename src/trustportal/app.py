@@ -17,7 +17,7 @@ from .mailer import Mailer
 from .web import PKG, BodyLimitMiddleware, NeedLogin, SecurityMiddleware, apply_security_headers, render
 
 log = logging.getLogger("trustportal")
-ROUTERS = ["auth", "admin", "owner", "policies", "training", "access_review", "auditor", "vendor", "trustcenter", "api"]
+ROUTERS = ["auth", "admin", "owner", "tasks", "policies", "training", "access_review", "auditor", "vendor", "trustcenter", "api"]
 
 
 def create_app(slug: str, *, client_dir: Path | None = None, mailer: Mailer | None = None, clock=None,
