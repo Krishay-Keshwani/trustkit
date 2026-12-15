@@ -28,7 +28,7 @@ def systems_available(p: Portal) -> list[str]:
     return sorted(out)
 
 
-def _may_review(a: Auth, camp: ar.Campaign) -> bool:
+def may_review(a: Auth, camp: ar.Campaign) -> bool:
     if a.user["role"] == "admin":
         return True
     import json
@@ -41,7 +41,7 @@ def _load(p: Portal, cid: str, a: Auth) -> ar.Campaign:
         camp = ar.load_campaign(p.ctx(), cid)
     except (FileNotFoundError, ValueError):
         raise HTTPException(404, "campaign not found") from None
-    if not _may_review(a, camp):
+    if not may_review(a, camp):
         raise HTTPException(403, "you are not a reviewer for this campaign")
     return camp
 
@@ -85,7 +85,7 @@ def create_campaign(request: Request, form=Depends(post_form), a: Auth = Depends
 @router.get("/reviews", response_class=HTMLResponse)
 def my_reviews(request: Request, a: Auth = Depends(require(*REVIEWERS))):
     p = portal_of(request)
-    mine = [c for c in ar.list_campaigns(p.ctx()) if _may_review(a, c)]
+    mine = [c for c in ar.list_campaigns(p.ctx()) if may_review(a, c)]
     return render(request, "reviews.html", campaigns=[_summary(c) for c in reversed(mine)])
 
 

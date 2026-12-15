@@ -9,7 +9,7 @@ from trustkit.status import compute
 from trustportal import content, views
 from trustportal.config import Deadlines, PortalConfig
 from trustportal.deadlines import Due
-from trustportal.views import TaskItem, my_tasks, nav_counts, status_for, tasks_headline
+from trustportal.views import TaskItem, my_tasks, nav_counts, status_for, tasks_for, tasks_headline
 from trustportal.web import Auth
 
 TODAY = date(2026, 12, 15)
@@ -122,7 +122,7 @@ def test_order_overdue_first_then_date(env):
         env.approve_policy(pid)
     u = _user(env, created="2026-11-01T00:00:00+00:00")
     # spread the approval dates so policies land in different states
-    dates = {"POL-101": "2026-10-01", "POL-102": "2026-12-01", "POL-103": "2026-12-14"}
+    dates = {"POL-101": "2026-10-01", "POL-102": "2026-11-20", "POL-103": "2026-12-14"}
     for pid, ad in dates.items():
         f = _pfile(env, pid)
         f.write_text(kit_policies.set_front_matter(f.read_text(encoding="utf-8"), {"approved_at": ad}),
@@ -132,7 +132,9 @@ def test_order_overdue_first_then_date(env):
     rank = {"overdue": 0, "soon": 1, "later": 2}
     states = [rank[t.due.state] for t in tasks]
     assert states == sorted(states)
-    assert {t.due.state for t in tasks} >= {"overdue", "later"}
+    # POL-101 overdue, POL-102 approved 25 days ago -> due in 5 days ("soon"), the rest later
+    assert [t.due.state for t in tasks] == ["overdue", "soon"] + ["later"] * (len(tasks) - 2)
+    assert [t.id for t in tasks[:2]] == ["POL-101", "POL-102"]
     for s in rank:
         ds = [(t.due.date, t.title) for t in tasks if t.due.state == s]
         assert ds == sorted(ds)
@@ -141,7 +143,7 @@ def test_order_overdue_first_then_date(env):
 def test_headline_rules():
     assert tasks_headline([]) == "Nothing to do. You're up to date."
     assert tasks_headline([_item(7)]) == "One thing to do, about 7 minutes."
-    assert tasks_headline([_item(0)]) == "One thing to do, about 1 minutes."
+    assert tasks_headline([_item(0)]) == "One thing to do, about 1 minute."
     assert tasks_headline([_item(4)] * 3) == "Three things to do, about 10 minutes in all."   # 12 -> 10
     assert tasks_headline([_item(5)] * 2) == "Two things to do, about 10 minutes in all."    # 10 stays 10
     assert tasks_headline([_item(3), _item(3), _item(3), _item(4)]) == "Four things to do, about 15 minutes in all."  # 13 -> 15
@@ -236,6 +238,56 @@ def test_nav_counts_roles_without_staff_keys(env):
     p = _setup(env)
     aud = _user(env, "aud@example.com", "auditor")
     assert nav_counts(_fake_request(p, aud)) == {}
+
+
+def test_nav_counts_without_auth_is_empty(env):
+    p = _setup(env)
+    req = _fake_request(p, None)
+    del req.state.auth
+    assert nav_counts(req) == {}
+    req.state.auth = None
+    assert nav_counts(req) == {}
+
+
+def test_tasks_for_cached_and_shared_with_nav_counts(env, monkeypatch):
+    p = _setup(env)
+    u = _user(env)
+    calls = []
+    real = views.my_tasks
+    monkeypatch.setattr(views, "my_tasks", lambda *a, **k: calls.append(a[2]) or real(*a, **k))
+    req = _fake_request(p, u)
+    n = nav_counts(req)
+    t = tasks_for(req)
+    assert tasks_for(req) is t
+    assert len(calls) == 1 and calls[0] == p.now().date()
+    assert n["tasks"] == len(t[0]) > 0
+
+
+def test_compute_runs_once_per_request_for_owner(env, monkeypatch):
+    p = _setup(env)
+    c = p.ctx()
+    role = sorted({x.owner_role for x in c.catalog.controls_for(c.program.frameworks)})[0]
+    own = _user(env, "own@example.com", "owner", owner_roles=[role])
+    calls = []
+    real = views.compute
+    monkeypatch.setattr(views, "compute", lambda *a, **k: calls.append(1) or real(*a, **k))
+    req = _fake_request(p, own)
+    status_for(req)
+    nav_counts(req)
+    status_for(req)
+    assert len(calls) == 1
+    assert views.ctx_for(req) is views.ctx_for(req)
+
+
+def test_bad_user_date_skips_items_and_logs_ids_only(env, caplog):
+    p = _setup(env)
+    u = _user(env, "secret.person@example.com", created="garbage")
+    with caplog.at_level("WARNING", logger="trustportal.views"):
+        tasks, done = my_tasks(p, u, TODAY)
+    assert tasks == [] and done == []
+    msgs = " ".join(r.getMessage() for r in caplog.records)
+    assert "POL-103" in msgs and "secret.person" not in msgs and "example.com" not in msgs
+    assert nav_counts(_fake_request(p, u)) == {"tasks": 0}
 
 
 def test_nav_counts_cached_on_request(env):

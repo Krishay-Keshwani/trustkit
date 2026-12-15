@@ -4,6 +4,7 @@ Nothing here writes: no INSERT/UPDATE/DELETE, no audit entries, no evidence.
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -12,11 +13,13 @@ from trustkit import accessreview as ar
 from trustkit.status import compute
 
 from . import content
-from .access_review import _may_review
+from .access_review import may_review
 from .core import Portal
 from .deadlines import Due, due_label, policy_due, training_due
 from .owner import my_controls
 from .web import portal_of
+
+log = logging.getLogger("trustportal.views")
 
 NOT_OK = ("fail", "error", "stale", "no-evidence")
 _STATE_ORDER = {"overdue": 0, "soon": 1, "later": 2}
@@ -49,15 +52,23 @@ def my_tasks(p: Portal, user: dict, today: date) -> tuple[list[TaskItem], list[d
     done: list[dict] = []
     year = str(today.year)
 
+    # Done-list timestamps are UTC ISO strings written via p.iso(), so the year-prefix filter and the
+    # string sort below are valid. Items for removed/unapproved policies or removed modules are
+    # intentionally not listed (we only iterate what currently exists).
     for pol in content.policies(p).values():
         if not pol["approved"]:
             continue
         key = (pol["id"], pol["version"])
         if key in acked:
-            if acked[key].startswith(year):
-                done.append({"title": pol["title"], "detail": f"version {pol['version']} acknowledged", "at": acked[key]})
+            at = str(acked[key])
+            if at.startswith(year):
+                done.append({"title": pol["title"], "detail": f"version {pol['version']} acknowledged", "at": at})
             continue
-        due = policy_due(pol["approved_at"], user["created_at"], pdays, today)
+        try:
+            due = policy_due(pol["approved_at"], user["created_at"], pdays, today)
+        except ValueError:
+            log.warning("skipping policy task with malformed date: policy=%s", pol["id"])
+            continue
         items.append(TaskItem("policy", pol["id"], pol["title"], f"Policy, version {pol['version']}",
                               max(2, round(len(pol["body"].split()) / 200)), due, due_label(due),
                               f"/policies/{pol['id']}", "Read and acknowledge"))
@@ -65,10 +76,15 @@ def my_tasks(p: Portal, user: dict, today: date) -> tuple[list[TaskItem], list[d
     for mod in content.training_modules(p).values():
         row = completed.get(mod.id)
         if row is not None:
-            if str(row["completed_at"]).startswith(year):
-                done.append({"title": mod.title, "detail": f"passed with {row['score']}%", "at": row["completed_at"]})
+            at = str(row["completed_at"])
+            if at.startswith(year):
+                done.append({"title": mod.title, "detail": f"passed with {row['score']}%", "at": at})
             continue
-        due = training_due(user["created_at"], tdays, today)
+        try:
+            due = training_due(user["created_at"], tdays, today)
+        except ValueError:
+            log.warning("skipping training task with malformed date: module=%s", mod.id)
+            continue
         items.append(TaskItem("training", mod.id, mod.title, f"Training, {len(mod.questions)} questions",
                               mod.minutes, due, due_label(due), f"/training/{mod.id}", "Start the course"))
 
@@ -82,13 +98,33 @@ def tasks_headline(items: list[TaskItem]) -> str:
         return "Nothing to do. You're up to date."
     total = sum(t.minutes for t in items)
     if total > 10:
-        total = int(total / 5 + 0.5) * 5
+        total = 5 * ((total + 2) // 5)  # round to nearest 5: 12 -> 10, 13 -> 15
     total = max(total, 1)
+    unit = "minute" if total == 1 else "minutes"
     if len(items) == 1:
-        return f"One thing to do, about {total} minutes."
+        return f"One thing to do, about {total} {unit}."
     n = len(items)
     word = _WORDS[n].capitalize() if n < 10 else str(n)
-    return f"{word} things to do, about {total} minutes in all."
+    return f"{word} things to do, about {total} {unit} in all."
+
+
+def ctx_for(request):
+    """p.ctx() for the request's portal; built once per request."""
+    c = getattr(request.state, "_ctx", None)
+    if c is None:
+        c = portal_of(request).ctx()
+        request.state._ctx = c
+    return c
+
+
+def tasks_for(request) -> tuple[list[TaskItem], list[dict]]:
+    """my_tasks for the authenticated user; computed once per request (shared by nav and /tasks)."""
+    cached = getattr(request.state, "_tasks", None)
+    if cached is None:
+        p = portal_of(request)
+        cached = my_tasks(p, request.state.auth.user, p.now().date())
+        request.state._tasks = cached
+    return cached
 
 
 def status_for(request) -> dict:
@@ -96,7 +132,7 @@ def status_for(request) -> dict:
     st = getattr(request.state, "_status", None)
     if st is None:
         p = portal_of(request)
-        c = p.ctx()
+        c = ctx_for(request)
         st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
         request.state._status = st
     return st
@@ -106,15 +142,17 @@ def nav_counts(request) -> dict[str, int]:
     cached = getattr(request.state, "_nav", None)
     if cached is not None:
         return cached
-    a = request.state.auth
+    a = getattr(request.state, "auth", None)
+    if a is None:
+        return {}
     p = portal_of(request)
     out: dict[str, int] = {}
     if a.role in _TASK_ROLES:
-        out["tasks"] = len(my_tasks(p, a.user, p.now().date())[0])
+        out["tasks"] = len(tasks_for(request)[0])
     if a.role in _STAFF_ROLES:
         st = status_for(request)["controls"]
         out["controls"] = sum(1 for x in my_controls(p, a) if st[x.id]["status"] in NOT_OK)
-        out["reviews"] = sum(len(ar.undecided(camp)) for camp in ar.list_campaigns(p.ctx())
-                             if camp.status == "open" and _may_review(a, camp))
+        out["reviews"] = sum(len(ar.undecided(camp)) for camp in ar.list_campaigns(ctx_for(request))
+                             if camp.status == "open" and may_review(a, camp))
     request.state._nav = out
     return out
