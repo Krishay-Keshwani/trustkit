@@ -1,0 +1,28 @@
+model:
+  default: claude-sonnet-5-5[1m]
+  provider: claude-subscription-directsdk-experimental
+  base_url: process://claude-subscription-directsdk-experimental
+  api_mode: chat_completions
+_config_version: 58
+approvals:
+  mode: manual
+security:
+  redact_secrets: true
+privacy:
+  redact_pii: true
+display:
+  personality: ''
+plugins:
+  enabled:
+    - google
+    - hermes-mobile-app-connector
+    - qqbot
+    - weixin
+  disabled: []
+_default_plugins_installed:
+  - google
+  - hermes-mobile-app-connector
+  - qqbot
+  - weixin
+voice:
+  voice_chat_mode: chained

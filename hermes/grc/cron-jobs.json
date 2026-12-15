@@ -1,0 +1,17 @@
+[
+  {
+    "name": "grc-monitor",
+    "schedule": {
+      "kind": "cron",
+      "expr": "0 6 * * *",
+      "display": "0 6 * * *"
+    },
+    "script": "trust-monitor.sh",
+    "prompt": "",
+    "skills": [],
+    "deliver": "local",
+    "enabled": true,
+    "no_agent": true,
+    "timezone": "Asia/Kolkata"
+  }
+]

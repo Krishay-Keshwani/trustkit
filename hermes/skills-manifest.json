@@ -1,0 +1,315 @@
+{
+  "generated_at": "2026-12-15T08:07:03+00:00",
+  "profiles": {
+    "default": {
+      "hub": [
+        {
+          "name": "banner-design",
+          "identifier": "skills-sh/nextlevelbuilder/ui-ux-pro-max-skill/banner-design",
+          "install_path": "design/banner-design",
+          "source_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/dc798091282c826f85948d65968ac75492e62b9d/cli/assets/skills/banner-design",
+          "source_revision": "dc798091282c826f85948d65968ac75492e62b9d",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "brainstorming",
+          "identifier": "skills-sh/obra/superpowers/brainstorming",
+          "install_path": "superpowers/brainstorming",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/brainstorming",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "brand",
+          "identifier": "skills-sh/nextlevelbuilder/ui-ux-pro-max-skill/ckmbrand",
+          "install_path": "design/brand",
+          "source_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/dc798091282c826f85948d65968ac75492e62b9d/.claude/skills/brand",
+          "source_revision": "dc798091282c826f85948d65968ac75492e62b9d",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "diagnosing-superpowers",
+          "identifier": "skills-sh/obra/superpowers/diagnosing-superpowers",
+          "install_path": "superpowers/diagnosing-superpowers",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/diagnosing-superpowers",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "dispatching-parallel-agents",
+          "identifier": "skills-sh/obra/superpowers/dispatching-parallel-agents",
+          "install_path": "superpowers/dispatching-parallel-agents",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/dispatching-parallel-agents",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "executing-plans",
+          "identifier": "skills-sh/obra/superpowers/executing-plans",
+          "install_path": "superpowers/executing-plans",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/executing-plans",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "finishing-a-development-branch",
+          "identifier": "skills-sh/obra/superpowers/finishing-a-development-branch",
+          "install_path": "superpowers/finishing-a-development-branch",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/finishing-a-development-branch",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "frontend-design",
+          "identifier": "skills-sh/anthropics/claude-plugins-official/frontend-design",
+          "install_path": "design/frontend-design",
+          "source_url": "https://github.com/anthropics/claude-plugins-official/tree/c976f697a0dd0ea98e9836908c6954f490674239/plugins/frontend-design/skills/frontend-design",
+          "source_revision": "c976f697a0dd0ea98e9836908c6954f490674239",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-core",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-core",
+          "install_path": "animation/gsap-core",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-core",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-frameworks",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-frameworks",
+          "install_path": "animation/gsap-frameworks",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-frameworks",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-performance",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-performance",
+          "install_path": "animation/gsap-performance",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-performance",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-plugins",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-plugins",
+          "install_path": "animation/gsap-plugins",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-plugins",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-react",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-react",
+          "install_path": "animation/gsap-react",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-react",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-scrolltrigger",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-scrolltrigger",
+          "install_path": "animation/gsap-scrolltrigger",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-scrolltrigger",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-timeline",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-timeline",
+          "install_path": "animation/gsap-timeline",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-timeline",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "gsap-utils",
+          "identifier": "skills-sh/greensock/gsap-skills/gsap-utils",
+          "install_path": "animation/gsap-utils",
+          "source_url": "https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills/gsap-utils",
+          "source_revision": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "receiving-code-review",
+          "identifier": "skills-sh/obra/superpowers/receiving-code-review",
+          "install_path": "superpowers/receiving-code-review",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/receiving-code-review",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "requesting-code-review",
+          "identifier": "skills-sh/obra/superpowers/requesting-code-review",
+          "install_path": "superpowers/requesting-code-review",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/requesting-code-review",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "slides",
+          "identifier": "skills-sh/nextlevelbuilder/ui-ux-pro-max-skill/slides",
+          "install_path": "design/slides",
+          "source_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/tree/dc798091282c826f85948d65968ac75492e62b9d/cli/assets/skills/slides",
+          "source_revision": "dc798091282c826f85948d65968ac75492e62b9d",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "subagent-driven-development",
+          "identifier": "official/software-development/subagent-driven-development",
+          "install_path": "superpowers/subagent-driven-development",
+          "source_url": null,
+          "source_revision": null,
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "test-driven-development",
+          "identifier": "skills-sh/obra/superpowers/test-driven-development",
+          "install_path": "superpowers/test-driven-development",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/test-driven-development",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "transitions-dev",
+          "identifier": "skills-sh/jakubantalik/transitions.dev/transitions-dev",
+          "install_path": "design/transitions-dev",
+          "source_url": "https://github.com/jakubantalik/transitions.dev/tree/f76168ee34e4a12b9d88a099c22bfe15aec5c18c/skills/transitions-dev",
+          "source_revision": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "transitions-polish",
+          "identifier": "skills-sh/jakubantalik/transitions.dev/transitions-polish",
+          "install_path": "design/transitions-polish",
+          "source_url": "https://github.com/jakubantalik/transitions.dev/tree/f76168ee34e4a12b9d88a099c22bfe15aec5c18c/skills/transitions-polish",
+          "source_revision": "f76168ee34e4a12b9d88a099c22bfe15aec5c18c",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "using-git-worktrees",
+          "identifier": "skills-sh/obra/superpowers/using-git-worktrees",
+          "install_path": "superpowers/using-git-worktrees",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/using-git-worktrees",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "using-superpowers",
+          "identifier": "skills-sh/obra/superpowers/using-superpowers",
+          "install_path": "superpowers/using-superpowers",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/using-superpowers",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "verification-before-completion",
+          "identifier": "skills-sh/obra/superpowers/verification-before-completion",
+          "install_path": "superpowers/verification-before-completion",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/verification-before-completion",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "webapp-testing",
+          "identifier": "skills-sh/anthropics/skills/webapp-testing",
+          "install_path": "design/webapp-testing",
+          "source_url": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/webapp-testing",
+          "source_revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "writing-plans",
+          "identifier": "skills-sh/obra/superpowers/writing-plans",
+          "install_path": "superpowers/writing-plans",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-plans",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        },
+        {
+          "name": "writing-skills",
+          "identifier": "skills-sh/obra/superpowers/writing-skills",
+          "install_path": "superpowers/writing-skills",
+          "source_url": "https://github.com/obra/superpowers/tree/522986dabe61efd8bee711a6ffe30df679cf6195/skills/writing-skills",
+          "source_revision": "522986dabe61efd8bee711a6ffe30df679cf6195",
+          "scan_verdict": "safe"
+        }
+      ],
+      "bundled_with_hermes": 44,
+      "other_local": [
+        "design/design",
+        "design/design-system",
+        "design/taste-skill",
+        "design/ui-styling",
+        "design/ui-ux-pro-max",
+        "productivity/compliance-automation",
+        "productivity/trustkit-catalog-framework-authoring",
+        "productivity/work-log-maintenance"
+      ]
+    },
+    "grc": {
+      "hub": [],
+      "bundled_with_hermes": 44,
+      "other_local": [
+        "compliance/grc-ai-governance",
+        "compliance/grc-auditor-pbc",
+        "compliance/grc-evidence",
+        "compliance/grc-fixit",
+        "compliance/grc-framework-ingest",
+        "compliance/grc-gap",
+        "compliance/grc-integrations",
+        "compliance/grc-policy",
+        "compliance/grc-privacy",
+        "compliance/grc-program",
+        "compliance/grc-questionnaire",
+        "compliance/grc-risk",
+        "compliance/grc-vendor-review"
+      ]
+    }
+  },
+  "manual_copies": [
+    {
+      "date": "2026-12-15",
+      "skill": "design/taste-skill",
+      "source": "github.com/Leonxlnx/taste-skill @ 952435f63ace, path skills/taste-skill",
+      "why": "Not blocked by the scan: the skills.sh index entry is stale (skill moved upstream), so the installer could not fetch it; copied manually",
+      "approved_by": "Agentyo admin, approval relayed by Krishay in chat"
+    },
+    {
+      "date": "2026-12-15",
+      "skill": "superpowers/systematic-debugging",
+      "source": "github.com/obra/superpowers @ 522986dabe61",
+      "why": "Blocked by scan (1 finding, rule dump_all_env)",
+      "approved_by": "Agentyo admin, approval relayed by Krishay in chat"
+    },
+    {
+      "date": "2026-12-15",
+      "skill": "design/ui-ux-pro-max",
+      "source": "github.com/nextlevelbuilder/ui-ux-pro-max-skill @ 8b1c52645dde, .claude/skills/ui-ux-pro-max",
+      "why": "Blocked by scan (26 findings: oversized_file, path_traversal, ...)",
+      "approved_by": "same"
+    },
+    {
+      "date": "2026-12-15",
+      "skill": "design/design",
+      "source": "same repo/commit, .claude/skills/design",
+      "why": "Blocked by scan (35 findings: hex_encoded_string, ...)",
+      "approved_by": "same"
+    },
+    {
+      "date": "2026-12-15",
+      "skill": "design/design-system",
+      "source": "same repo/commit, .claude/skills/design-system",
+      "why": "Blocked by scan (7 findings: path_traversal)",
+      "approved_by": "same"
+    },
+    {
+      "date": "2026-12-15",
+      "skill": "design/ui-styling",
+      "source": "same repo/commit, .claude/skills/ui-styling",
+      "why": "Blocked by scan (18 findings: hex_encoded_string, oversized_skill)",
+      "approved_by": "same"
+    }
+  ]
+}
