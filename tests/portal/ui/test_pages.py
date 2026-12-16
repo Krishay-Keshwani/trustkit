@@ -363,6 +363,18 @@ def _db(srv, sql: str, args=()):
         db.close()
 
 
+def _ids(srv, table: str, col: str = "id") -> set:
+    db = sqlite3.connect(srv.db_path(), timeout=30)
+    try:
+        return {r[0] for r in db.execute(f"SELECT {col} FROM {table}")}
+    finally:
+        db.close()
+
+
+def _files(root) -> set:
+    return {p for p in root.rglob("*") if p.is_file()} if root.exists() else set()
+
+
 def _sign_in_fresh(page, email: str) -> None:
     page.context.clear_cookies()
     _request_code(page, email)
@@ -644,8 +656,16 @@ def test_admin_pages_ui(page):
     before = manifest.read_bytes() if manifest.exists() else b""
     known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
     docs = cdir / "trustcenter" / "docs"
-    made_docs = not docs.exists()
-    new_people = ("ui-nia@example.com", "ui-vendor@example.com")
+    # what was there before: the test removes only what it created itself (by id, path and address), never a whole table or directory it found
+    had = {name: (cdir / name).exists() for name in ("campaigns", "datasets", "trustcenter")}
+    had_docs = docs.exists()
+    files_before = _files(cdir / "campaigns") | _files(cdir / "datasets")
+    dirs_before = {p for p in list((cdir / "campaigns").rglob("*")) + list((cdir / "datasets").rglob("*")) if p.is_dir()} if (had["campaigns"] or had["datasets"]) else set()
+    requests_before, invites_before = _ids(srv, "access_requests"), _ids(srv, "vendor_invites")
+    people = ("ui-nia@example.com", "ui-vendor@example.com", "pat@prospect.example.com", "quinn@prospect.example.com",
+              "robin@prospect.example.com")                           # the three requesters become guests when approved
+    emails_before = _ids(srv, "users", "email")
+    new_people = tuple(e for e in people if e not in emails_before)
 
     def stacked(sel_row="table.tbl tbody tr", sel_cell="table.tbl td"):
         page.set_viewport_size({"width": 390, "height": 844})
@@ -673,6 +693,10 @@ def test_admin_pages_ui(page):
         details = row.locator("details.confirm")
         assert details.evaluate("d => d.open") is False
         assert not details.locator("form button").is_visible()                                          # not one click away
+        tbl = page.evaluate("""() => { const t = document.querySelector('table.tbl'), th = t.querySelector('th'), td = t.querySelector('td'), c = getComputedStyle;
+            return {collapse: c(t).borderCollapse, wide: t.getBoundingClientRect().width / t.parentElement.getBoundingClientRect().width,
+                    head: c(th).borderBottomStyle, pad: c(td).paddingTop, rule: c(td).borderBottomStyle}; }""")
+        assert tbl["collapse"] == "collapse" and tbl["wide"] > 0.99 and tbl["head"] == "solid" and tbl["rule"] == "solid" and tbl["pad"] == "10px", tbl
         stacked()
         check_page(page, "admin-people")
         details.locator("summary").click()
@@ -800,14 +824,28 @@ def test_admin_pages_ui(page):
         for f in (store.root / "files").glob("*"):
             if f.name not in known:
                 f.unlink()
-        shutil.rmtree(cdir / "campaigns", ignore_errors=True)
-        shutil.rmtree(cdir / "datasets" / "accounts", ignore_errors=True)
-        if made_docs:
-            shutil.rmtree(cdir / "trustcenter", ignore_errors=True)
-        else:
-            (docs / "ui-pen-test.txt").unlink(missing_ok=True)
-        _db(srv, "DELETE FROM access_requests")
-        _db(srv, "DELETE FROM vendor_answers")
-        _db(srv, "DELETE FROM vendor_invites")
+        for f in (_files(cdir / "campaigns") | _files(cdir / "datasets")) - files_before:        # only the files this test wrote
+            f.unlink(missing_ok=True)
+        for root in ("campaigns", "datasets"):                                                   # and the directories it made, deepest first
+            if (cdir / root).exists():
+                made = sorted((p for p in (cdir / root).rglob("*") if p.is_dir() and p not in dirs_before), reverse=True)
+                for d in made + ([] if had[root] else [cdir / root]):
+                    try:
+                        d.rmdir()
+                    except OSError:
+                        pass                                                                      # not empty: it holds something that was there before
+        (docs / "ui-pen-test.txt").unlink(missing_ok=True)
+        for d in ((docs,) if not had_docs else ()) + ((cdir / "trustcenter",) if not had["trustcenter"] else ()):
+            try:
+                d.rmdir()
+            except OSError:
+                pass
+        for table, before_ids in (("access_requests", requests_before), ("vendor_invites", invites_before)):
+            new_ids = _ids(srv, table) - before_ids
+            if table == "vendor_invites":
+                for i in new_ids:
+                    _db(srv, "DELETE FROM vendor_answers WHERE invite_id=?", (i,))
+            for i in new_ids:
+                _db(srv, f"DELETE FROM {table} WHERE id=?", (i,))
         for e in new_people:
             _db(srv, "DELETE FROM users WHERE email=?", (e,))

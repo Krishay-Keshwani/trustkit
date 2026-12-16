@@ -20,22 +20,26 @@
 </form>
 {% endcall %}
 {% call section("people", "People", (people.ended ~ " no longer " ~ ("has" if people.ended == 1 else "have") ~ " access") if people.ended else "Everyone listed has access") %}
-<table class="tbl">
+<table class="tbl" role="table">
   <caption class="vh">People</caption>
-  <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th></tr></thead>
-  <tbody>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Person</th><th scope="col" role="columnheader">Role</th><th scope="col" role="columnheader">Access</th></tr></thead>
+  <tbody role="rowgroup">
 {% for u in people.rows %}
-    <tr>
-      <td data-label="Person"><span class="name">{{ u.label }}{% if u.you %} <span class="you">(you)</span>{% endif %}</span>{% if u.name %}<span class="sub">{{ u.email }}</span>{% endif %}<span class="sub">User number {{ u.id }}</span></td>
-      <td data-label="Role">{{ u.role | capitalize }}{% if u.owner_roles %}<span class="sub">Owns: {{ u.owner_roles | join(", ") }}</span>{% endif %}</td>
-      <td data-label="Access">{{ status(u.state) }}{% if u.note %}<span class="sub">{{ u.note }}</span>{% endif %}<span class="sub">{{ u.seen }}</span>
-        {% if u.can_revoke %}{{ confirm("Revoke access", u.label, "Their access ends straight away: they cannot sign in or open any page. You can add them again later.", "/admin/users/" ~ u.id ~ "/revoke", csrf, "Revoke " ~ u.label ~ "'s access") }}{% endif %}</td>
+    <tr role="row">
+      <td role="cell" data-label="Person"><span class="name">{{ u.label }}{% if u.you %} <span class="you">(you)</span>{% endif %}</span>{% if u.name %}<span class="sub">{{ u.email }}</span>{% endif %}<span class="sub">User number {{ u.id }}</span></td>
+      <td role="cell" data-label="Role">{{ u.role | capitalize }}{% if u.owner_roles %}<span class="sub">Owns: {{ u.owner_roles | join(", ") }}</span>{% endif %}</td>
+      <td role="cell" data-label="Access">{{ status(u.state) }}{% if u.note %}<span class="sub">{{ u.note }}</span>{% endif %}<span class="sub">{{ u.seen }}</span>
+        {% if u.can_revoke %}{{ confirm("Revoke access", u.label, "Their access ends straight away: they cannot sign in or open any page. You can add them again later.", "/admin/users/" ~ u.id ~ "/revoke", csrf, "Revoke " ~ u.label ~ "'s access", "user " ~ u.id) }}{% endif %}</td>
     </tr>
 {% endfor %}
   </tbody>
 </table>
 {% if people.others == 0 %}
+{% if people.others_ever %}
+{{ empty("Nobody else has access.", "Everyone else listed here has been revoked or has expired. Add them again above to give them access.") }}
+{% else %}
 {{ empty("Nobody else has been given access yet.", "Add a colleague above. They sign in with a one-time code sent to their address.") }}
+{% endif %}
 {% endif %}
 {% endcall %}
 {% endblock %}

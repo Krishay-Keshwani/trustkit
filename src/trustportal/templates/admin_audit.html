@@ -11,8 +11,8 @@
 {% endcall %}
 {% call section("entries", "Entries", ("Newest " ~ audit.limit ~ " shown, newest first") if audit.entries > audit.limit else (("All " ~ audit.entries ~ ", newest first") if audit.entries else None)) %}
 {% if audit.rows %}
-<table class="log"><thead><tr><th>Time (UTC)</th><th>Actor</th><th>Action</th><th>Object</th></tr></thead><tbody>
-{% for r in audit.rows %}<tr><td data-label="Time (UTC)"><time datetime="{{ r.iso }}">{{ r.when }}</time></td><td data-label="Actor">{{ r.actor }}</td><td data-label="Action">{{ r.action }}</td><td data-label="Object">{% if r.object %}{{ r.object }}{% else %}<span aria-hidden="true">&mdash;</span><span class="vh">none</span>{% endif %}</td></tr>{% endfor %}
+<table class="tbl log" role="table"><caption class="vh">Audit log entries, newest first</caption><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Time (UTC)</th><th scope="col" role="columnheader">Actor</th><th scope="col" role="columnheader">Action</th><th scope="col" role="columnheader">Object</th></tr></thead><tbody role="rowgroup">
+{% for r in audit.rows %}<tr role="row"><td role="cell" data-label="Time (UTC)"><time datetime="{{ r.iso }}">{{ r.when }}</time></td><td role="cell" data-label="Actor">{{ r.actor }}</td><td role="cell" data-label="Action">{{ r.action }}</td><td role="cell" data-label="Object">{% if r.object %}{{ r.object }}{% else %}<span aria-hidden="true">&mdash;</span><span class="vh">none</span>{% endif %}</td></tr>{% endfor %}
 </tbody></table>
 {% else %}
 {{ empty("No entries yet.", "Sign-ins, approvals, uploads and other actions are recorded here as they happen.") }}

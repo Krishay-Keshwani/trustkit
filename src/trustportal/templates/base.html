@@ -1,13 +1,11 @@
 {% from "macros.html" import csrf_field, flash as flash_msg -%}
 {% macro link(l, path, counts) -%}
-<a href="{{ l[0] }}"{% if l[0] == path %} aria-current="page"{% endif %}>{{ l[1] }}{% if l[2] and counts.get(l[2]) %} <span class="n">{{ counts[l[2]] }}<span class="vh"> open</span></span>{% endif %}</a>
+<a href="{{ l[0] }}"{% if l[0] == path %} aria-current="{{ 'page' if exact else 'true' }}"{% endif %}>{{ l[1] }}{% if l[2] and counts.get(l[2]) %} <span class="n">{{ counts[l[2]] }}<span class="vh"> open</span></span>{% endif %}</a>
 {%- endmacro %}
 {% set links, own = nav_links(auth.role if auth else None) -%}
 {% set counts = nav_counts(request) if auth and (status_code or 200) < 400 else {} -%}
-{#- A sub-page (a review, a vendor's answers) keeps its section marked: the nav link whose address is the longest prefix of the path. -#}
-{% set cur = namespace(href="") -%}
-{% for l in links + own %}{% if (status_code or 200) < 400 and l[0] != "/" and (request.url.path == l[0] or request.url.path.startswith(l[0] ~ "/")) and l[0] | length > cur.href | length %}{% set cur.href = l[0] %}{% endif %}{% endfor -%}
-{% set path = cur.href or request.url.path -%}
+{#- The page's own link is marked aria-current="page"; a sub-page (a review, a vendor's answers) keeps its section marked with "true" (views.nav_current). -#}
+{% set path, exact = nav_current(auth.role if auth else None, request.url.path) if (status_code or 200) < 400 else ("", false) -%}
 {% set who = ((auth.user["name"] ~ ", ") if auth and auth.user["name"] else "") ~ (auth.role if auth else "") -%}
 {% set index_html %}{% block index %}{% endblock %}{% endset -%}
 {% set margin_html %}{% block margin %}{% endblock %}{% endset -%}

@@ -63,17 +63,19 @@
 {%- endmacro %}
 
 {#- A destructive action behind a native disclosure: opening it is the first deliberate click, the button inside is the second.
-    The form is the route's own POST form, unchanged. `who` completes the summary's accessible name. -#}
-{% macro confirm(label, who, consequence, action, csrf, button) -%}
-<details class="confirm"><summary>{{ label }}<span class="vh"> for {{ who }}</span>&hellip;</summary>
+    The form is the route's own POST form, unchanged. `who` and `ref` (a user number, a request id) complete the accessible
+    names of the summary and the button, so two rows never share a name. `tone` is "danger" (revoke, deny) or "plain". -#}
+{% macro confirm(label, who, consequence, action, csrf, button, ref='', tone='danger') -%}
+<details class="confirm{% if tone != 'danger' %} {{ tone }}{% endif %}"><summary>{{ label }}<span class="vh"> for {{ who }}{% if ref %}, {{ ref }}{% endif %}</span>&hellip;</summary>
   <div><p>{{ consequence }}</p>
-  <form method="post" action="{{ action }}">{{ csrf_field(csrf) }}<button class="btn btn-danger" type="submit">{{ button }}</button></form></div>
+  <form method="post" action="{{ action }}">{{ csrf_field(csrf) }}<button class="btn btn-{{ 'danger' if tone == 'danger' else 'primary' }}" type="submit">{{ button }}{% if ref %}<span class="vh">, {{ ref }}</span>{% endif %}</button></form></div>
 </details>
 {%- endmacro %}
 
-{#- 'N of M decided' with a thin meter; `cls` is the server-chosen width class (CSP forbids style attributes). -#}
+{#- 'N of M decided' with a thin meter; `cls` is the server-chosen width class (CSP forbids style attributes).
+    The words carry the number, so the meter is decoration for assistive technology. -#}
 {% macro progress(done, total, cls, what='decided') -%}
-<span class="prog">{{ done }} of {{ total }} {{ what }}</span><div class="meter" role="img" aria-label="{{ done }} of {{ total }} {{ what }}"><i class="{{ cls }}"></i></div>
+<span class="prog">{{ done }} of {{ total }} {{ what }}</span><div class="meter" aria-hidden="true"><i class="{{ cls }}"></i></div>
 {%- endmacro %}
 
 {% macro flash(msg) -%}

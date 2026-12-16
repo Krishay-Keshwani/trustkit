@@ -23,6 +23,7 @@ from trustkit.status import compute, zones_of
 
 from . import content
 from .core import Portal
+from .db import ROLES
 from .deadlines import Due, due_label, policy_due, training_due
 from .web import Auth, md_parse, md_render, portal_of
 
@@ -994,13 +995,10 @@ def people_page(p: Portal, viewer_id: int) -> dict:
     rows.sort(key=lambda r: (order[r["state"]], r["id"]))
     live = [r for r in rows if r["state"] in ("active", "invited")]
     pending = sum(1 for r in live if r["state"] == "invited")
-    by_role = [{"role": role, "n": sum(1 for r in live if r["role"] == role)} for role in ROLE_ORDER]
+    by_role = [{"role": role, "n": sum(1 for r in live if r["role"] == role)} for role in ROLES]
     return {"rows": rows, "active": len(live), "pending": pending, "ended": len(rows) - len(live),
-            "others": sum(1 for r in live if not r["you"]), "by_role": [x for x in by_role if x["n"]],
+            "others": sum(1 for r in live if not r["you"]), "others_ever": any(not r["you"] for r in rows), "by_role": [x for x in by_role if x["n"]],
             "headline": people_headline(len(live), pending)}
-
-
-ROLE_ORDER = ("admin", "owner", "employee", "auditor", "vendor", "guest")
 
 
 def approvals_headline(total: int, waiting: int) -> str:
@@ -1035,13 +1033,18 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "system"
 
 
-def campaign_rows(camps: list) -> list[dict]:
-    """One row per access review campaign, newest first (the order the old page used)."""
+def campaign_rows(camps: list, viewer: str | None = None) -> list[dict]:
+    """One row per access review campaign, newest first (the order the old page used). `viewer` is the person_id of the
+    reviewer looking at the list: `yours` counts only the undecided accounts they may decide (never their own),
+    `elsewhere` the undecided accounts of their own that someone else has to decide."""
     out = []
     for camp in reversed(camps):
         total, decided = len(camp.items), sum(1 for i in camp.items if i.decision)
+        undecided = [i for i in camp.items if not i.decision]
+        elsewhere = sum(1 for i in undecided if viewer and i.person_id == viewer)
         out.append({"id": camp.id, "system": camp.system, "status": camp.status, "reviewer_role": camp.reviewer_role,
-                    "total": total, "decided": decided, "left": total - decided, "evidence_id": camp.evidence_id or "",
+                    "total": total, "decided": decided, "left": total - decided, "yours": len(undecided) - elsewhere,
+                    "elsewhere": elsewhere, "evidence_id": camp.evidence_id or "",
                     "created_on": _dt(camp.created_at, True), "cls": meter_width(decided, total)})
     return out
 
@@ -1064,29 +1067,35 @@ def campaigns_headline(rows: list[dict]) -> str:
 
 
 def reviews_headline(rows: list[dict]) -> str:
-    """The reviewer's view: what is waiting for their decision."""
+    """The reviewer's view: what is waiting for their decision. Only accounts they may decide are counted, never their
+    own (rows come from campaign_rows with the viewer's person_id)."""
     if not rows:
         return "No access reviews are assigned to you."
     live = [r for r in rows if r["status"] == "open"]
     if not live:
         return "All your access reviews are complete."
-    left = sum(r["left"] for r in live)
-    if left == 0:
-        return f"{_count_word(len(live))} {_plural(len(live), 'access review is', 'access reviews are')} ready to complete."
-    return f"{_count_word(left)} {_plural(left, 'account is', 'accounts are')} waiting for your decision."
+    yours, elsewhere = sum(r["yours"] for r in live), sum(r["elsewhere"] for r in live)
+    if yours:
+        return f"{_count_word(yours)} {_plural(yours, 'account is', 'accounts are')} waiting for your decision."
+    if elsewhere:
+        return (f"Nothing is waiting for you. {_count_word(elsewhere)} {_plural(elsewhere, 'account is', 'accounts are')} "
+                "decided by someone else.")
+    return f"{_count_word(len(live))} {_plural(len(live), 'access review is', 'access reviews are')} ready to complete."
 
 
 def by_system(rows: list[dict]) -> list[dict]:
-    """Campaign rows grouped by system, each group with its own 'N of M decided'."""
+    """Campaign rows grouped by system, each group with its own 'N of M decided'. The count covers the open reviews only:
+    a completed review is history, and adding it would make a system with one open review look half done."""
     groups: dict[str, list[dict]] = {}
     for r in rows:
         groups.setdefault(r["system"], []).append(r)
     out = []
     for system in sorted(groups, key=str.casefold):
         rs = groups[system]
-        d, t = sum(r["decided"] for r in rs), sum(r["total"] for r in rs)
-        out.append({"system": system, "id": f"sys-{_slug(system)}", "rows": rs, "decided": d, "total": t,
-                    "cls": meter_width(d, t)})
+        live = [r for r in rs if r["status"] == "open"]
+        d, t = sum(r["decided"] for r in live), sum(r["total"] for r in live)
+        out.append({"system": system, "id": f"sys-{_slug(system)}", "rows": rs, "decided": d, "total": t, "open": bool(live),
+                    "closed": len(rs) - len(live), "cls": meter_width(d, t)})
     return out
 
 
@@ -1222,3 +1231,20 @@ def nav_links(role: str | None) -> tuple[list[NavLink], list[NavLink]]:
     if role == "guest":
         return [("/trust/downloads", "My downloads", None)], []
     return [("/", "Trust center", None)], []
+
+
+def nav_current(role: str | None, path: str) -> tuple[str, bool]:
+    """(href of the nav link to mark, True when the page is exactly that link's page). A sub-page keeps its section marked
+    (aria-current="true"; the exact page gets "page"), by the longest matching link address. An admin's review page
+    belongs to the masthead's Reviews. The sign-in steps mark nothing: the step indicator on those pages says where you are.
+    """
+    if role is None and path.startswith("/login/"):
+        return "", False
+    if role == "admin" and path.startswith("/reviews/"):
+        return "/admin/campaigns", False
+    links, own = nav_links(role)
+    best = ""
+    for href, _label, _key in links + own:
+        if (path == href or (href != "/" and path.startswith(href + "/"))) and len(href) > len(best):
+            best = href
+    return best, best == path

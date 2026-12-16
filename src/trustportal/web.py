@@ -45,6 +45,11 @@ def _nav_links(role):
     return nav_links(role)
 
 
+def _nav_current(role, path):
+    from .views import nav_current
+    return nav_current(role, path)
+
+
 def _nav_counts(request) -> dict:
     """Open-item counts for the masthead; a failure here must never break the page being rendered."""
     try:
@@ -60,7 +65,7 @@ def _home_for(role):
     return home_for(role) if role else "/login"
 
 
-templates.env.globals.update(nav_links=_nav_links, nav_counts=_nav_counts, home_for=_home_for)
+templates.env.globals.update(nav_links=_nav_links, nav_current=_nav_current, nav_counts=_nav_counts, home_for=_home_for)
 
 
 class NeedLogin(Exception):

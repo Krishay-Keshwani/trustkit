@@ -21,9 +21,9 @@
     <div class="req-acts">
       <form method="post" action="/admin/requests/{{ r.id }}/approve" class="approve">{{ csrf_field(csrf) }}
         {{ field("days", "Days of access", value=default_days, id="days-" ~ r.id, help="From 1 to 90.", inputmode="numeric", autocomplete="off") }}
-        <button class="btn btn-primary" type="submit">Approve<span class="vh"> {{ r.name }}'s request</span></button>
+        <button class="btn btn-primary" type="submit">Approve<span class="vh"> {{ r.name }}'s request, request {{ r.id }}</span></button>
       </form>
-      {{ confirm("Deny request", r.name, "The request is closed and nothing is shared. The person can send a new request.", "/admin/requests/" ~ r.id ~ "/deny", csrf, "Deny " ~ r.name ~ "'s request") }}
+      {{ confirm("Deny request", r.name, "The request is closed and nothing is shared. The person can send a new request.", "/admin/requests/" ~ r.id ~ "/deny", csrf, "Deny " ~ r.name ~ "'s request", "request " ~ r.id) }}
     </div>
   </li>
 {% endfor %}
@@ -34,16 +34,16 @@
 {% endcall %}
 {% if page.decided %}
 {% call section("decided", "Decided", "Newest first") %}
-<table class="tbl">
+<table class="tbl" role="table">
   <caption class="vh">Requests that have been decided</caption>
-  <thead><tr><th scope="col">Person</th><th scope="col">Document</th><th scope="col">Requested</th><th scope="col">Outcome</th></tr></thead>
-  <tbody>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Person</th><th scope="col" role="columnheader">Document</th><th scope="col" role="columnheader">Requested</th><th scope="col" role="columnheader">Outcome</th></tr></thead>
+  <tbody role="rowgroup">
 {% for r in page.decided %}
-    <tr>
-      <td data-label="Person"><span class="name">{{ r.name }}</span><span class="sub">{{ r.company }}</span><span class="sub">{{ r.email }}</span></td>
-      <td data-label="Document">{{ r.doc }}</td>
-      <td data-label="Requested">{{ r.requested_on }}</td>
-      <td data-label="Outcome">{{ status(r.state) }}{% if r.state == "approved" and r.until %}<span class="sub">Until {{ r.until }}</span>{% elif r.state == "expired" and r.until %}<span class="sub">Ended {{ r.until }}</span>{% elif r.decided_on %}<span class="sub">On {{ r.decided_on }}</span>{% endif %}</td>
+    <tr role="row">
+      <td role="cell" data-label="Person"><span class="name">{{ r.name }}</span><span class="sub">{{ r.company }}</span><span class="sub">{{ r.email }}</span></td>
+      <td role="cell" data-label="Document">{{ r.doc }}</td>
+      <td role="cell" data-label="Requested">{{ r.requested_on }}</td>
+      <td role="cell" data-label="Outcome">{{ status(r.state) }}{% if r.state == "approved" and r.until %}<span class="sub">Until {{ r.until }}</span>{% elif r.state == "expired" and r.until %}<span class="sub">Ended {{ r.until }}</span>{% elif r.decided_on %}<span class="sub">On {{ r.decided_on }}</span>{% endif %}</td>
     </tr>
 {% endfor %}
   </tbody>

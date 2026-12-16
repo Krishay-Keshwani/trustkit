@@ -200,3 +200,9 @@ Calls made by the designer (marked so Krishay can check them):
 Decided by Krishay (2026-12-15):
 
 8. **Task deadlines are a per-client rule.** Policies must be acknowledged within **30 days** and training completed within **60 days**. A policy deadline counts from the later of the current version's `approved_at` and the person's `users.created_at`; a training deadline counts from `users.created_at` (modules carry no publish date). Both numbers are portal settings per client (`deadlines.policy_days`, `deadlines.training_days`; defaults 30 and 60). "Overdue since <date>" when past the deadline, "Due in N days" within 7 days, otherwise "Due <date>". Overdue items sort first on Your tasks and count in the admin's acknowledgement numbers. No reminders are sent by this change.
+
+Decided by Krishay (2026-12-16, review of Task 7b):
+
+9. **A new person's role defaults to Employee** (least privilege). The role list on People preselects `employee`; choosing a higher role is a deliberate act. A test pins `selected` on that option.
+10. **The admin people list shows each person's name with their email address.** This is admin-only and shows data the admin entered, so it adds no exposure; the name leads and the address sits under it. Sign-in and the audit log are unchanged (the audit log still names people by user number only).
+11. **Destructive confirmations are a native `<details>` disclosure that holds the route's own POST form** (two deliberate clicks, no JavaScript), not a second POST form or a separate confirmation page. Revoking a person, denying a request and completing an access review use it; routes, methods, form fields and flash texts do not change. Each summary and button carries a hidden disambiguator (user number, request id, review id) so two rows never share an accessible name.

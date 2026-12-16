@@ -6,16 +6,16 @@
 {{ page_head("Access reviews", headline, "Each review asks one reviewer role to keep or revoke every active account of a system. The portal records the decisions and never changes the system itself.") }}
 {% call section("reviews", "Reviews", "Newest first") %}
 {% if campaigns %}
-<table class="tbl">
+<table class="tbl" role="table">
   <caption class="vh">Access review campaigns</caption>
-  <thead><tr><th scope="col">Review</th><th scope="col">Reviewer role</th><th scope="col">Progress</th><th scope="col">Status</th></tr></thead>
-  <tbody>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Review</th><th scope="col" role="columnheader">Reviewer role</th><th scope="col" role="columnheader">Progress</th><th scope="col" role="columnheader">Status</th></tr></thead>
+  <tbody role="rowgroup">
 {% for c in campaigns %}
-    <tr>
-      <td data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.system }}<span class="vh">, review {{ c.id }}</span></a><span class="sub">{{ c.id }}</span>{% if c.created_on %}<span class="sub">Started {{ c.created_on }}</span>{% endif %}</td>
-      <td data-label="Reviewer role">{{ c.reviewer_role }}</td>
-      <td data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
-      <td data-label="Status">{{ status(c.status) }}{% if c.evidence_id %}<span class="sub">Evidence {{ c.evidence_id }}</span>{% endif %}</td>
+    <tr role="row">
+      <td role="cell" data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.system }}<span class="vh">, review {{ c.id }}</span></a><span class="sub">{{ c.id }}</span>{% if c.created_on %}<span class="sub">Started {{ c.created_on }}</span>{% endif %}</td>
+      <td role="cell" data-label="Reviewer role">{{ c.reviewer_role }}</td>
+      <td role="cell" data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
+      <td role="cell" data-label="Status">{{ status(c.status) }}{% if c.evidence_id %}<span class="sub">Evidence {{ c.evidence_id }}</span>{% endif %}</td>
     </tr>
 {% endfor %}
   </tbody>

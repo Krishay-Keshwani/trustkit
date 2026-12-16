@@ -81,7 +81,7 @@ def create_campaign(request: Request, form=Depends(post_form), a: Auth = Depends
 @router.get("/reviews", response_class=HTMLResponse)
 def my_reviews(request: Request, a: Auth = Depends(require(*REVIEWERS))):
     p = portal_of(request)
-    rows = campaign_rows([c for c in ar.list_campaigns(p.ctx()) if may_review(a, c)])
+    rows = campaign_rows([c for c in ar.list_campaigns(p.ctx()) if may_review(a, c)], a.user["person_id"])
     return render(request, "reviews.html", groups=by_system(rows), campaigns=rows, headline=reviews_headline(rows))
 
 

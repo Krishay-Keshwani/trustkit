@@ -173,7 +173,7 @@ def test_audit_time_column_names_the_zone_once_and_empty_objects_read_none(env):
     assert heads == ["Time (UTC)", "Actor", "Action", "Object"]
     assert "UTC" not in re.sub(r"<[^>]+>", "", table.split("</thead>", 1)[1])                       # not repeated on every row
     assert 'data-label="Time (UTC)"' in table and 'data-label="Time"' not in table              # the stacked label is right
-    assert re.search(r'<td data-label="Object"><span aria-hidden="true">&mdash;</span><span class="vh">none</span></td>', table)
+    assert re.search(r'<td role="cell" data-label="Object"><span aria-hidden="true">&mdash;</span><span class="vh">none</span></td>', table)
     assert '<td data-label="Object"></td>' not in table
 
 

@@ -4,16 +4,16 @@
 {{ page_head("Access reviews", headline, "Open a review to keep or revoke each account in it. The portal records your decisions and never changes the system itself." if campaigns else None) }}
 {% if groups %}
 {% for g in groups %}
-{% call section(g.id, g.system, g.decided ~ " of " ~ g.total ~ " decided") %}
-<table class="tbl">
+{% call section(g.id, g.system, (g.decided ~ " of " ~ g.total ~ " decided" ~ (" in open reviews" if g.closed else "")) if g.open else "Completed") %}
+<table class="tbl" role="table">
   <caption class="vh">Access reviews of {{ g.system }}</caption>
-  <thead><tr><th scope="col">Review</th><th scope="col">Progress</th><th scope="col">Status</th></tr></thead>
-  <tbody>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Review</th><th scope="col" role="columnheader">Progress</th><th scope="col" role="columnheader">Status</th></tr></thead>
+  <tbody role="rowgroup">
 {% for c in g.rows %}
-    <tr>
-      <td data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.id }}</a><span class="sub">Reviewer role {{ c.reviewer_role }}</span></td>
-      <td data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
-      <td data-label="Status">{{ status(c.status) }}</td>
+    <tr role="row">
+      <td role="cell" data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.id }}</a><span class="sub">Reviewer role {{ c.reviewer_role }}</span></td>
+      <td role="cell" data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
+      <td role="cell" data-label="Status">{{ status(c.status) }}</td>
     </tr>
 {% endfor %}
   </tbody>

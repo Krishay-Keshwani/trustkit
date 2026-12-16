@@ -25,15 +25,15 @@
 {% endcall %}
 {% call section("approved", "Approved policies", "Acknowledged by current staff, in the current version") %}
 {% if page.approved %}
-<table class="tbl">
+<table class="tbl" role="table">
   <caption class="vh">Approved policies and how many staff have acknowledged each</caption>
-  <thead><tr><th scope="col">Policy</th><th scope="col">Approval</th><th scope="col">Acknowledged</th></tr></thead>
-  <tbody>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Policy</th><th scope="col" role="columnheader">Approval</th><th scope="col" role="columnheader">Acknowledged</th></tr></thead>
+  <tbody role="rowgroup">
 {% for x in page.approved %}
-    <tr>
-      <td data-label="Policy"><span class="name">{{ x.title }}</span><span class="sub">{{ x.id }}, version {{ x.version }}</span><span class="sub">Owner role {{ x.owner_role }}</span>{% if x.evidence_for %}<span class="sub">Evidence for {{ x.evidence_for | join(", ") }}</span>{% endif %}</td>
-      <td data-label="Approval">{{ status("approved") }}{% if x.approved_on %}<span class="sub">On {{ x.approved_on }}</span>{% endif %}{% if x.review_due %}<span class="sub">Review due {{ x.review_due }}</span>{% endif %}</td>
-      <td data-label="Acknowledged">{{ progress(x.acks, x.staff, x.cls, "acknowledged") }}</td>
+    <tr role="row">
+      <td role="cell" data-label="Policy"><span class="name">{{ x.title }}</span><span class="sub">{{ x.id }}, version {{ x.version }}</span><span class="sub">Owner role {{ x.owner_role }}</span>{% if x.evidence_for %}<span class="sub">Evidence for {{ x.evidence_for | join(", ") }}</span>{% endif %}</td>
+      <td role="cell" data-label="Approval">{{ status("approved") }}{% if x.approved_on %}<span class="sub">On {{ x.approved_on }}</span>{% endif %}{% if x.review_due %}<span class="sub">Review due {{ x.review_due }}</span>{% endif %}</td>
+      <td role="cell" data-label="Acknowledged">{{ progress(x.acks, x.staff, x.cls, "acknowledged") }}</td>
     </tr>
 {% endfor %}
   </tbody>
@@ -43,7 +43,7 @@
 {% endif %}
 {% endcall %}
 {% endif %}
-{% call section("record", "Record as evidence", "Each button adds one entry to the evidence record") %}
+{% call section("record", "Record as evidence", "Each button records evidence") %}
 {{ flash_msg(flash) }}
 <div class="rec">
   <h3>Who has acknowledged</h3>

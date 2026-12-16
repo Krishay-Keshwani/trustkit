@@ -168,7 +168,7 @@ def test_overdue_and_soon_and_boundaries():
 
 - [ ] **Step 1:** Tests: `test_views.py::test_readiness_headline_fractions` ("a third of the way" for 30-36%, "a quarter" 22-28%, "halfway" 47-53%, otherwise "N% of the way"), `test_findings_order_and_footnotes` (footnote numbers point to existing notes; each note's hash is a real evidence entry id/hash), `test_fresh_client_brief_empty_state` (no evidence → "No evidence yet" state, no exception), plus UI `check_page` on every admin page; audit log page shows chain status first.
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3:** Templates per mockup `dossier-readiness.html` and spec §6 (revoke uses a confirmation step that is a second POST form, same route).
+- [ ] **Step 3:** Templates per mockup `dossier-readiness.html` and spec §6 (destructive actions - revoke a person, deny a request, complete a review - sit behind a native `<details>` disclosure that contains the route's own POST form: two deliberate clicks, no JS, same route, field names and flash texts; spec §12 decisions 9-11: new-person role defaults to Employee, the people list shows name with email, confirmations are disclosures).
 - [ ] **Step 4: Run** → PASS (+ `tests/portal`, updating word assertions in `test_portal_features.py` / `test_portal_more.py` in the same commit).
 - [ ] **Step 5: Commit** `feat(portal): Dossier readiness brief and admin pages`.
 
