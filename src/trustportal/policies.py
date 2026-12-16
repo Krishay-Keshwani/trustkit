@@ -8,7 +8,7 @@ from trustkit.policies import record_acknowledgement_rows
 
 from . import content
 from .core import Portal, mask_email
-from .views import list_headline, overdue_sentence, policy_page, policy_rows
+from .views import approvals_page, list_headline, overdue_sentence, policy_page, policy_rows
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -82,13 +82,7 @@ def ack_policy(pid: str, request: Request, form=Depends(post_form), a: Auth = De
 
 @router.get("/admin/policies", response_class=HTMLResponse)
 def admin_policies(request: Request, a: Auth = Depends(require("admin"))):
-    p = portal_of(request)
-    staff = p.db.one("SELECT COUNT(*) FROM users WHERE role IN ('employee','owner','admin') AND revoked_at IS NULL")[0]
-    pols = []
-    for x in content.policies(p).values():
-        n = p.db.one("SELECT COUNT(*) FROM policy_acks WHERE policy_id=? AND version=?", (x["id"], x["version"]))[0]
-        pols.append({**x, "acks": n})
-    return render(request, "admin_policies.html", forms=True, policies=pols, staff=staff)
+    return render(request, "admin_policies.html", forms=True, page=approvals_page(portal_of(request)))
 
 
 @router.post("/admin/policies/record-acks")

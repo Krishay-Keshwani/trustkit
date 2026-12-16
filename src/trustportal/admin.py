@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 
 from .core import mask_email
 from .db import ROLES
-from .views import (audit_view, ctx_for, damaged_manifest_line, entries_for, readiness_brief, status_for,
+from .views import (audit_view, ctx_for, damaged_manifest_line, entries_for, people_page, readiness_brief, status_for,
                     unreadable_brief)
 from .web import Auth, portal_of, post_form, redirect, render, require
 
@@ -92,10 +92,9 @@ def dashboard(request: Request, a: Auth = Depends(require("admin"))):
 @router.get("/admin/users", response_class=HTMLResponse)
 def users_page(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    users = [{**u, "owner_roles": json.loads(u["owner_roles"]), "active": p.user_active(u)} for u in p.list_users()]
-    c = p.ctx()
+    c = ctx_for(request)
     owner_roles = sorted({x.owner_role for x in c.catalog.controls_for(c.program.frameworks)})
-    return render(request, "admin_users.html", forms=True, users=users, roles=ROLES, owner_roles=owner_roles)
+    return render(request, "admin_users.html", forms=True, people=people_page(p, a.uid), roles=ROLES, owner_roles=owner_roles)
 
 
 @router.post("/admin/users")

@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from . import content
 from .core import EMAIL_RE, Portal
+from .views import requests_page
 from .web import Auth, client_ip, portal_of, post_form, redirect, render, require, ensure_session
 
 router = APIRouter()
@@ -91,9 +92,7 @@ def request_submit(request: Request, form=Depends(post_form)):
 @router.get("/admin/requests", response_class=HTMLResponse)
 def admin_requests(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    docs = {d["id"]: d["title"] for d in content.trust_docs(p)}
-    rows = [{**dict(r), "doc": docs.get(r["doc_id"], r["doc_id"])} for r in p.db.q("SELECT * FROM access_requests ORDER BY id DESC")]
-    return render(request, "admin_requests.html", forms=True, rows=rows, default_days=p.cfg.trustcenter.default_access_days)
+    return render(request, "admin_requests.html", forms=True, page=requests_page(p), default_days=p.cfg.trustcenter.default_access_days)
 
 
 @router.post("/admin/requests/{rid}/approve")

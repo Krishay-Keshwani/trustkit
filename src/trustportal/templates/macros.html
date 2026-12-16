@@ -3,14 +3,19 @@
 
 {% macro mark(token) -%}
 {%- set shape = {'pass': 'pass', 'approved': 'pass', 'fail': 'fail', 'stale': 'stale', 'no-evidence': 'need',
-                 'pending': 'need', 'manual': 'manual', 'error': 'error', 'later': 'hollow', 'unmapped': 'unmapped'}.get(token, 'stale') -%}
+                 'pending': 'need', 'manual': 'manual', 'error': 'error', 'later': 'hollow', 'unmapped': 'unmapped',
+                 'active': 'pass', 'completed': 'pass', 'submitted': 'pass', 'keep': 'pass', 'revoke': 'fail',
+                 'invited': 'need', 'open': 'need', 'draft': 'need', 'undecided': 'need', 'elsewhere': 'later'}.get(token, 'stale') -%}
 <i class="mk {{ shape }}" aria-hidden="true"></i>
 {%- endmacro %}
 
 {% macro status(token) -%}
 {%- set words = {'pass': 'Passing', 'fail': 'Failing', 'stale': 'Out of date', 'no-evidence': 'Needs evidence',
                  'manual': 'Manual check', 'error': 'Check could not run', 'approved': 'Approved',
-                 'pending': 'Pending', 'n/a': 'Not applicable', 'excluded': 'Excluded', 'unmapped': 'Not mapped'} -%}
+                 'pending': 'Pending', 'n/a': 'Not applicable', 'excluded': 'Excluded', 'unmapped': 'Not mapped',
+                 'active': 'Active', 'invited': 'Invited', 'expired': 'Expired', 'revoked': 'Revoked', 'open': 'Open',
+                 'completed': 'Completed', 'draft': 'Not submitted', 'submitted': 'Submitted', 'denied': 'Denied',
+                 'keep': 'Keep', 'revoke': 'Revoke', 'undecided': 'Needs a decision', 'elsewhere': 'Someone else decides'} -%}
 <span class="status {{ token }}">{{ mark(token) }}{{ words.get(token, token) }}</span>
 {%- endmacro %}
 
@@ -54,6 +59,20 @@
   {% if error %}<p class="error" id="{{ id }}-err">{{ error }}</p>{% endif %}
   {% if help %}<p class="help" id="{{ id }}-help">{{ help }}</p>{% endif %}
 </div>
+{%- endmacro %}
+
+{#- A destructive action behind a native disclosure: opening it is the first deliberate click, the button inside is the second.
+    The form is the route's own POST form, unchanged. `who` completes the summary's accessible name. -#}
+{% macro confirm(label, who, consequence, action, csrf, button) -%}
+<details class="confirm"><summary>{{ label }}<span class="vh"> for {{ who }}</span>&hellip;</summary>
+  <div><p>{{ consequence }}</p>
+  <form method="post" action="{{ action }}">{{ csrf_field(csrf) }}<button class="btn btn-danger" type="submit">{{ button }}</button></form></div>
+</details>
+{%- endmacro %}
+
+{#- 'N of M decided' with a thin meter; `cls` is the server-chosen width class (CSP forbids style attributes). -#}
+{% macro progress(done, total, cls, what='decided') -%}
+<span class="prog">{{ done }} of {{ total }} {{ what }}</span><div class="meter" role="img" aria-label="{{ done }} of {{ total }} {{ what }}"><i class="{{ cls }}"></i></div>
 {%- endmacro %}
 
 {% macro flash(msg) -%}

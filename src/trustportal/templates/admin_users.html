@@ -1,14 +1,47 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Users{% endblock %}{% block body %}
-<h1>Users</h1>
-<div class="card"><h2>Add or update a user</h2><form method="post" action="/admin/users">{{ csrf_field(csrf) }}
-<label>Email <input type="email" name="email" required></label>
-<label>Name <input name="name" maxlength="100"></label>
-<label>Role <select name="role">{% for r in roles if r != 'guest' %}<option>{{ r }}</option>{% endfor %}</select></label><br>
-<label>Owner roles (comma separated; for owners) <input name="owner_roles" placeholder="{{ owner_roles | join(', ') }}" size="50"></label><br>
-<label>Expires (YYYY-MM-DD, optional; use for auditors) <input name="expires" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"></label>
-<button>Save</button></form></div>
-<table><tr><th>ID</th><th>Email</th><th>Role</th><th>Owner roles</th><th>Expires</th><th>State</th><th></th></tr>
-{% for u in users %}<tr><td>{{ u.id }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td><td>{{ u.owner_roles | join(', ') }}</td><td>{{ u.expires_at or '' }}</td>
-<td>{% if u.revoked_at %}revoked{% elif not u.active %}expired{% else %}active{% endif %}</td>
-<td>{% if not u.revoked_at %}<form class="inline" method="post" action="/admin/users/{{ u.id }}/revoke">{{ csrf_field(csrf) }}<button class="danger">Revoke</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, field, confirm, csrf_field, flash as flash_msg %}
+{% block title %}People{% endblock %}
+{#- Every message on this page (saved, could not add, revoked) reports on the form or the list beneath it: it is shown inside the first section, directly above the form (spec 12.3). -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{{ page_head("People", people.headline, "People sign in with a one-time code sent to their address; administrators also confirm with an authenticator app. Revoking someone ends their access straight away, and the audit log keeps the record.") }}
+{% call section("add", "Add or change someone", "An address already listed is updated") %}
+{{ flash_msg(flash) }}
+<form method="post" action="/admin/users" class="fform wide">{{ csrf_field(csrf) }}
+  <div class="fgrid">
+  {{ field("email", "Email", "email", help="If this address is already listed, their role and expiry are updated and any revocation is lifted.", required=True, autocomplete="off", maxlength=254) }}
+  {{ field("name", "Name", help="Optional. Shown in the portal in place of the address. Up to 100 characters.", maxlength=100, autocomplete="off") }}
+  <div class="field"><label for="f-role">Role</label>
+    <select id="f-role" name="role" aria-describedby="f-role-help">{% for r in roles if r != 'guest' %}<option value="{{ r }}"{% if r == 'employee' %} selected{% endif %}>{{ r | capitalize }}</option>{% endfor %}</select>
+    <p class="help" id="f-role-help">Employees see their tasks, policies and training. Owners also look after controls and review access. Admins run this portal.</p></div>
+  {{ field("expires", "Access expires", help="Optional, as YYYY-MM-DD. Use it for auditors, so access ends on its own.", pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}", autocomplete="off") }}
+  </div>
+  {{ field("owner_roles", "Owner roles", help="For owners only, separated by commas." ~ (" Roles in this programme: " ~ (owner_roles | join(", ")) ~ "." if owner_roles else ""), autocomplete="off") }}
+  <button class="btn btn-primary" type="submit">Save person</button>
+</form>
+{% endcall %}
+{% call section("people", "People", (people.ended ~ " no longer " ~ ("has" if people.ended == 1 else "have") ~ " access") if people.ended else "Everyone listed has access") %}
+<table class="tbl">
+  <caption class="vh">People</caption>
+  <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th></tr></thead>
+  <tbody>
+{% for u in people.rows %}
+    <tr>
+      <td data-label="Person"><span class="name">{{ u.label }}{% if u.you %} <span class="you">(you)</span>{% endif %}</span>{% if u.name %}<span class="sub">{{ u.email }}</span>{% endif %}<span class="sub">User number {{ u.id }}</span></td>
+      <td data-label="Role">{{ u.role | capitalize }}{% if u.owner_roles %}<span class="sub">Owns: {{ u.owner_roles | join(", ") }}</span>{% endif %}</td>
+      <td data-label="Access">{{ status(u.state) }}{% if u.note %}<span class="sub">{{ u.note }}</span>{% endif %}<span class="sub">{{ u.seen }}</span>
+        {% if u.can_revoke %}{{ confirm("Revoke access", u.label, "Their access ends straight away: they cannot sign in or open any page. You can add them again later.", "/admin/users/" ~ u.id ~ "/revoke", csrf, "Revoke " ~ u.label ~ "'s access") }}{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% if people.others == 0 %}
+{{ empty("Nobody else has been given access yet.", "Add a colleague above. They sign in with a one-time code sent to their address.") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>People with access</b>
+  <ul class="ledger">{% for r in people.by_role %}<li><span>{{ r.role | capitalize }}</span><span>{{ r.n }}</span></li>{% endfor %}</ul></div>
+<div class="mnote"><b>Invited</b>Someone who has access but has never signed in.</div>
+<div class="mnote"><b>User numbers</b>The audit log names people by user number, never by address. Use the number here to match an entry to a person.</div>
 {% endblock %}

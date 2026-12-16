@@ -8,6 +8,7 @@ from trustkit.redact import redact
 
 from . import content
 from .core import Portal
+from .views import vendor_detail, vendors_page
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -38,9 +39,7 @@ def _clean(q, raw: str) -> str | None:
 @router.get("/admin/vendors", response_class=HTMLResponse)
 def admin_vendors(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    rows = p.db.q("SELECT * FROM vendor_invites ORDER BY id DESC")
-    return render(request, "admin_vendors.html", forms=True, invites=[dict(r) for r in rows],
-                  questionnaires=[(q.id, q.title) for q in content.questionnaires(p).values()])
+    return render(request, "admin_vendors.html", forms=True, page=vendors_page(p))
 
 
 @router.post("/admin/vendors")
@@ -75,7 +74,7 @@ def admin_view(iid: int, request: Request, a: Auth = Depends(require("admin"))):
     q = content.questionnaires(p).get(inv["questionnaire_id"])
     ans = {r["question_id"]: r["answer"] for r in p.db.q("SELECT * FROM vendor_answers WHERE invite_id=?", (iid,))}
     p.audit(a.uid, "vendor.view", str(iid))
-    return render(request, "admin_vendor.html", inv=dict(inv), q=q, ans=ans)
+    return render(request, "admin_vendor.html", inv=dict(inv), detail=vendor_detail(dict(inv), q, ans), q=q)
 
 
 @router.get("/vendor", response_class=HTMLResponse)

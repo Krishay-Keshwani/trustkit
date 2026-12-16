@@ -4,7 +4,10 @@
 {%- endmacro %}
 {% set links, own = nav_links(auth.role if auth else None) -%}
 {% set counts = nav_counts(request) if auth and (status_code or 200) < 400 else {} -%}
-{% set path = request.url.path -%}
+{#- A sub-page (a review, a vendor's answers) keeps its section marked: the nav link whose address is the longest prefix of the path. -#}
+{% set cur = namespace(href="") -%}
+{% for l in links + own %}{% if (status_code or 200) < 400 and l[0] != "/" and (request.url.path == l[0] or request.url.path.startswith(l[0] ~ "/")) and l[0] | length > cur.href | length %}{% set cur.href = l[0] %}{% endif %}{% endfor -%}
+{% set path = cur.href or request.url.path -%}
 {% set who = ((auth.user["name"] ~ ", ") if auth and auth.user["name"] else "") ~ (auth.role if auth else "") -%}
 {% set index_html %}{% block index %}{% endblock %}{% endset -%}
 {% set margin_html %}{% block margin %}{% endblock %}{% endset -%}

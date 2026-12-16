@@ -1,15 +1,55 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Review {{ camp.id }}{% endblock %}{% block body %}
-<h1>Access review {{ camp.id }}: {{ camp.system }} ({{ camp.status }})</h1>
-<form method="post" action="/reviews/{{ camp.id }}/save">{{ csrf_field(csrf) }}
-<table><tr><th>Account</th><th>Admin</th><th>Last login</th><th>Decision</th><th>Note</th></tr>
-{% for i in items %}<tr><td>{{ i.username or i.person_id }}</td><td>{{ 'yes' if i.is_admin else 'no' }}</td><td>{{ i.last_login or '' }}</td>
-<td>{% if camp.status == 'open' and not i.own %}<label><input type="radio" name="d_{{ i.n }}" value="keep" {% if i.decision == 'keep' %}checked{% endif %}> keep</label>
-<label><input type="radio" name="d_{{ i.n }}" value="revoke" {% if i.decision == 'revoke' %}checked{% endif %}> revoke</label>
-{% elif i.own %}<span class="muted">your own access: reviewed by someone else</span>{% else %}{{ i.decision }}{% endif %}</td>
-<td>{% if camp.status == 'open' and not i.own %}<input name="n_{{ i.n }}" value="{{ i.note }}" maxlength="500">{% else %}{{ i.note }}{% endif %}</td></tr>{% endfor %}</table>
-{% if camp.status == 'open' %}<button>Save decisions</button>{% endif %}</form>
-{% if camp.status == 'open' %}<form method="post" action="/reviews/{{ camp.id }}/complete">{{ csrf_field(csrf) }}<button {% if not all_decided %}disabled{% endif %}>Complete review</button></form>{% endif %}
-{% if camp.status == 'completed' %}<div class="card"><h2>Accounts the client must revoke</h2>
-<p class="muted">This portal never changes any system. Apply these revocations yourself in {{ camp.system }}. Evidence {{ camp.evidence_id }}.</p>
-{% if revoke %}<ul>{% for i in revoke %}<li>{{ i.username or i.person_id }}{% if i.note %} - {{ i.note }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>None.</p>{% endif %}</div>{% endif %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, progress, csrf_field, flash as flash_msg %}
+{% block title %}Review {{ camp.id }}{% endblock %}
+{#- Saved, still-undecided and completed messages all report on the decisions below: shown inside that section, above the form. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{% set open = camp.status == 'open' %}
+{% if open %}{% set stand = "Choose keep or revoke for each account, add a note if it helps, then save. Choosing revoke does not change " ~ camp.system ~ ". It only adds the account to a list of accounts you remove there yourself once the review is complete." %}
+{% else %}{% set stand = "Evidence " ~ camp.evidence_id ~ " is recorded for IAM-02.M1. Decisions are final." %}{% endif %}
+{{ page_head("Access review " ~ camp.id, page.headline, stand) }}
+{% call section(page.group_id, camp.system, page.decided ~ " of " ~ page.total ~ " decided") %}
+{{ flash_msg(flash) }}
+{% if open %}<form method="post" action="/reviews/{{ camp.id }}/save" class="decisions">{{ csrf_field(csrf) }}{% endif %}
+<table class="tbl decide">
+  <caption class="vh">Accounts in the {{ camp.system }} review, with your decision for each</caption>
+  <thead><tr><th scope="col">Account</th><th scope="col">Decision</th><th scope="col">Note (optional)</th></tr></thead>
+  <tbody>
+{% for i in page["items"] %}
+    <tr>
+      <td data-label="Account"><span class="name">{{ i.account }}</span>{% if i.is_admin %}<span class="sub">Administrator account</span>{% endif %}<span class="sub">{% if i.last_login %}Last sign-in {{ i.last_login }}{% else %}No sign-in recorded{% endif %}</span>{% if open %}{{ status(i.state) }}{% endif %}</td>
+      <td data-label="Decision">{% if i.own %}<span class="sub own">This is your own access: someone else reviews it.</span>
+        {% elif open %}<fieldset class="dec"><legend class="vh">Decision for {{ i.account }}</legend>
+          <label><input type="radio" name="d_{{ i.n }}" value="keep"{% if i.decision == 'keep' %} checked{% endif %}> Keep</label>
+          <label><input type="radio" name="d_{{ i.n }}" value="revoke"{% if i.decision == 'revoke' %} checked{% endif %}> Revoke</label></fieldset>
+        {% else %}{{ status(i.state) }}{% endif %}</td>
+      <td data-label="Note (optional)">{% if open and not i.own %}<label class="vh" for="note-{{ i.n }}">Note for {{ i.account }}</label><input id="note-{{ i.n }}" name="n_{{ i.n }}" value="{{ i.note }}" maxlength="500" autocomplete="off">{% elif i.note %}{{ i.note }}{% else %}<span aria-hidden="true">&mdash;</span><span class="vh">No note</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% if open %}<button class="btn btn-primary save" type="submit">Save decisions</button></form>{% endif %}
+{% endcall %}
+{% if open %}
+{% call section("finish", "Complete the review", "Decisions become final") %}
+<form method="post" action="/reviews/{{ camp.id }}/complete" class="finish">{{ csrf_field(csrf) }}
+  <p id="finish-help">{% if all_decided %}Every account has a decision. Completing the review makes them final and records evidence for IAM-02.M1.{% else %}{{ page.left }} {{ "account still needs" if page.left == 1 else "accounts still need" }} a decision before this review can be completed. Save your decisions first.{% if page.own_left %} Your own access has to be decided by another reviewer or an admin.{% endif %}{% endif %}</p>
+  <button class="btn btn-plain" type="submit" aria-describedby="finish-help"{% if not all_decided %} disabled{% endif %}>Complete review</button>
+</form>
+{% endcall %}
+{% else %}
+{% call section("revoke", "Accounts the client must revoke", "Apply these in " ~ camp.system) %}
+<p class="lead">This portal never changes any system. Apply these revocations yourself in {{ camp.system }}. Evidence {{ camp.evidence_id }}.</p>
+{% if page.revoke %}
+<ul class="plain">{% for i in page.revoke %}<li><span class="name">{{ i.account }}</span>{% if i.note %}<span class="sub">{{ i.note }}</span>{% endif %}</li>{% endfor %}</ul>
+{% else %}
+{{ empty("Nothing to revoke.", "Every account was kept.") }}
+{% endif %}
+{% endcall %}
+{% endif %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Reviewer role</b>{{ camp.reviewer_role }}</div>
+<div class="mnote"><b>Progress</b>{{ progress(page.decided, page.total, page.cls) }}</div>
+{% if page.created_on %}<div class="mnote"><b>Started</b>{{ page.created_on }}</div>{% endif %}
+{% if camp.status != 'open' %}<div class="mnote"><b>Completed</b>{{ page.completed_on or "Yes" }}{% if camp.evidence_id %}, evidence {{ camp.evidence_id }}{% endif %}</div>{% endif %}
 {% endblock %}

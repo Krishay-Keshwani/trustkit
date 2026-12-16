@@ -13,6 +13,7 @@ from trustkit import datasets
 from trustkit.redact import redact
 
 from .core import Portal, mask_email
+from .views import by_system, campaign_rows, campaigns_headline, review_page, reviews_headline
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -46,17 +47,12 @@ def _load(p: Portal, cid: str, a: Auth) -> ar.Campaign:
     return camp
 
 
-def _summary(camp: ar.Campaign) -> dict:
-    return {"id": camp.id, "system": camp.system, "status": camp.status, "reviewer_role": camp.reviewer_role,
-            "total": len(camp.items), "decided": sum(1 for i in camp.items if i.decision),
-            "evidence_id": camp.evidence_id or ""}
-
-
 @router.get("/admin/campaigns", response_class=HTMLResponse)
 def campaigns(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    return render(request, "campaigns.html", forms=True, systems=systems_available(p),
-                  campaigns=[_summary(c) for c in reversed(ar.list_campaigns(p.ctx()))])
+    rows = campaign_rows(ar.list_campaigns(p.ctx()))
+    return render(request, "campaigns.html", forms=True, systems=systems_available(p), campaigns=rows,
+                  headline=campaigns_headline(rows))
 
 
 @router.post("/admin/campaigns")
@@ -85,17 +81,15 @@ def create_campaign(request: Request, form=Depends(post_form), a: Auth = Depends
 @router.get("/reviews", response_class=HTMLResponse)
 def my_reviews(request: Request, a: Auth = Depends(require(*REVIEWERS))):
     p = portal_of(request)
-    mine = [c for c in ar.list_campaigns(p.ctx()) if may_review(a, c)]
-    return render(request, "reviews.html", campaigns=[_summary(c) for c in reversed(mine)])
+    rows = campaign_rows([c for c in ar.list_campaigns(p.ctx()) if may_review(a, c)])
+    return render(request, "reviews.html", groups=by_system(rows), campaigns=rows, headline=reviews_headline(rows))
 
 
 @router.get("/reviews/{cid}", response_class=HTMLResponse)
 def review(cid: str, request: Request, a: Auth = Depends(require(*REVIEWERS))):
     p = portal_of(request)
     camp = _load(p, cid, a)
-    items = [{**i.model_dump(), "own": bool(i.person_id) and i.person_id == a.user["person_id"]} for i in camp.items]
-    revoke = [i for i in items if i["decision"] == "revoke"] if camp.status == "completed" else []
-    return render(request, "review.html", forms=True, camp=_summary(camp), items=items, revoke=revoke,
+    return render(request, "review.html", forms=True, camp=camp, page=review_page(camp, a.user["person_id"]),
                   all_decided=not ar.undecided(camp))
 
 

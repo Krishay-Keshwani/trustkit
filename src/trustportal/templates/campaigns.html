@@ -1,10 +1,45 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Access reviews{% endblock %}{% block body %}
-<h1>Access review campaigns</h1>
-<div class="card"><form method="post" action="/admin/campaigns">{{ csrf_field(csrf) }}
-<label>System <select name="system">{% for s in systems %}<option>{{ s }}</option>{% endfor %}</select></label>
-<label>Reviewer role <input name="reviewer_role" placeholder="Head of Engineering" maxlength="80"></label>
-<button {% if not systems %}disabled{% endif %}>Create campaign from latest accounts snapshot</button></form>
-{% if not systems %}<p class="muted">No accounts dataset yet. Sync or import one first.</p>{% endif %}</div>
-<table><tr><th>ID</th><th>System</th><th>Reviewer role</th><th>Status</th><th>Decided</th><th>Evidence</th></tr>
-{% for c in campaigns %}<tr><td><a href="/reviews/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.system }}</td><td>{{ c.reviewer_role }}</td><td>{{ c.status }}</td><td>{{ c.decided }}/{{ c.total }}</td><td>{{ c.evidence_id or '' }}</td></tr>{% endfor %}</table>
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, progress, csrf_field, field, flash as flash_msg %}
+{% block title %}Access reviews{% endblock %}
+{#- The only message that lands here is about starting a review (a success goes straight to the new review), so it is shown directly above that form. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{{ page_head("Access reviews", headline, "Each review asks one reviewer role to keep or revoke every active account of a system. The portal records the decisions and never changes the system itself.") }}
+{% call section("reviews", "Reviews", "Newest first") %}
+{% if campaigns %}
+<table class="tbl">
+  <caption class="vh">Access review campaigns</caption>
+  <thead><tr><th scope="col">Review</th><th scope="col">Reviewer role</th><th scope="col">Progress</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+{% for c in campaigns %}
+    <tr>
+      <td data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.system }}<span class="vh">, review {{ c.id }}</span></a><span class="sub">{{ c.id }}</span>{% if c.created_on %}<span class="sub">Started {{ c.created_on }}</span>{% endif %}</td>
+      <td data-label="Reviewer role">{{ c.reviewer_role }}</td>
+      <td data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
+      <td data-label="Status">{{ status(c.status) }}{% if c.evidence_id %}<span class="sub">Evidence {{ c.evidence_id }}</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("Nothing has been reviewed yet.", "A review takes every active account of one system from the latest accounts snapshot and asks the reviewer to keep or revoke each one.") }}
+{% endif %}
+{% endcall %}
+{% call section("start", "Start a review", "From the latest accounts snapshot") %}
+{{ flash_msg(flash) }}
+{% if systems %}
+<form method="post" action="/admin/campaigns" class="fform">{{ csrf_field(csrf) }}
+  <div class="field"><label for="f-system">System</label>
+    <select id="f-system" name="system" aria-describedby="f-system-help">{% for s in systems %}<option>{{ s }}</option>{% endfor %}</select>
+    <p class="help" id="f-system-help">Accounts that are already deprovisioned are left out.</p></div>
+  {{ field("reviewer_role", "Reviewer role", help="Leave empty to use Head of Engineering. This must be a role, not an email address.", maxlength=80, autocomplete="off") }}
+  <button class="btn btn-primary" type="submit">Start review from the latest accounts</button>
+</form>
+{% else %}
+{{ empty("No account data yet.", "A review starts from a snapshot of accounts. Sync or import an accounts dataset first, then come back here.") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Who reviews</b>An owner whose owner roles include the reviewer role, or any admin. Nobody decides on their own access.</div>
+<div class="mnote"><b>Completing a review</b>Once every account has a decision the reviewer completes it. That records evidence for IAM-02.M1 and lists the accounts to revoke in the system itself.</div>
 {% endblock %}

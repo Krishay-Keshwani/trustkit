@@ -1,6 +1,58 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Access requests{% endblock %}{% block body %}
-<h1>Document access requests</h1>
-<table><tr><th>ID</th><th>Name</th><th>Company</th><th>Email</th><th>Document</th><th>Requested</th><th>Status</th><th></th></tr>
-{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.name }}</td><td>{{ r.company }}</td><td>{{ r.email }}</td><td>{{ r.doc }}</td><td>{{ r.requested_at }}</td><td>{{ r.status }}{% if r.expires_at %} until {{ r.expires_at }}{% endif %}</td>
-<td>{% if r.status == 'pending' %}<form class="inline" method="post" action="/admin/requests/{{ r.id }}/approve">{{ csrf_field(csrf) }}<input name="days" value="{{ default_days }}" size="3"> days <button>Approve</button></form>
-<form class="inline" method="post" action="/admin/requests/{{ r.id }}/deny">{{ csrf_field(csrf) }}<button class="danger">Deny</button></form>{% endif %}</td></tr>{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, field, confirm, csrf_field, flash as flash_msg %}
+{% block title %}Trust requests{% endblock %}
+{#- Approved and denied messages report on the waiting list directly beneath: shown at the top of that section. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{{ page_head("Trust requests", page.headline, "Approving gives the person a guest account that can download only the document they asked for, until the end of the days you choose. Denying closes the request and shares nothing.") }}
+{% if not page.pending and not page.decided %}
+{% call section("waiting", "Requests", None) %}
+{{ flash_msg(flash) }}
+{{ empty("Nothing has been requested.", "When a visitor asks for a gated document on the public trust center, the request waits here for your decision.") }}
+{% endcall %}
+{% else %}
+{% call section("waiting", "Waiting for a decision", "Oldest first") %}
+{{ flash_msg(flash) }}
+{% if page.pending %}
+<ul class="reqs">
+{% for r in page.pending %}
+  <li class="req">
+    <h3>{{ r.name }}, {{ r.company }}</h3>
+    <p class="meta"><span>{{ r.email }}</span><span>Asked for {{ r.doc }}</span><span>Requested {{ r.requested_on }}</span></p>
+    <div class="req-acts">
+      <form method="post" action="/admin/requests/{{ r.id }}/approve" class="approve">{{ csrf_field(csrf) }}
+        {{ field("days", "Days of access", value=default_days, id="days-" ~ r.id, help="From 1 to 90.", inputmode="numeric", autocomplete="off") }}
+        <button class="btn btn-primary" type="submit">Approve<span class="vh"> {{ r.name }}'s request</span></button>
+      </form>
+      {{ confirm("Deny request", r.name, "The request is closed and nothing is shared. The person can send a new request.", "/admin/requests/" ~ r.id ~ "/deny", csrf, "Deny " ~ r.name ~ "'s request") }}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+{{ empty("No requests are waiting for a decision.", "New requests appear here as soon as someone submits the form on the trust center.") }}
+{% endif %}
+{% endcall %}
+{% if page.decided %}
+{% call section("decided", "Decided", "Newest first") %}
+<table class="tbl">
+  <caption class="vh">Requests that have been decided</caption>
+  <thead><tr><th scope="col">Person</th><th scope="col">Document</th><th scope="col">Requested</th><th scope="col">Outcome</th></tr></thead>
+  <tbody>
+{% for r in page.decided %}
+    <tr>
+      <td data-label="Person"><span class="name">{{ r.name }}</span><span class="sub">{{ r.company }}</span><span class="sub">{{ r.email }}</span></td>
+      <td data-label="Document">{{ r.doc }}</td>
+      <td data-label="Requested">{{ r.requested_on }}</td>
+      <td data-label="Outcome">{{ status(r.state) }}{% if r.state == "approved" and r.until %}<span class="sub">Until {{ r.until }}</span>{% elif r.state == "expired" and r.until %}<span class="sub">Ended {{ r.until }}</span>{% elif r.decided_on %}<span class="sub">On {{ r.decided_on }}</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What approval grants</b>A guest account for that address. It lists and downloads the approved document only, and stops working when the days end.</div>
+<div class="mnote"><b>Default</b>{{ default_days }} days. You can change it for each request, from 1 to 90.</div>
+{% endblock %}

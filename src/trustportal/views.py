@@ -19,7 +19,6 @@ from trustkit.commands.core import TEXT_SUFFIXES
 from trustkit.status import compute, zones_of
 
 from . import content
-from .access_review import may_review
 from .core import Portal
 from .deadlines import Due, due_label, policy_due, training_due
 from .web import Auth, md_parse, md_render, portal_of
@@ -227,6 +226,7 @@ def nav_counts(request) -> dict[str, int]:
     if a.role in _TASK_ROLES:
         out["tasks"] = len(tasks_for(request)[0])
     if a.role in _STAFF_ROLES:
+        from .access_review import may_review          # access_review.py imports this module for its page models
         st = status_for(request)["controls"]
         out["controls"] = sum(1 for x in my_controls(p, a, ctx_for(request)) if st[x.id]["status"] in NOT_OK)
         out["reviews"] = sum(len(ar.undecided(camp)) for camp in ar.list_campaigns(ctx_for(request))
@@ -906,6 +906,244 @@ def audit_view(p: Portal) -> dict:
              "action": r["action"], "object": r["object_id"]} for r in all_rows[-AUDIT_ROWS_SHOWN:][::-1]]
     return {"ok": not problems, "problems": len(problems), "entries": n, "sentence": sentence, "rows": rows,
             "shown": len(rows), "limit": AUDIT_ROWS_SHOWN}
+
+
+# ------------------------------------------------------------------ admin: people, approvals, reviews, vendors, requests
+# Read-only page models. The headline of each page is a fixed-wording sentence built from the counts below; nothing is
+# estimated or invented, and no address is added to a page that does not show one today.
+def _dt(value, year: bool = False) -> str:
+    """date_text with non-breaking spaces, so a date never wraps in the middle inside a narrow table cell."""
+    return date_text(value, year).replace(" ", "\u00a0")
+
+
+def _plural(n: int, one: str, many: str) -> str:
+    return one if n == 1 else many
+
+
+def people_headline(active: int, pending: int) -> str:
+    """'Four people have access. Two invitations are pending.' (spelled to nine, digits after)."""
+    first = "You are the only person with access." if active <= 1 else f"{_count_word(active)} people have access."
+    if pending <= 0:
+        return first
+    return f"{first} {_count_word(pending)} {_plural(pending, 'invitation is', 'invitations are')} pending."
+
+
+def people_page(p: Portal, viewer_id: int) -> dict:
+    """Everyone the portal knows, in the order the page shows them: people with access first (you among them), then
+    people whose access ended. 'Invited' = has access but has never signed in."""
+    rows = []
+    for u in p.list_users():
+        if u["revoked_at"]:
+            state = "revoked"
+        elif not p.user_active(u):
+            state = "expired"
+        elif not u["last_login_at"]:
+            state = "invited"
+        else:
+            state = "active"
+        until = _dt(u["expires_at"], True)
+        note = {"expired": f"Ended {until}" if until else "", "revoked": f"Revoked {_dt(u['revoked_at'], True)}".strip()}.get(
+            state, f"Until {until}" if until else "")
+        rows.append({"id": u["id"], "name": u["name"], "email": u["email"], "label": u["name"] or u["email"],
+                     "role": u["role"], "owner_roles": json.loads(u["owner_roles"] or "[]"), "state": state, "note": note,
+                     "seen": (f"Last signed in {_dt(u['last_login_at'], True)}" if u["last_login_at"]
+                              else "Has not signed in yet"),
+                     "you": u["id"] == viewer_id, "can_revoke": state != "revoked" and u["id"] != viewer_id})
+    order = {"active": 0, "invited": 0, "expired": 1, "revoked": 2}
+    rows.sort(key=lambda r: (order[r["state"]], r["id"]))
+    live = [r for r in rows if r["state"] in ("active", "invited")]
+    pending = sum(1 for r in live if r["state"] == "invited")
+    by_role = [{"role": role, "n": sum(1 for r in live if r["role"] == role)} for role in ROLE_ORDER]
+    return {"rows": rows, "active": len(live), "pending": pending, "ended": len(rows) - len(live),
+            "others": sum(1 for r in live if not r["you"]), "by_role": [x for x in by_role if x["n"]],
+            "headline": people_headline(len(live), pending)}
+
+
+ROLE_ORDER = ("admin", "owner", "employee", "auditor", "vendor", "guest")
+
+
+def approvals_headline(total: int, waiting: int) -> str:
+    if total <= 0:
+        return "No policies have been added yet."
+    if waiting > 0:
+        return f"{_count_word(waiting)} {_plural(waiting, 'policy is', 'policies are')} waiting for approval."
+    return "The policy is approved." if total == 1 else f"All {total} policies are approved."
+
+
+def approvals_page(p: Portal) -> dict:
+    """Each policy's approval state and how many current staff have acknowledged its current version. Approval itself
+    happens in the client repository (`trust policy approve`), not in the portal. Read-only."""
+    staff = {u["id"] for u in p.list_users() if u["role"] in _TASK_ROLES and p.user_active(u)}
+    acked: dict[tuple[str, str], set[int]] = {}
+    for r in p.db.q("SELECT user_id, policy_id, version FROM policy_acks"):
+        acked.setdefault((r["policy_id"], r["version"]), set()).add(r["user_id"])
+    rows = []
+    for x in sorted(content.policies(p).values(), key=lambda x: (str(x["title"]).casefold(), x["id"])):
+        n = len(acked.get((x["id"], x["version"]), set()) & staff)
+        rows.append({"id": x["id"], "title": x["title"], "version": x["version"], "owner_role": x["owner_role"],
+                     "approved": bool(x["approved"]), "approved_on": _dt(x["approved_at"], True),
+                     "review_due": _dt(x["review_due"], True), "evidence_for": list(x["evidence_for"]),
+                     "acks": n, "staff": len(staff), "cls": meter_width(n, len(staff))})
+    waiting = [r for r in rows if not r["approved"]]
+    tally, note = _tally(p)
+    return {"waiting": waiting, "approved": [r for r in rows if r["approved"]], "total": len(rows), "staff": len(staff),
+            "headline": approvals_headline(len(rows), len(waiting)), "stand": tally["note"] if tally else note}
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "system"
+
+
+def campaign_rows(camps: list) -> list[dict]:
+    """One row per access review campaign, newest first (the order the old page used)."""
+    out = []
+    for camp in reversed(camps):
+        total, decided = len(camp.items), sum(1 for i in camp.items if i.decision)
+        out.append({"id": camp.id, "system": camp.system, "status": camp.status, "reviewer_role": camp.reviewer_role,
+                    "total": total, "decided": decided, "left": total - decided, "evidence_id": camp.evidence_id or "",
+                    "created_on": _dt(camp.created_at, True), "cls": meter_width(decided, total)})
+    return out
+
+
+def _decisions(n: int) -> str:
+    return f"{n} {_plural(n, 'decision', 'decisions')}"
+
+
+def campaigns_headline(rows: list[dict]) -> str:
+    """The admin's view of every campaign."""
+    if not rows:
+        return "No access reviews have been started."
+    live = [r for r in rows if r["status"] == "open"]
+    if not live:
+        return "The access review is complete." if len(rows) == 1 else f"All {len(rows)} access reviews are complete."
+    d, t = sum(r["decided"] for r in live), sum(r["total"] for r in live)
+    if len(live) == 1:
+        return f"Access review of {live[0]['system']}: {d} of {t} {_plural(t, 'decision', 'decisions')} made."
+    return f"{_count_word(len(live))} access reviews are open: {d} of {t} decisions made."
+
+
+def reviews_headline(rows: list[dict]) -> str:
+    """The reviewer's view: what is waiting for their decision."""
+    if not rows:
+        return "No access reviews are assigned to you."
+    live = [r for r in rows if r["status"] == "open"]
+    if not live:
+        return "All your access reviews are complete."
+    left = sum(r["left"] for r in live)
+    if left == 0:
+        return f"{_count_word(len(live))} {_plural(len(live), 'access review is', 'access reviews are')} ready to complete."
+    return f"{_count_word(left)} {_plural(left, 'account is', 'accounts are')} waiting for your decision."
+
+
+def by_system(rows: list[dict]) -> list[dict]:
+    """Campaign rows grouped by system, each group with its own 'N of M decided'."""
+    groups: dict[str, list[dict]] = {}
+    for r in rows:
+        groups.setdefault(r["system"], []).append(r)
+    out = []
+    for system in sorted(groups, key=str.casefold):
+        rs = groups[system]
+        d, t = sum(r["decided"] for r in rs), sum(r["total"] for r in rs)
+        out.append({"system": system, "id": f"sys-{_slug(system)}", "rows": rs, "decided": d, "total": t,
+                    "cls": meter_width(d, t)})
+    return out
+
+
+def review_page(camp, person_id: str) -> dict:
+    """One campaign for its reviewer: every account (the reviewer's own is marked, never decidable), the progress, the
+    revoke list once completed, and the headline. Read-only."""
+    items = []
+    for i in camp.items:
+        own = bool(i.person_id) and i.person_id == person_id
+        items.append({"n": i.n, "account": i.username or i.person_id or "Unnamed account", "is_admin": i.is_admin,
+                      "last_login": _dt(i.last_login, True) or (i.last_login or ""), "decision": i.decision,
+                      "state": i.decision or ("elsewhere" if own else "undecided"), "note": i.note, "own": own})
+    total, decided = len(items), sum(1 for i in items if i["decision"])
+    revoke = [i for i in items if i["decision"] == "revoke"] if camp.status == "completed" else []
+    if camp.status == "completed":
+        headline = (f"Access review of {camp.system} is complete: {_decisions(total)}, "
+                    f"{sum(1 for i in items if i['decision'] == 'revoke')} to revoke.")
+    else:
+        headline = f"Access review of {camp.system}: {decided} of {total} {_plural(total, 'decision', 'decisions')} made."
+    own_left = sum(1 for i in items if i["own"] and not i["decision"])
+    return {"items": items, "total": total, "decided": decided, "left": total - decided, "own_left": own_left, "revoke": revoke,
+            "cls": meter_width(decided, total), "headline": headline, "group_id": f"sys-{_slug(camp.system)}",
+            "created_on": _dt(camp.created_at, True), "completed_on": _dt(camp.completed_at, True)}
+
+
+def vendors_headline(total: int, waiting: int) -> str:
+    if total <= 0:
+        return "No vendor questionnaires have been sent."
+    if waiting > 0:
+        return (f"{_count_word(waiting)} {_plural(waiting, 'questionnaire is', 'questionnaires are')} "
+                "waiting for a vendor to submit.")
+    return "The questionnaire has been submitted." if total == 1 else f"All {total} questionnaires are submitted."
+
+
+def vendors_page(p: Portal) -> dict:
+    """Vendor invitations, newest first, with the questionnaire's title. The contact's address is not shown."""
+    qs = content.questionnaires(p)
+    rows = []
+    for r in p.db.q("SELECT * FROM vendor_invites ORDER BY id DESC"):
+        q = qs.get(r["questionnaire_id"])
+        rows.append({"id": r["id"], "vendor": r["vendor_name"], "questionnaire": q.title if q else r["questionnaire_id"],
+                     "status": "submitted" if r["status"] == "submitted" else "draft",
+                     "sent_on": _dt(r["created_at"], True), "submitted_on": _dt(r["submitted_at"], True),
+                     "evidence_id": r["evidence_id"] or ""})
+    waiting = sum(1 for r in rows if r["status"] != "submitted")
+    sent = len(rows) - waiting
+    stand = ("Each vendor signs in with a one-time code sent to its contact, answers the questionnaire and submits it. "
+             "A submission is kept as evidence for VEN-01.M1."
+             + (f" {sent} of {len(rows)} {_plural(len(rows), 'has', 'have')} been submitted." if rows else ""))
+    return {"rows": rows, "headline": vendors_headline(len(rows), waiting), "stand": stand,
+            "questionnaires": [(q.id, q.title) for q in qs.values()]}
+
+
+def vendor_detail(inv: dict, q, ans: dict) -> dict:
+    """A vendor's answers, section by section. `q` is None when the questionnaire file is no longer in the content."""
+    vendor = inv["vendor_name"]
+    if q is None:
+        return {"missing": True, "sections": [], "answered": len(ans), "total": 0,
+                "headline": f"{vendor}: the questionnaire is no longer available."}
+    sections, total, answered = [], 0, 0
+    for k, s in enumerate(q.sections, start=1):
+        qs = [{"id": x.id, "text": x.text, "answer": ans.get(x.id), "maps_to": list(x.maps_to)} for x in s.questions]
+        got = sum(1 for x in qs if x["answer"] is not None)
+        sections.append({"id": f"s{k}", "title": s.title, "questions": qs, "answered": got})
+        total, answered = total + len(qs), answered + got
+    submitted = inv["status"] == "submitted"
+    on = _dt(inv["submitted_at"], True)
+    headline = (f"{vendor} submitted all {total} answers{' on ' + on if on else ''}." if submitted
+                else f"{vendor}: {answered} of {total} {_plural(total, 'question', 'questions')} answered.")
+    return {"missing": False, "sections": sections, "answered": answered, "total": total, "headline": headline,
+            "submitted": submitted, "submitted_on": on, "sent_on": _dt(inv["created_at"], True)}
+
+
+def requests_headline(total: int, pending: int) -> str:
+    if total <= 0:
+        return "No one has asked for documents yet."
+    if pending <= 0:
+        return "No requests are waiting for a decision."
+    return f"{_count_word(pending)} {_plural(pending, 'request is', 'requests are')} waiting for a decision."
+
+
+def requests_page(p: Portal) -> dict:
+    """Document access requests: the ones waiting for a decision (oldest first, as a queue) and the decided ones
+    (newest first). Addresses are shown here as they are today. Read-only."""
+    docs = {d["id"]: d["title"] for d in content.trust_docs(p)}
+    now = p.iso()
+    pending, decided = [], []
+    for r in p.db.q("SELECT * FROM access_requests ORDER BY id DESC"):
+        state = r["status"]
+        if state == "approved" and r["expires_at"] and r["expires_at"] <= now:
+            state = "expired"
+        row = {"id": r["id"], "name": r["name"], "company": r["company"], "email": r["email"],
+               "doc": docs.get(r["doc_id"], r["doc_id"]), "requested_on": _dt(r["requested_at"], True),
+               "status": r["status"], "state": state, "until": _dt(r["expires_at"], True),
+               "decided_on": _dt(r["decided_at"], True)}
+        (pending if r["status"] == "pending" else decided).append(row)
+    pending.reverse()
+    return {"pending": pending, "decided": decided, "headline": requests_headline(len(pending) + len(decided), len(pending))}
 
 
 # ------------------------------------------------------------------ navigation (masthead and menu)

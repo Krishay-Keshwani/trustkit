@@ -1,3 +1,34 @@
-{% extends "base.html" %}{% block title %}Vendor{% endblock %}{% block body %}
-<h1>{{ inv.vendor_name }}: {{ q.title }} ({{ inv.status }})</h1>
-{% for s in q.sections %}<div class="card"><h2>{{ s.title }}</h2>{% for x in s.questions %}<p><strong>{{ x.text }}</strong><br>{{ ans.get(x.id, '(no answer)') }}</p>{% endfor %}</div>{% endfor %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status %}
+{% block title %}{{ inv.vendor_name }}{% endblock %}
+{% block index %}{% if not detail.missing %}<p>In this questionnaire</p><ol>{% for s in detail.sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>{% endif %}{% endblock %}
+{% block body %}
+{% set stand = ("Submitted " ~ detail.submitted_on ~ ". The answers are locked." if detail.submitted_on else "Submitted. The answers are locked.") if detail.submitted else "Not submitted yet. These are the answers saved so far; the vendor can still change them." %}
+{{ page_head("Vendor questionnaire" ~ (", " ~ q.title if q else ""), detail.headline, None if detail.missing else stand) }}
+{% if detail.missing %}
+{% call section("answers", "Answers", None) %}
+{{ empty("This questionnaire is no longer available.", "The invitation names " ~ inv.questionnaire_id ~ ", which is not in the questionnaire files any more. The vendor's answers stay stored in the portal.", "/admin/vendors", "All vendors") }}
+{% endcall %}
+{% else %}
+{% for s in detail.sections %}
+{% call section(s.id, s.title, s.answered ~ " of " ~ (s.questions | length) ~ " answered") %}
+<dl class="qa">
+{% for x in s.questions %}
+  <div>
+    <dt>{{ x.text }}</dt>
+    {% if x.answer is none %}<dd class="none">No answer yet.</dd>{% else %}<dd>{{ x.answer }}</dd>{% endif %}
+    {% if x.maps_to %}<dd class="maps">Maps to {{ x.maps_to | join(", ") }}</dd>{% endif %}
+  </div>
+{% endfor %}
+</dl>
+{% endcall %}
+{% endfor %}
+{% endif %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Vendor</b>{{ inv.vendor_name }}</div>
+{% if q %}<div class="mnote"><b>Questionnaire</b>{{ q.title }}</div>{% endif %}
+<div class="mnote"><b>Status</b>{{ status("submitted" if inv.status == "submitted" else "draft") }}</div>
+{% if detail.sent_on %}<div class="mnote"><b>Invited</b>{{ detail.sent_on }}</div>{% endif %}
+{% if inv.evidence_id %}<div class="mnote"><b>Evidence</b><span class="ev">{{ inv.evidence_id }}</span></div>{% endif %}
+<div class="mnote"><a href="/admin/vendors">All vendors</a></div>
+{% endblock %}

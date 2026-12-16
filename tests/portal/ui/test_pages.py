@@ -615,3 +615,187 @@ def test_admin_brief_and_audit(page):
         for f in (store.root / "files").glob("*"):
             if f.name not in known:
                 f.unlink()
+
+
+# ---------------------------------------------------------------------------------------------- admin: people, approvals, reviews, vendors, requests
+def test_admin_pages_ui(page):
+    """People (add, then the two-step revoke), policy approvals, access review campaigns, vendors and trust requests as
+    the admin; the reviewer's list and decision page as an owner. Data is created through the real forms where there is
+    a form, and everything is removed afterwards so the shared client is left as found."""
+    import hashlib
+    from trustkit.evidence import EvidenceStore
+    from trustportal.core import Portal
+    srv = page.ui_server
+    cdir = srv.client_dir
+    store = EvidenceStore(cdir)
+    manifest = store.manifest
+    before = manifest.read_bytes() if manifest.exists() else b""
+    known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
+    docs = cdir / "trustcenter" / "docs"
+    made_docs = not docs.exists()
+    new_people = ("ui-nia@example.com", "ui-vendor@example.com")
+
+    def stacked(sel_row="table.tbl tbody tr", sel_cell="table.tbl td"):
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate(f"getComputedStyle(document.querySelector('{sel_row}')).display") == "block"
+        assert page.evaluate(f"getComputedStyle(document.querySelector('{sel_cell}')).display") == "block"       # label above its value: cells hold several lines
+        assert page.locator("table.tbl thead").evaluate("el => el.getBoundingClientRect().width <= 1")      # visually hidden header
+        page.set_viewport_size({"width": 1440, "height": 900})
+
+    try:
+        signed_in(page, "admin")
+
+        # --- people: add through the form, see the invitation, revoke with two deliberate clicks
+        page.goto("/admin/users")
+        assert page.locator("h1").count() == 1 and "have access" in page.locator("h1").inner_text()
+        page.fill("#f-email", "ui-nia@example.com")
+        page.fill("#f-name", "Nia New")
+        page.select_option("#f-role", "employee")
+        page.click("form[action='/admin/users'] button[type=submit]")
+        page.wait_for_url("**/admin/users")
+        assert "saved as employee" in page.locator("main [role='status']").inner_text()
+        assert page.locator("main [role='status']").evaluate("el => !!el.closest('section#add')")      # flash beside the form
+        row = page.locator("table.tbl tbody tr", has_text="Nia New")
+        assert row.count() == 1 and "Invited" in row.inner_text()
+        assert page.locator("table.tbl tbody tr", has_text="(you)").locator("details.confirm").count() == 0     # nobody revokes themselves here
+        details = row.locator("details.confirm")
+        assert details.evaluate("d => d.open") is False
+        assert not details.locator("form button").is_visible()                                          # not one click away
+        stacked()
+        check_page(page, "admin-people")
+        details.locator("summary").click()
+        assert details.locator("form button").is_visible() and "Revoke Nia New's access" in details.locator("form button").inner_text()
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        details.locator("form button").click()
+        page.wait_for_url("**/admin/users")
+        assert page.locator("main [role='status']").inner_text().strip() == "Access revoked."
+        assert "Revoked" in page.locator("table.tbl tbody tr", has_text="Nia New").inner_text()
+        assert page.locator("table.tbl tbody tr", has_text="Nia New").locator("details.confirm").count() == 0
+        check_page(page, "admin-people-revoked")
+
+        # --- policy approvals: the seeded client has approved and draft policies
+        page.goto("/admin/policies")
+        assert page.locator("h1").count() == 1 and "waiting for approval" in page.locator("h1").inner_text()
+        assert page.locator("#waiting").count() == 1 and page.locator("#approved table.tbl").count() == 1
+        assert page.locator("form[action='/admin/policies/record-acks']").count() == 1
+        stacked("#approved table.tbl tbody tr", "#approved table.tbl td")
+        check_page(page, "admin-policies")
+
+        # --- access review campaigns: the empty state, then one created through the form
+        page.goto("/admin/campaigns")
+        assert "No access reviews have been started." in page.locator("h1").inner_text()
+        assert page.locator("main .empty").count() >= 1
+        check_page(page, "admin-campaigns-empty")
+        Portal(cdir, cdir.name).write_dataset("accounts", "okta", [
+            {"system": "okta", "email": "ui-ann@example.com", "username": "ann", "status": "active", "is_admin": True,
+             "last_login": "2026-12-01"},
+            {"system": "okta", "email": "ui-ben@example.com", "username": "ben", "status": "active"},
+            {"system": "okta", "email": "owner@example.com", "username": "owner-self", "status": "active"}])
+        page.goto("/admin/campaigns")
+        page.select_option("#f-system", "okta")
+        page.fill("#f-reviewer_role", "Head of IT")
+        page.click("form[action='/admin/campaigns'] button[type=submit]")
+        page.wait_for_url(re.compile(r".*/reviews/AR-okta-\d+(-\d+)?$"))
+        cid = page.url.rsplit("/", 1)[1]
+        assert "created with 3 accounts" in page.locator("main [role='status']").inner_text()
+        page.goto("/admin/campaigns")
+        assert "0 of 3 decisions made" in page.locator("h1").inner_text()
+        stacked()
+        check_page(page, "admin-campaigns")
+
+        # --- vendors: empty, then one invitation through the form, then its detail page
+        page.goto("/admin/vendors")
+        assert "No vendor questionnaires have been sent." in page.locator("h1").inner_text()
+        check_page(page, "admin-vendors-empty")
+        page.fill("#f-vendor", "Example Hosting Ltd")
+        page.fill("#f-email", "ui-vendor@example.com")
+        page.click("form[action='/admin/vendors'] button[type=submit]")
+        page.wait_for_url("**/admin/vendors")
+        assert "Invitation" in page.locator("main [role='status']").inner_text()
+        assert "waiting for a vendor to submit" in page.locator("h1").inner_text()
+        stacked()
+        check_page(page, "admin-vendors")
+        page.locator("table.tbl tbody tr a").first.click()
+        page.wait_for_url(re.compile(r".*/admin/vendors/\d+$"))
+        assert page.locator("h1").count() == 1 and "questions answered" in page.locator("h1").inner_text()
+        assert page.locator("nav.index a").count() >= 1 and page.locator("dl.qa dt").count() >= 1
+        check_page(page, "admin-vendor")
+
+        # --- trust requests: empty, then one pending + one approved + one denied
+        page.goto("/admin/requests")
+        assert "No one has asked for documents yet." in page.locator("h1").inner_text()
+        check_page(page, "admin-requests-empty")
+        docs.mkdir(parents=True, exist_ok=True)
+        (docs / "ui-pen-test.txt").write_bytes(b"synthetic")
+        did = hashlib.sha256(b"ui-pen-test.txt").hexdigest()[:12]
+        for who in ("Pat Prospect", "Quinn Query", "Robin Request"):
+            _db(srv, "INSERT INTO access_requests(name, company, email, doc_id, nda_sha256, requested_at) VALUES (?,?,?,?,?,?)",
+                (who, "Prospect Inc", who.split()[0].lower() + "@prospect.example.com", did, "0" * 64, "2026-12-14T10:00:00+00:00"))
+        page.goto("/admin/requests")
+        assert "Three requests are waiting for a decision." in page.locator("h1").inner_text()
+        pending = page.locator("#waiting li.req")
+        assert pending.count() == 3
+        first = pending.first
+        assert first.locator("form[action$='/approve'] input[name='days']").input_value().isdigit()
+        assert first.locator("form[action$='/approve'] label").count() == 1
+        box = lambda loc: loc.bounding_box()                                                            # noqa: E731
+        btn, field_, summ = (box(first.locator("form[action$='/approve'] button")), box(first.locator("form[action$='/approve'] input[name='days']")),
+                             box(first.locator("details.confirm summary")))
+        assert abs(btn["y"] - field_["y"]) <= 2, (btn, field_)       # approve sits level with its field
+        assert abs((summ["y"] + summ["height"] / 2) - (btn["y"] + btn["height"] / 2)) <= 4, (summ, btn)    # and the deny link level with both
+        deny = pending.nth(1).locator("details.confirm")
+        assert deny.evaluate("d => d.open") is False and not deny.locator("form button").is_visible()
+        check_page(page, "admin-requests")
+        deny.locator("summary").click()
+        deny.locator("form button").click()                                                              # second click
+        page.wait_for_url("**/admin/requests")
+        assert "denied" in page.locator("main [role='status']").inner_text()
+        page.locator("#waiting li.req").first.locator("form[action$='/approve'] button").click()
+        page.wait_for_url("**/admin/requests")
+        assert "approved for" in page.locator("main [role='status']").inner_text()
+        assert "One request is waiting for a decision." in page.locator("h1").inner_text()
+        stacked("#decided table.tbl tbody tr", "#decided table.tbl td")
+        check_page(page, "admin-requests-decided")
+
+        # --- the reviewer: an owner whose role is the campaign's reviewer role
+        page.context.clear_cookies()
+        signed_in(page, "owner")
+        page.goto("/reviews")
+        assert page.locator("h1").count() == 1 and "waiting for your decision" in page.locator("h1").inner_text()
+        assert page.locator("#sys-okta").count() == 1 and "0 of 3 decided" in page.locator("#sys-okta").inner_text()
+        check_page(page, "reviews")
+        page.goto(f"/reviews/{cid}")
+        assert "0 of 3 decisions made" in page.locator("h1").inner_text()
+        assert "0 of 3 decided" in page.locator("#sys-okta .sh").inner_text()
+        assert page.locator(f"form[action='/reviews/{cid}/save'] input[type=radio]").count() == 4        # two accounts x keep/revoke; the owner's own row has none
+        assert page.locator("fieldset.dec").count() == 2 and "your own access" in page.locator("main").inner_text()
+        for r in page.locator("fieldset.dec label").all():                                               # targets of at least 44px
+            assert r.bounding_box()["height"] >= 43.5
+        page.locator("fieldset.dec").first.locator("input[value=keep]").check()
+        page.fill("input[name^='n_']:visible >> nth=0", "Still on the team")
+        page.click(f"form[action='/reviews/{cid}/save'] button[type=submit]")
+        page.wait_for_url(f"**/reviews/{cid}")
+        assert "1 of 3 decided" in page.locator("#sys-okta .sh").inner_text()
+        assert page.locator("#sys-okta").locator("..").locator("[role='status']").count() == 1
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("getComputedStyle(document.querySelector('table.tbl tbody tr')).display") == "block"
+        page.set_viewport_size({"width": 1440, "height": 900})
+        check_page(page, "review")
+    finally:
+        manifest.write_bytes(before)
+        for f in (store.root / "files").glob("*"):
+            if f.name not in known:
+                f.unlink()
+        shutil.rmtree(cdir / "campaigns", ignore_errors=True)
+        shutil.rmtree(cdir / "datasets" / "accounts", ignore_errors=True)
+        if made_docs:
+            shutil.rmtree(cdir / "trustcenter", ignore_errors=True)
+        else:
+            (docs / "ui-pen-test.txt").unlink(missing_ok=True)
+        _db(srv, "DELETE FROM access_requests")
+        _db(srv, "DELETE FROM vendor_answers")
+        _db(srv, "DELETE FROM vendor_invites")
+        for e in new_people:
+            _db(srv, "DELETE FROM users WHERE email=?", (e,))

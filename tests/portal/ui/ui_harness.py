@@ -69,7 +69,8 @@ class UiServer:
     def __init__(self, base: str, client_dir: Path, tail=None):
         self.base, self.client_dir = base, client_dir
         self.emails = dict(EMAILS)
-        self._totp: dict[str, str] = {}
+        self._totp: dict[str, str] = {}      # private to this process: kept so a later sign-in as the same admin can answer the check page
+        self._steps: dict[str, int] = {}
         self._cookies: dict[str, list[dict]] = {}
         self._old_mail: set[str] = set()
         self._tail = tail
@@ -246,11 +247,15 @@ def signed_in(page, role: str):
     if role == "admin":
         page.wait_for_url("**/login/totp")
         m = re.search(r"Key: <code>([A-Z2-7]+)</code>", page.content())
-        assert m, "authenticator enrolment page has no key"
-        secret = m.group(1)
-        page.fill('input[name="code"]', pyotp.TOTP(secret).now())
+        if m:                                           # first sign-in: the enrolment page shows the key once
+            srv._totp[email] = m.group(1)
+        assert email in srv._totp, "authenticator enrolment page has no key and none was kept from an earlier sign-in"
+        # a code is accepted once per 30-second step: take the first step after the last one this server saw
+        code, step = totp_after(srv._totp[email], srv._steps.get(email, 0))
+        srv._steps[email] = step
+        page.fill('input[name="code"]', code)
         page.click('form[action="/login/totp"] button[type="submit"], form[action="/login/totp"] button:not([type])')
-        del secret
+        del code
     page.wait_for_load_state("networkidle")
     assert "/login" not in page.url, f"sign-in as {role} did not complete (at {page.url.split('?')[0]})"
     srv._cookies[role] = [c for c in page.context.cookies() if c["name"].endswith("session")]
