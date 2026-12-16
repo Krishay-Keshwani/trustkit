@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from trustkit import datasets
 
 from trustkit import content as tk_content
+from trustportal import views as tk_views
 
 PID = "POL-103"          # shipped template: Acceptable Use Policy (evidence_for POL-01.M1, POL-01.M2)
 
@@ -34,17 +35,22 @@ def test_dashboard_shows_readiness_workload_and_trend(env):
     subprocess.run(["git", "-C", str(d), "config", "user.name", "t"], check=True)
     (d / "status").mkdir(exist_ok=True)
     today = datetime.now(timezone.utc)
-    for i, pct in enumerate((10.0, 25.5)):                         # two readings inside the last 30 days
+    # a reading 45 days old (outside the 30-day window) and two inside it
+    for age, pct in ((45, 3.0), (20, 10.0), (10, 25.5)):
         (d / "status" / "latest.json").write_text(json.dumps(
-            {"generated_at": (today - timedelta(days=20 - 10 * i)).isoformat(), "frameworks": {"soc2-2017": {"readiness": pct}}}))
-        env.portal.commit(f"status {i}")
+            {"generated_at": (today - timedelta(days=age)).isoformat(), "frameworks": {"soc2-2017": {"readiness": pct}}}))
+        env.portal.commit(f"status {age}")
     c = env.login("root@example.com")
     r = c.get("/admin")
     assert r.status_code == 200
     assert "SOC 2" in r.text or "soc2" in r.text.lower()
     assert "Head of Engineering" in r.text                       # owner workload
     assert "need evidence" in r.text                             # nothing collected yet
-    assert "Down 10 points</b> since" in r.text                     # change vs the oldest reading in 30 days, from git history of status/latest.json
+    # change vs the oldest reading inside 30 days (not the 45-day-old one), dated: from git history of status/latest.json
+    since = tk_views.date_text(today - timedelta(days=20))
+    assert f"Down 10 points</b> since {since}" in r.text
+    assert "Readings (2)" in r.text and "Readings (3)" not in r.text                 # the 45-day-old reading is not listed
+    assert f"since {tk_views.date_text(today - timedelta(days=45))}" not in r.text
     assert "compliant" not in r.text.lower().replace("not compliant", "")
 
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -185,13 +186,21 @@ def tasks_for(request, today: date | None = None) -> tuple[list[TaskItem], list[
     return cached
 
 
+def entries_for(request) -> list[dict]:
+    """The evidence manifest, parsed once per request (shared by status_for and the readiness brief)."""
+    entries = getattr(request.state, "_entries", None)
+    if entries is None:
+        entries = request.state._entries = ctx_for(request).store.entries()
+    return entries
+
+
 def status_for(request) -> dict:
     """trustkit status for the request's portal; computed once per request."""
     st = getattr(request.state, "_status", None)
     if st is None:
         p = portal_of(request)
         c = ctx_for(request)
-        st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
+        st = compute(c.catalog, c.program, entries_for(request), now=p.now())
         request.state._status = st
     return st
 
@@ -263,22 +272,26 @@ def _fold(text: str) -> str:
 
 
 def _md_literal(text: str) -> str:
-    """`text` as markdown that renders as exactly that text: line breaks become spaces and every ASCII punctuation
-    character is backslash-escaped, so a client name can open no link, heading, list, emphasis or HTML."""
-    return re.sub(r"([!-/:-@\[-`{-~])", r"\\\1", re.sub(r"\s*[\r\n]+\s*", " ", text))
+    """`text` as markdown that renders as exactly that text: all whitespace is collapsed to single spaces (and the ends
+    trimmed, so a name cannot open an indented code block or a second paragraph) and every ASCII punctuation
+    character is backslash-escaped, so a client name can open no link, heading, list, emphasis or HTML.
+    Known edge: where the template places {{COMPANY}} inside a backtick code span, the backslashes show (code spans
+    take their content literally); the shipped templates do not do that."""
+    return re.sub(r"([!-/:-@\[-`{-~])", r"\\\1", " ".join(text.split()))
 
 
 def reading_body(body: str, title: str, company: str) -> Markup:
     """HTML for a policy or course body, ready for the reading column: {{COMPANY}} filled in (as literal text, never
-    markdown), a leading heading that repeats the page's title dropped (equal to it, or the start of it when it has
-    at least two words, ignoring case and spacing; '# Policy' under 'Information Security Policy' stays) and every other <h1>
+    markdown), a leading heading that repeats the page's title dropped (equal to it, or the start of it in whole words when it has
+    at least two words, ignoring case and spacing; '# Policy' under 'Information Security Policy' and '# Access Control'
+    under 'Access Controls Policy' stay) and every other <h1>
     demoted to <h2>, so the page keeps its one <h1> however the heading was written (ATX, indented, setext, in a
     quote or a list). Parsed and rendered with the portal's markdown-it setup (web.md_parse / md_render): raw HTML in
     the source stays escaped text."""
     tokens = md_parse(body.replace("{{COMPANY}}", _md_literal(company)))
     if len(tokens) >= 3 and tokens[0].type == "heading_open":
         heading, full = _fold(_plain_text(tokens[1])), _fold(title)
-        if heading and (heading == full or (len(heading.split()) >= 2 and full.startswith(heading))):
+        if heading and (heading == full or (len(heading.split()) >= 2 and full.startswith(heading + " "))):
             tokens = tokens[3:]
     for t in tokens:
         if t.type in ("heading_open", "heading_close") and t.tag == "h1":
@@ -520,18 +533,25 @@ def _count_word(n: int) -> str:
     return _WORDS[n].capitalize() if 0 <= n < 10 else str(n)
 
 
-def display_pct(readiness: float) -> int:
-    """Whole-number readiness for display: rounded half up, and never 100 unless every requirement passes."""
-    return 100 if readiness >= 100 else min(99, int(readiness + 0.5))
+def display_pct(readiness: float, complete: bool | None = None) -> int:
+    """Whole-number readiness for display: rounded half up, and 100 only when `complete` (every applicable requirement
+    passes: passing == total > 0 - the stored readiness is rounded to one decimal, so 1,999 of 2,000 reads 100.0 there;
+    it is shown as 99). Without `complete` (a stored past reading, which has no counts) 100.0 stands for 100."""
+    if complete is None:
+        complete = readiness >= 100
+    return 100 if complete else min(99, int(readiness + 0.5))
 
 
-def readiness_headline(client: str, fw: str, readiness: float) -> str:
+def readiness_headline(client: str, fw: str, readiness: float, complete: bool | None = None) -> str:
     """'Demo Co is a third of the way to SOC 2.' Fixed wording by whole-number readiness (22-28 a quarter, 30-36 a
     third, 47-53 halfway, 63-70 two thirds, 72-78 three quarters, otherwise 'N% of the way'); the claim of evidence
-    for every requirement is made only at exactly 100%."""
-    if readiness >= 100:
+    for every requirement is made only when `complete` (passing == total > 0), never from the rounded percentage.
+    `complete=None` (no counts known) falls back to readiness >= 100."""
+    if complete is None:
+        complete = readiness >= 100
+    if complete:
         return f"{client} has current, passing evidence for every {fw} requirement."
-    n = display_pct(readiness)
+    n = display_pct(readiness, False)
     if 47 <= n <= 53:
         return f"{client} is halfway to {fw}."
     phrase = next((w for lo, hi, w in _FRACTIONS if lo <= n <= hi), f"{n}%")
@@ -558,10 +578,9 @@ def _when(value) -> str:
     return f"{d.day} {_MON[d.month - 1]}, {d:%H:%M}" if d else ""
 
 
-def trend_change(points: list[dict], fw: str, readiness: float, now: datetime) -> str:
-    """Change in whole points against the oldest reading of `fw` within the last 30 days (and before `now`):
-    'Up 6 points since 14 Nov'. 'No history yet' without any earlier reading, 'No reading in the last 30 days' when
-    there is history but none usable. `points` is admin.readiness_trend's output."""
+def _trend_window(points: list[dict], fw: str, now: datetime) -> tuple[bool, list[tuple[datetime, float]]]:
+    """(any earlier reading at all, the readings of `fw` inside the last 30 days and before `now`, oldest first).
+    readiness_trend reads the last 30 commits, however old: the 30-day window is applied here."""
     seen, usable = False, []
     for pt in points:
         at = _utc(pt.get("at"))
@@ -571,13 +590,33 @@ def trend_change(points: list[dict], fw: str, readiness: float, now: datetime) -
         v = (pt.get("readiness") or {}).get(fw)
         if v is not None and at >= now - timedelta(days=TREND_DAYS):
             usable.append((at, v))
+    usable.sort(key=lambda t: t[0])
+    return seen, usable
+
+
+def trend_readings(points: list[dict], fw: str, now: datetime) -> list[dict]:
+    """Each reading of `fw` inside the 30-day window, oldest first: {when, iso, pct, label}; the ends are labelled
+    'Oldest' and 'Newest' ('Oldest and newest' for a single reading)."""
+    out = [{"when": _when(at), "iso": at.isoformat(), "pct": display_pct(v), "label": ""} for at, v in _trend_window(points, fw, now)[1]]
+    if out:
+        out[0]["label"], out[-1]["label"] = "Oldest", "Newest"
+        if len(out) == 1:
+            out[0]["label"] = "Oldest and newest"
+    return out
+
+
+def trend_change(points: list[dict], fw: str, readiness: float, now: datetime, complete: bool | None = None) -> str:
+    """Change in whole points against the oldest reading of `fw` within the last 30 days (and before `now`):
+    'Up 6 points since 14 Nov'. 'No history yet' without any earlier reading, 'No reading in the last 30 days' when
+    there is history but none usable. `points` is admin.readiness_trend's output; `complete` as for display_pct."""
+    seen, usable = _trend_window(points, fw, now)
     if not seen:
         return "No history yet"
     if not usable:
         return f"No reading in the last {TREND_DAYS} days"
-    at, v = min(usable, key=lambda t: t[0])
+    at, v = usable[0]
     since = date_text(at)
-    delta = display_pct(readiness) - display_pct(v)
+    delta = display_pct(readiness, complete) - display_pct(v)
     if delta == 0:
         return f"No change since {since}"
     return f"{'Up' if delta > 0 else 'Down'} {abs(delta)} point{'' if abs(delta) == 1 else 's'} since {since}"
@@ -596,11 +635,14 @@ def _framework_rows(st: dict, ctx, trend: list[dict], now: datetime) -> list[dic
         counts += [{"token": t, "n": applicable.count(t), "word": t} for t in sorted(set(applicable) - set(_REQ_WORDS))]
         bar = [{"cls": _BAR_CLASS.get(c["token"], c["token"]), "flex": f"f{min(100, max(1, round(100 * c['n'] / total)))}"}
                for c in counts]
+        passing = applicable.count("pass")
+        complete = total > 0 and passing == total          # not the rounded readiness: 1,999 of 2,000 rounds to 100.0
         rows.append({"id": fw, "name": name, "scope": f"{total} requirement{'' if total == 1 else 's'}",
-                     "pct": f["readiness"], "readiness": display_pct(f["readiness"]), "total": total,
-                     "passing": applicable.count("pass"), "counts": counts, "bar": bar,
+                     "pct": f["readiness"], "readiness": display_pct(f["readiness"], complete), "complete": complete,
+                     "total": total, "passing": passing, "counts": counts, "bar": bar,
                      "label": f"{name}: " + (", ".join(f"{c['n']} {c['word']}" for c in counts) or "no requirements"),
-                     "trend": trend_change(trend, fw, f["readiness"], now)})
+                     "trend": trend_change(trend, fw, f["readiness"], now, complete),
+                     "readings": trend_readings(trend, fw, now)})
     return rows
 
 
@@ -624,15 +666,31 @@ def _findings(st: dict, ctx, ev: _Evidence) -> list[dict]:
     return out
 
 
-def _note(n: int, e: dict) -> dict:
-    what = e.get("method") or e.get("note") or e.get("check") or e["id"]
+def _what(catalog, e: dict) -> str:
+    """What an evidence entry is about, in the catalog's words: the title of its check, or the description of its
+    evidence spec; the check or spec id (or the entry id) when the catalog does not know it. The entry's own method and
+    note are free text that can hold anything a collector or owner typed, so they are never shown here."""
+    check, spec = e.get("check"), e.get("spec")
+    if check:
+        c = catalog.checks.get(check) or catalog.sqlchecks.get(check)
+        if c:
+            return c.title
+    if spec:
+        try:
+            return catalog.evidence_spec(str(spec)).description
+        except ValueError:
+            pass
+    return str(check or spec or e["id"])
+
+
+def _note(n: int, e: dict, catalog) -> dict:
     h = str(e.get("entry_hash") or "")[:8]
     result = str(e.get("result", "pass" if e.get("check") is None else "error"))
-    return {"n": n, "when": _when(e["collected_at"]), "what": str(what)[:160], "entry_id": e["id"], "hash": h,
+    return {"n": n, "when": _when(e["collected_at"]), "what": _what(catalog, e)[:160], "entry_id": e["id"], "hash": h,
             "result": result, "word": _RESULT_WORDS.get(result, result)}
 
 
-def _cite(findings: list[dict]) -> list[dict]:
+def _cite(findings: list[dict], catalog) -> list[dict]:
     """Number the evidence notes in order of first citation: each finding cites its latest failing entry, then its
     first failing entry when that is a different one. An entry cited twice keeps its number."""
     numbers: dict[str, int] = {}
@@ -644,17 +702,63 @@ def _cite(findings: list[dict]) -> list[dict]:
             n = numbers.get(e["id"])
             if n is None:
                 n = numbers[e["id"]] = len(notes) + 1
-                notes.append(_note(n, e))
+                notes.append(_note(n, e, catalog))
             if n not in f["notes"]:
                 f["notes"].append(n)
     return notes
 
 
+_CHAIN_CACHE: dict[str, tuple] = {}         # manifest path -> (fingerprint, problems, verified_at, monotonic time)
+_CHAIN_CACHE_MAX = 16
+CHAIN_CACHE_SECONDS = 900
+
+
+def _mono() -> float:
+    return time.monotonic()
+
+
+def _mtime(path) -> int | None:
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def _fingerprint(store) -> tuple | None:
+    """A cheap stand-in for 'the evidence store has not changed': the manifest's path, mtime and size, and the mtime of
+    the evidence files directory (it moves when a file is added or removed). None when the store has no such paths."""
+    try:
+        m = store.manifest.stat()
+        return (str(store.manifest), m.st_mtime_ns, m.st_size, _mtime(store.root / "files"))
+    except (AttributeError, OSError):
+        return None
+
+
+def _verified(store, now: datetime) -> tuple[list[str], datetime]:
+    """(problems, when they were found) from store.verify(), which reads and hashes every entry and file (1.4 s at 7,000
+    entries). The result is kept per store while the fingerprint is unchanged, so most page views skip it; a failed
+    check is kept the same way, and any change to the manifest or the files directory forces a new check. A file edited in
+    place moves neither, so a result is also dropped after CHAIN_CACHE_SECONDS. The time returned is that of the
+    actual verification, never of the page view that reused it."""
+    fp = _fingerprint(store)                    # taken before verifying: a change during the check shows up next time
+    if fp is not None:
+        hit = _CHAIN_CACHE.get(fp[0])
+        if hit and hit[0] == fp and _mono() - hit[3] < CHAIN_CACHE_SECONDS:
+            return list(hit[1]), hit[2]
+    problems = store.verify()
+    if fp is not None:
+        _CHAIN_CACHE.pop(fp[0], None)
+        while len(_CHAIN_CACHE) >= _CHAIN_CACHE_MAX:
+            _CHAIN_CACHE.pop(next(iter(_CHAIN_CACHE)))
+        _CHAIN_CACHE[fp[0]] = (fp, list(problems), now, _mono())
+    return list(problems), now
+
+
 def _chain(ctx, entries: list[dict], now: datetime) -> dict:
-    problems = ctx.store.verify()
+    problems, at = _verified(ctx.store, now)
     n = len(entries)
     noun = "entry" if n == 1 else "entries"
-    when = f"{now:%H:%M} UTC"
+    when = f"{at:%H:%M} UTC" + ("" if at.date() == now.date() else f" on {date_text(at)}")
     head = str(entries[-1].get("entry_hash") or "")[:8] if entries else ""
     if not problems:
         word = "intact"
@@ -665,7 +769,25 @@ def _chain(ctx, entries: list[dict], now: datetime) -> dict:
         sentence = (f"The evidence chain did not verify: {k} problem{'' if k == 1 else 's'} found at {when}. "
                     f"The first is {str(problems[0])[:200]}. Do not rely on this evidence until the cause is found.")
     return {"ok": not problems, "entries": n, "head": head, "problems": len(problems), "word": word,
-            "sentence": sentence, "when": when}
+            "sentence": sentence, "when": when, "unreadable": False}
+
+
+def damaged_manifest_line(store) -> int | None:
+    """Number (in the file, counting blank lines) of the first manifest line that is not a JSON object, or None when
+    every line is one (or there is no manifest). Read-only; trustkit's own parsing is untouched."""
+    try:
+        text = store.manifest.read_text(encoding="utf-8")
+    except (AttributeError, OSError, UnicodeDecodeError):
+        return None
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.strip():
+            try:
+                ok = isinstance(json.loads(line), dict)
+            except ValueError:
+                ok = False
+            if not ok:
+                return i
+    return None
 
 
 def _tally(p: Portal) -> tuple[dict | None, str]:
@@ -696,19 +818,36 @@ def _tally(p: Portal) -> tuple[dict | None, str]:
     return {"staff": n, "acknowledged": done, "pending": pending, "marks": marks, "label": label, "note": note}, ""
 
 
-def readiness_brief(p: Portal, st: dict, ctx, trend: list[dict]) -> dict:
+def unreadable_brief(p: Portal, ctx, line: int | None) -> dict:
+    """The brief when the evidence manifest cannot be parsed (`line`: the first damaged line, when known): nothing can be
+    computed from it, so there is a headline and the failing chain status, no figures. Read-only."""
+    now = p.now()
+    where = f": line {line} is damaged" if line else ""
+    sentence = f"The evidence store could not be read{where}."
+    return {"client": ctx.program.name, "dateline": f"Readiness brief, {_WEEKDAYS[now.weekday()]} {now.day} {_MONTHS[now.month - 1]} "
+                                                      f"{now.year}, checked at {now:%H:%M} UTC",
+            "generated": f"{now:%H:%M} UTC on {date_text(now, True)}",
+            "headline": f"The evidence store for {ctx.program.name} could not be read.", "stand": [], "failing": 0,
+            "empty": False, "steps": [], "sections": ["summary", "evidence"], "frameworks": [], "findings": [], "notes": [],
+            "chain": {"ok": False, "entries": 0, "head": "", "problems": 1, "word": "could not be read", "sentence": sentence,
+                      "when": f"{now:%H:%M} UTC", "unreadable": True},
+            "entries": 0, "people": None, "people_note": ""}
+
+
+def readiness_brief(p: Portal, st: dict, ctx, trend: list[dict], entries: list[dict] | None = None) -> dict:
     """Everything the admin readiness brief shows, built from trustkit's compute() output `st`, the evidence chain
     and the portal database. Read-only. Wording is fixed by rules and every number is counted from the data: the
     headline names the programme's first framework, the stand counts its requirements (readiness is the share of
     applicable requirements with passing evidence) and the failing controls, findings are the failing controls with
-    the evidence entries they cite, the chain line comes from the evidence store's own verification."""
+    the evidence entries they cite, the chain line comes from the evidence store's own verification (kept per store
+    while the store is unchanged). `entries`: the manifest as already parsed for `st` (read again when omitted)."""
     client = ctx.program.name
-    entries = ctx.store.entries()
+    entries = ctx.store.entries() if entries is None else entries
     now = _utc(st["generated_at"]) or p.now()
     fws = _framework_rows(st, ctx, trend, now)
     ev = _Evidence(entries)
     findings = _findings(st, ctx, ev)
-    notes = _cite(findings)
+    notes = _cite(findings, ctx.catalog)
     chain = _chain(ctx, entries, now)
     people, people_note = _tally(p)
     empty = not entries
@@ -725,7 +864,7 @@ def readiness_brief(p: Portal, st: dict, ctx, trend: list[dict]) -> dict:
                   "text": "Give each control owner a sign-in and the owner roles they look after."}]
     else:
         first = fws[0]
-        headline = readiness_headline(client, first["name"], first["pct"])
+        headline = readiness_headline(client, first["name"], first["pct"], first["complete"])
         stand = [f"{first['passing']} of {first['total']} {first['name']} "
                  f"requirement{' has' if first['total'] == 1 else 's have'} current, passing evidence.",
                  failing_sentence(len(findings))]

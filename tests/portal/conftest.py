@@ -98,6 +98,15 @@ class Env:
         return c.post(path, data={"csrf": self.csrf(c, page), **(data or {})}, **kw)
 
 
+@pytest.fixture(autouse=True)
+def _fresh_caches():
+    """The chain-verify and trend caches are module-level: start every test with them empty."""
+    from trustportal import admin, views
+    views._CHAIN_CACHE.clear()
+    admin._TREND_CACHE.clear()
+    yield
+
+
 @pytest.fixture
 def env(trust_home, monkeypatch):
     return Env(trust_home, monkeypatch)

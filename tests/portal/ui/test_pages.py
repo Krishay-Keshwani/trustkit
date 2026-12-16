@@ -1,7 +1,12 @@
 """Browser proof for the Dossier foundation: console/CSP/failed requests, overflow at five widths, fonts, axe-core
 (WCAG 2.2 AA + best practice) and screenshots. Skipped as a whole where Chromium cannot launch."""
+import json
+import os
 import re
+import shutil
 import sqlite3
+import stat
+import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -534,7 +539,21 @@ def test_admin_brief_and_audit(page):
     before = manifest.read_bytes() if manifest.exists() else b""
     known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
     now = datetime.now(timezone.utc)
+    git_dir = srv.client_dir / ".git"
+    had_git = git_dir.exists()
     try:
+        if not had_git:                                   # four readings of the framework's readiness, 28 to 4 days ago
+            _git = lambda *a: subprocess.run(["git", "-C", str(srv.client_dir), *a], check=True, capture_output=True)  # noqa: E731
+            _git("init", "-q")
+            _git("config", "user.email", "ui@example.com")
+            _git("config", "user.name", "ui")
+            (srv.client_dir / "status").mkdir(exist_ok=True)
+            for days, pct in ((28, 4.0), (19, 11.5), (11, 9.0), (4, 13.0)):
+                (srv.client_dir / "status" / "latest.json").write_text(json.dumps(
+                    {"generated_at": (now - timedelta(days=days)).isoformat(timespec="seconds"),
+                     "frameworks": {"soc2-2017": {"readiness": pct}}}), encoding="utf-8")
+                _git("add", "status/latest.json")
+                _git("commit", "-q", "-m", f"status {days}")
         store.add_bytes(b"{}", name="devices.jsonl", now=now - timedelta(days=6), meta={"source": "portal", "dataset": "devices"})
         for days in (4, 1):
             store.add_bytes(b'{"exception_count": 1}', name="sql.devices.unencrypted.json", now=now - timedelta(days=days),
@@ -559,6 +578,21 @@ def test_admin_brief_and_audit(page):
         assert page.locator(".attest .stamp").count() == 1 and "intact" in page.locator(".attest").inner_text()
         assert page.locator("aside.margin .ledger li").count() >= 1
         assert page.locator(".colophon").inner_text().count("not an audit opinion") == 1
+        # the readings list is native <details>, closed by default; opened, its table fits the narrowest screen
+        readings = page.locator("details.readings")
+        assert readings.count() == 1 and readings.locator("summary").inner_text() == "Readings (4)"
+        assert readings.evaluate("d => d.open") is False and not readings.locator("table").is_visible()
+        readings.locator("summary").click()
+        assert readings.evaluate("d => d.open") is True and readings.locator("tbody tr").count() == 4
+        assert readings.locator("tbody tr td:last-child").all_inner_texts() == ["Oldest", "", "", "Newest"]
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.set_viewport_size({"width": 1440, "height": 900})
+        readings.locator("summary").click()
+        assert readings.evaluate("d => d.open") is False
+        # the legend marks: each status has its own shape (the unmapped one is the dash, not stale's hatched circle)
+        shapes = page.evaluate("[...document.querySelectorAll('.counts .mk')].map(m => m.className)")
+        assert len(shapes) == len(set(shapes))
         check_page(page, "admin-brief")
 
         page.goto("/admin/audit")
@@ -567,13 +601,16 @@ def test_admin_brief_and_audit(page):
             return !!(s.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
         assert first_table and "audit log is intact" in page.locator(".attest").inner_text()
         assert page.locator("table.log tbody tr").count() >= 1
-        assert page.locator("table.log th").all_inner_texts() == ["Time", "Actor", "Action", "Object"]
+        assert page.locator("table.log th").all_inner_texts() == ["Time (UTC)", "Actor", "Action", "Object"]
         page.set_viewport_size({"width": 390, "height": 844})                       # rows stack below 768px
         assert page.evaluate("getComputedStyle(document.querySelector('table.log tbody tr')).display") == "block"
         assert page.evaluate("getComputedStyle(document.querySelector('table.log td')).display") == "grid"
         page.set_viewport_size({"width": 1440, "height": 900})
         check_page(page, "admin-audit")
     finally:
+        if not had_git and git_dir.exists():              # the history made above goes too
+            shutil.rmtree(git_dir, onerror=lambda f, p, e: (os.chmod(p, stat.S_IWRITE), f(p)))
+            shutil.rmtree(srv.client_dir / "status", ignore_errors=True)
         manifest.write_bytes(before)                      # leave the shared client as it was found
         for f in (store.root / "files").glob("*"):
             if f.name not in known:

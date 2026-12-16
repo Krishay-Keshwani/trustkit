@@ -25,7 +25,11 @@
 <div class="fw"><div class="fw-top"><h3>{{ f.name }}<span>{{ f.scope }}</span></h3><p class="pct"><span class="vh">{{ f.name }} readiness: </span>{{ f.readiness }}<small>%</small></p></div>
   <div class="fwbar" role="img" aria-label="{{ f.label }}">{% for s in f.bar %}<i class="{{ s.cls }} {{ s.flex }}"></i>{% endfor %}</div>
   <div class="fw-bot"><p class="counts num">{% for c in f.counts %}<span>{{ mark(c.token) }}{{ c.n }} {{ c.word }}</span>{% endfor %}</p>
-    {% set t = f.trend.split(" since ", 1) %}<p class="trend">{% if t|length > 1 %}<b{% if t[0].startswith("Down") %} class="dn"{% endif %}>{{ t[0] }}</b> since {{ t[1] }}{% else %}{{ f.trend }}{% endif %}</p></div></div>
+    {% set t = f.trend.split(" since ", 1) %}<p class="trend">{% if t|length > 1 %}<b{% if t[0].startswith("Down") %} class="dn"{% endif %}>{{ t[0] }}</b> since {{ t[1] }}{% else %}{{ f.trend }}{% endif %}</p></div>
+  {% if f.readings %}<details class="readings"><summary>Readings ({{ f.readings|length }})</summary>
+    <table><caption class="vh">{{ f.name }} readiness readings in the last 30 days, oldest first</caption>
+      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Readiness</th><th scope="col"><span class="vh">Position</span></th></tr></thead>
+      <tbody>{% for r in f.readings %}<tr><td><time datetime="{{ r.iso }}">{{ r.when }}</time></td><td class="num">{{ r.pct }}%</td><td>{{ r.label }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}</div>
 {% endfor %}
 {% endcall %}
 {% endif %}
@@ -56,7 +60,8 @@
 </ol>
 {% endif %}
 <p class="attest"><span class="stamp{% if not b.chain.ok %} bad{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if b.chain.ok %}<path d="m5 12.5 4.5 4.5L19 7.5"/>{% else %}<path d="M6 6l12 12M18 6 6 18"/>{% endif %}</svg></span>
-  <span>The evidence chain {% if b.chain.ok %}is <b>intact</b>{% else %}<b>did not verify</b>{% endif %}{{ b.chain.sentence.split(b.chain.word, 1)[1] }}{% if b.chain.ok and b.chain.head %} The head entry is <span class="num">#{{ b.chain.head }}</span>.{% endif %}</span></p>
+  {% if b.chain.unreadable %}<span><b>{{ b.chain.sentence }}</b> Nothing can be reported until the damaged line is repaired or restored from a backup.</span>
+  {% else %}<span>The evidence chain {% if b.chain.ok %}is <b>intact</b>{% else %}<b>did not verify</b>{% endif %}{{ b.chain.sentence.split(b.chain.word, 1)[1] }}{% if b.chain.ok and b.chain.head %} The head entry is <span class="num">#{{ b.chain.head }}</span>.{% endif %}</span>{% endif %}</p>
 {% endcall %}
 {% endif %}
 
@@ -70,7 +75,7 @@
 <p class="muted people-note">{{ b.people_note }}</p>
 {% endif %}
 
-<p class="colophon"><span>Prepared from {{ b.client }}'s evidence store, {{ b.entries }} {{ "entry" if b.entries == 1 else "entries" }}, at {{ b.generated }}.</span><span>Readiness information, not an audit opinion.</span></p>
+<p class="colophon"><span>{% if b.chain.unreadable %}Checked against {{ b.client }}'s evidence store, which could not be read, at {{ b.generated }}.{% else %}Prepared from {{ b.client }}'s evidence store, {{ b.entries }} {{ "entry" if b.entries == 1 else "entries" }}, at {{ b.generated }}.{% endif %}</span><span>Readiness information, not an audit opinion.</span></p>
 {% endblock %}
 {% block margin %}
 <div class="mnote"><b>What readiness means</b>A requirement counts when its evidence is current and passing. Readiness is the share of a framework's requirements that count. It is not an audit opinion.</div>

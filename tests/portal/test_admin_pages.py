@@ -1,5 +1,7 @@
 """The admin readiness brief (/admin) and the audit log (/admin/audit), rendered through the real app."""
+import json
 import re
+import subprocess
 from datetime import datetime, timedelta, timezone
 
 DEVICES = "sql.devices.unencrypted"           # END-01.A1, owned by Head of IT
@@ -96,7 +98,7 @@ def test_audit_page_shows_chain_status_before_the_entries(env):
     assert status < html.index("<table") and html.index("<h1>") < html.rindex('class="stamp', 0, status)
     assert "<h1>" in html.split("<table", 1)[0] and "newest first" in html
     heads = re.findall(r"<th[^>]*>(.*?)</th>", html)
-    assert [re.sub(r"<[^>]+>", "", h) for h in heads] == ["Time", "Actor", "Action", "Object"]
+    assert [re.sub(r"<[^>]+>", "", h) for h in heads] == ["Time (UTC)", "Actor", "Action", "Object"]
     assert "login.success" in html and "UTC" in html
     assert "<polyline" not in html and " style=" not in html
 
@@ -123,3 +125,144 @@ def test_audit_page_keeps_actor_ids_and_masks_nothing_new(env):
     html = c.get("/admin/audit").text
     assert "system" in html and "system.test" in html and "obj-1" in html
     assert "root@example.com" not in html and "r***@example.com" not in html     # actors are ids, never addresses
+
+
+# ------------------------------------------------------------------ review fixes: notes, audit table, damaged store, trend cache
+def test_brief_evidence_notes_use_catalog_titles_and_never_entry_free_text(env):
+    store = env.portal.ctx().store
+    now = datetime.now(timezone.utc)
+    store.add_bytes(b"{}", name="devices.jsonl", now=now - timedelta(days=6), meta={"source": "portal", "dataset": "devices"})
+    store.add_bytes(b'{"exception_count": 1}', name="x.json", now=now - timedelta(days=1),
+                    meta={"source": "sql", "check": DEVICES, "result": "fail", "method": "export for bob@example.com",
+                          "note": "ask carol@example.com about token=abc123"})
+    html = _admin(env).get("/admin").text
+    assert "All devices have disk encryption" in html.split('id="evidence"', 1)[1]          # the catalog's title of the check
+    for secret in ("bob@example.com", "carol@example.com", "abc123", "export for"):
+        assert secret not in html
+
+
+def test_brief_framework_rows_have_a_closed_readings_list_when_there_is_history(env, tmp_path):
+    now = datetime.now(timezone.utc)
+    d = env.dir
+    for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):
+        subprocess.run(["git", "-C", str(d), *args], check=True)
+    (d / "status").mkdir(exist_ok=True)
+    for days, pct in ((12, 12.0), (3, 18.0)):
+        (d / "status" / "latest.json").write_text(json.dumps(
+            {"generated_at": (now - timedelta(days=days)).isoformat(), "frameworks": {"soc2-2017": {"readiness": pct}}}))
+        env.portal.commit(f"status {days}")
+    html = _admin(env).get("/admin").text
+    assert html.count('<details class="readings"><summary>Readings (2)</summary>') == 1          # soc2 only; iso27001 has none
+    assert '<details class="readings" open' not in html and "<details open" not in html
+    block = html.split('<details class="readings">', 1)[1].split("</details>", 1)[0]
+    assert re.findall(r"<th scope=\"col\">(.*?)</th>", block) == ["Date (UTC)", "Readiness", '<span class="vh">Position</span>']
+    rows = re.findall(r"<tr><td><time datetime=\"[^\"]+\">(.*?)</time></td><td[^>]*>(.*?)</td><td>(.*?)</td></tr>", block)
+    assert [(r[1], r[2]) for r in rows] == [("12%", "Oldest"), ("18%", "Newest")]
+    assert rows[0][0] == f"{(now - timedelta(days=12)).day} {(now - timedelta(days=12)):%b}, {(now - timedelta(days=12)):%H:%M}"
+    assert "<caption" in block and "readiness readings" in block
+
+
+def test_audit_time_column_names_the_zone_once_and_empty_objects_read_none(env):
+    c = _admin(env)
+    env.portal.audit(None, "system.nothing", "")
+    html = c.get("/admin/audit").text
+    table = html.split("<table", 1)[1].split("</table>", 1)[0]
+    heads = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r"<th[^>]*>(.*?)</th>", table)]
+    assert heads == ["Time (UTC)", "Actor", "Action", "Object"]
+    assert "UTC" not in re.sub(r"<[^>]+>", "", table.split("</thead>", 1)[1])                       # not repeated on every row
+    assert 'data-label="Time (UTC)"' in table and 'data-label="Time"' not in table              # the stacked label is right
+    assert re.search(r'<td data-label="Object"><span aria-hidden="true">&mdash;</span><span class="vh">none</span></td>', table)
+    assert '<td data-label="Object"></td>' not in table
+
+
+def test_brief_reports_a_damaged_manifest_line_instead_of_failing(env):
+    _seed_failing(env)
+    manifest = env.portal.ctx().store.manifest
+    lines = manifest.read_text(encoding="utf-8").splitlines()
+    manifest.write_text("\n".join([lines[0], "{not json", *lines[1:]]) + "\n", encoding="utf-8", newline="\n")
+    c = _admin(env)
+    n = env.portal.db.one("SELECT COUNT(*) FROM audit_log WHERE action='admin.view_dashboard'")[0]
+    r = c.get("/admin")
+    assert r.status_code == 200
+    html = r.text
+    assert "The evidence store could not be read: line 2 is damaged." in html
+    assert 'class="stamp bad"' in html and "is <b>intact</b>" not in html and "every" not in html.split("</h1>")[0]
+    assert "<h1>The evidence store for Demo Portal Co could not be read.</h1>" in html
+    assert env.portal.db.one("SELECT COUNT(*) FROM audit_log WHERE action='admin.view_dashboard'")[0] == n + 1
+    idx = re.search(r'<nav class="index".*?</nav>', html, re.S).group(0)
+    for target in re.findall(r'href="#([\w-]+)"', idx):
+        assert f'id="{target}"' in html, target
+
+
+# ---- admin.readiness_trend: one git call when the repository has not moved
+def _trend_repo(tmp_path, readings):
+    d = tmp_path / "client"
+    d.mkdir()
+    for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):
+        subprocess.run(["git", "-C", str(d), *args], check=True)
+    (d / "status").mkdir()
+    for at, pct in readings:
+        _commit_reading(d, at, pct)
+    return d
+
+
+def _commit_reading(d, at, pct):
+    (d / "status" / "latest.json").write_text(json.dumps({"generated_at": at, "frameworks": {"soc2-2017": {"readiness": pct}}}))
+    subprocess.run(["git", "-C", str(d), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(d), "commit", "-q", "-m", at], check=True)
+
+
+def _count_git(monkeypatch):
+    from trustportal import admin
+    calls, real = [], subprocess.run
+
+    def counting(cmd, *a, **k):
+        calls.append(cmd[3] if cmd[:3] == ["git", "-C", cmd[2]] else cmd)
+        return real(cmd, *a, **k)
+    monkeypatch.setattr(admin.subprocess, "run", counting)
+    return calls
+
+
+def test_trend_is_cached_on_the_head_commit(tmp_path, monkeypatch):
+    from trustportal import admin
+    d = _trend_repo(tmp_path, [("2026-12-01T02:00:00+00:00", 10.0), ("2026-12-05T02:00:00+00:00", 20.0), ("2026-12-09T02:00:00+00:00", 30.0)])
+    calls = _count_git(monkeypatch)
+    first = admin.readiness_trend(d)
+    assert [p["readiness"]["soc2-2017"] for p in first] == [10.0, 20.0, 30.0]
+    assert calls == ["rev-parse", "log", "show", "show", "show"]
+    calls.clear()
+    second = admin.readiness_trend(d)
+    assert second == first and calls == ["rev-parse"]                       # one call, no log, no show
+    second.append({"at": "x"})                                              # callers cannot damage the cache
+    assert admin.readiness_trend(d) == first
+    calls.clear()
+    _commit_reading(d, "2026-12-12T02:00:00+00:00", 40.0)                   # a new commit moves HEAD
+    third = admin.readiness_trend(d)
+    assert [p["readiness"]["soc2-2017"] for p in third] == [10.0, 20.0, 30.0, 40.0] and "log" in calls
+    calls.clear()
+    assert admin.readiness_trend(d) == third and calls == ["rev-parse"]
+    calls.clear()
+    admin.readiness_trend(d, limit=2)                                       # another window is another entry
+    assert "log" in calls
+    assert len(admin._TREND_CACHE) == 2
+
+
+def test_trend_without_history_or_commits_is_empty_and_cheap(tmp_path, monkeypatch):
+    from trustportal import admin
+    repo = tmp_path / "empty"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    calls = _count_git(monkeypatch)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert admin.readiness_trend(plain) == [] and calls == []               # not a repository: no git call at all
+    assert admin.readiness_trend(repo) == [] and calls == ["rev-parse"]     # no commits yet
+    assert not admin._TREND_CACHE
+
+
+def test_trend_cache_is_bounded(tmp_path, monkeypatch):
+    from trustportal import admin
+    d = _trend_repo(tmp_path, [("2026-12-01T02:00:00+00:00", 10.0)])
+    for limit in range(1, admin._TREND_CACHE_MAX + 6):
+        admin.readiness_trend(d, limit=limit)
+    assert len(admin._TREND_CACHE) <= admin._TREND_CACHE_MAX

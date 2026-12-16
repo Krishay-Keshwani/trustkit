@@ -1,14 +1,17 @@
 """Read-only view models: open/done tasks, headline, nav counts."""
 import hashlib
+import os
 import re
+import shutil
 import types
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from markupsafe import Markup
 
 
 from trustkit import accessreview as ar
 from trustkit import policies as kit_policies
+from trustkit.evidence import EvidenceStore
 from trustkit.models import Program
 from trustkit.status import compute
 from trustportal import content, views
@@ -530,6 +533,23 @@ def test_reading_body_drops_only_a_heading_that_repeats_the_title():
     assert "text" in rb("# Policy\n\ntext", "Information Security Policy", "X")
 
 
+def test_reading_body_heading_prefix_is_whole_words_only():
+    rb = views.reading_body
+    # '# Access Control' is not a word-prefix of 'Access Controls Policy': the heading stays (demoted to h2)
+    assert "<h2>Access Control</h2>" in rb("# Access Control\n\ntext", "Access Controls Policy", "X")
+    assert "<h2>Information Sec</h2>" in rb("# Information Sec\n\ntext", "Information Security Policy", "X")
+    assert "Access Control" not in rb("# Access\u00a0 Controls\n\ntext", "Access Controls Policy", "X")     # equal after folding
+    assert "<h2>" not in rb("# Information Security\n\ntext", "Information Security Policy", "X")           # whole words: dropped
+
+
+def test_reading_body_company_name_cannot_open_a_code_block_or_break_lines():
+    for name in ("    code", "\t\tcode", "  \n    code", "a\n\n    code"):
+        out = views.reading_body("{{COMPANY}} agrees.\n\nSecond.", "T", name)
+        assert "<pre" not in out and "<code" not in out, (name, out)
+    assert views._md_literal("   Acme \t  Corp  \n\n Ltd ") == "Acme Corp Ltd"
+    assert "<p>Acme Corp agrees.</p>" in views.reading_body("{{COMPANY}} agrees.", "T", "  Acme   Corp ")
+
+
 def test_reading_body_shows_a_hostile_company_name_as_literal_text():
     out = views.reading_body("{{COMPANY}} agrees.\n\nSecond.", "T", "[x](https://evil)\n# H")
     assert "<a " not in out and "<h1" not in out and "<h2" not in out and "<p>" in out
@@ -619,8 +639,11 @@ def test_readiness_headline_fractions():
              (99.6, "Demo Co is 99% of the way to SOC 2."),
              (100, "Demo Co has current, passing evidence for every SOC 2 requirement.")]
     for pct, want in table:
-        assert h("Demo Co", "SOC 2", pct) == want, pct
-    assert h("Demo Co", "SOC 2", 100.0).count("every") == 1
+        assert h("Demo Co", "SOC 2", pct, pct >= 100) == want, pct
+    assert h("Demo Co", "SOC 2", 100.0, True).count("every") == 1
+    # the claim follows the counts, not the rounded percentage: a displayed 100.0 that is only rounded is "99%"
+    assert h("Demo Co", "SOC 2", 100.0, False) == "Demo Co is 99% of the way to SOC 2."
+    assert views.display_pct(100.0, False) == 99 and views.display_pct(100.0, True) == 100
 
 
 def test_readiness_brief_headline_stand_and_framework_rows(env):
@@ -686,19 +709,32 @@ def test_findings_order_and_footnotes(env):
         assert n["result"] in ("fail", "error")
     assert notes[1]["when"] == "4 Dec, 08:00" and notes[1]["hash"] == entries[2]["entry_hash"][:8]
     assert notes[2]["when"] == "2 Dec, 08:00"
-    assert notes[1]["what"] == TRAIL                                # no method or note: the check id
+    assert notes[1]["what"] == ctx.catalog.checks[TRAIL].title      # the catalog's check title, not the entry's own text
 
 
-def test_notes_share_a_footnote_and_describe_entries_honestly(env):
-    # one entry cited by two findings is one note; method beats note beats check id; a missing hash is not invented
+def test_notes_share_a_footnote_and_name_entries_from_the_catalog(env):
+    # one entry cited by two findings is one note; 'what' is the catalog title of the check or spec, never the entry's
+    # own method/note free text; a missing hash is not invented
     shared = _bawsf(2, 2, method="aws cloudtrail describe-trails", note="n")
     del shared["entry_hash"]
-    only_fail = _fe(3, 3, check=A1, result="error", source="sql", note="could not reach the device list")
-    b, _st, _ctx = _brief(env, [_fe(1, 1, dataset="devices"), shared, only_fail], program=AWS)
+    only_fail = _fe(3, 3, check=A1, result="error", source="sql", note="could not reach bob@example.com's list")
+    b, _st, ctx = _brief(env, [_fe(1, 1, dataset="devices"), shared, only_fail], program=AWS)
     by_id = {n["entry_id"]: n for n in b["notes"]}
-    assert by_id["EV-000002"]["what"] == "aws cloudtrail describe-trails" and by_id["EV-000002"]["hash"] == ""
-    assert by_id["EV-000003"]["what"] == "could not reach the device list" and by_id["EV-000003"]["result"] == "error"
+    assert by_id["EV-000002"]["what"] == ctx.catalog.checks[TRAIL].title and by_id["EV-000002"]["hash"] == ""
+    assert by_id["EV-000003"]["what"] == ctx.catalog.sqlchecks[A1].title and by_id["EV-000003"]["result"] == "error"
     assert [f["notes"] for f in b["findings"]] == [[1], [2]]
+    assert "example.com" not in repr(b["notes"]) and "describe-trails" not in repr(b["notes"])
+
+
+def test_note_title_falls_back_from_check_to_spec_to_id(env):
+    _b, _st, ctx = _brief(env, [])
+    what = lambda **kw: views._note(1, _fe(7, 3, result="fail", **kw), ctx.catalog)["what"]       # noqa: E731
+    assert what(check=A1) == ctx.catalog.sqlchecks[A1].title
+    assert what(spec="HR-01.M1") == ctx.catalog.evidence_spec("HR-01.M1").description               # a manual upload
+    assert what(check="sql.not.in.catalog", note="free text") == "sql.not.in.catalog"
+    assert what(spec="NOPE-01.M1", method="free text") == "NOPE-01.M1"
+    assert what(dataset="devices", note="free text") == "EV-000007"
+    assert len(what(check=A1)) <= 160
 
 
 def test_findings_exclude_passing_stale_and_missing_evidence(env):
@@ -825,3 +861,253 @@ def test_readiness_brief_does_not_write(env):
     c = p.ctx()
     b = views.readiness_brief(p, compute(c.catalog, c.program, c.store.entries(), now=p.now()), c, [])   # the real store
     assert state() == before and b["entries"] == before[2] and b["chain"]["ok"] is True   # approving a policy sealed evidence
+
+
+# ------------------------------------------------------------------ readiness brief: exact claims, legend, readings
+def _flat_brief(env, statuses):
+    """readiness_brief over a hand-built compute() result: one framework whose requirements have these statuses."""
+    _clock(env)
+    p = env.portal
+    reqs = {f"R{i}": {"title": "t", "controls": ["X"], "status": s} for i, s in enumerate(statuses)}
+    applicable = [s for s in statuses if s != "excluded"]
+    readiness = round(100 * applicable.count("pass") / len(applicable), 1) if applicable else 0.0
+    st = {"generated_at": p.now().isoformat(timespec="seconds"), "controls": {},
+          "frameworks": {"fw": {"readiness": readiness, "requirements": reqs}}}
+    catalog = types.SimpleNamespace(frameworks={"fw": types.SimpleNamespace(name="SOC 2")}, checks={}, sqlchecks={}, controls={})
+    store = types.SimpleNamespace(entries=lambda: [_fe(1, 1, dataset="devices")], verify=lambda: [])
+    ctx = types.SimpleNamespace(catalog=catalog, program=types.SimpleNamespace(name="Demo Co", frameworks=["fw"]), store=store)
+    return views.readiness_brief(p, st, ctx, []), st
+
+
+def test_every_requirement_claim_needs_every_requirement_passing(env):
+    # 1999 of 2000 pass: the stored readiness rounds to 100.0, but one requirement is failing
+    b, st = _flat_brief(env, ["pass"] * 1999 + ["fail"])
+    assert st["frameworks"]["fw"]["readiness"] == 100.0                        # the rounding this test guards against
+    assert "every" not in b["headline"] and b["headline"] == "Demo Co is 99% of the way to SOC 2."
+    row = b["frameworks"][0]
+    assert row["readiness"] == 99 and (row["passing"], row["total"]) == (1999, 2000)
+    assert b["stand"][0] == "1999 of 2000 SOC 2 requirements have current, passing evidence."
+    # all of them pass: the claim and 100 are made
+    b, _ = _flat_brief(env, ["pass"] * 2000)
+    assert b["headline"] == "Demo Co has current, passing evidence for every SOC 2 requirement."
+    assert b["frameworks"][0]["readiness"] == 100
+    # excluded requirements are not counted; nothing applicable is not 'every'
+    b, _ = _flat_brief(env, ["pass"] * 3 + ["excluded"])
+    assert "every" in b["headline"] and b["frameworks"][0]["total"] == 3
+    b, _ = _flat_brief(env, ["excluded"] * 2)
+    assert "every" not in b["headline"] and b["frameworks"][0]["readiness"] == 0
+
+
+def test_other_framework_stand_and_trend_do_not_round_up_to_100(env):
+    pts = [{"at": "2026-12-01T02:00:00+00:00", "readiness": {"fw": 98.0}}]
+    now = datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc)
+    assert views.trend_change(pts, "fw", 100.0, now, False) == "Up 1 point since 1 Dec"       # 99, not 100
+    assert views.trend_change(pts, "fw", 100.0, now, True) == "Up 2 points since 1 Dec"
+
+
+def test_unmapped_requirements_have_their_own_legend_mark_and_words(env):
+    from trustportal import web
+    b, _ = _flat_brief(env, ["pass", "unmapped", "unmapped", "stale"])
+    counts = {c["token"]: c for c in b["frameworks"][0]["counts"]}
+    assert counts["unmapped"]["n"] == 2 and counts["unmapped"]["word"] == "not mapped"
+    assert [s["cls"] for s in b["frameworks"][0]["bar"]] == ["pass", "stale", "unmapped"]        # the grey bar segment
+    out = web.templates.env.from_string(
+        '{% from "macros.html" import mark, status %}{{ mark("unmapped") }}|{{ status("unmapped") }}|{{ mark("stale") }}'
+    ).render()
+    mark, status, stale = out.split("|")
+    assert 'class="mk unmapped"' in mark and "stale" not in mark
+    assert "Not mapped" in status and 'class="status unmapped"' in status and 'class="mk unmapped"' in status
+    assert 'class="mk stale"' in stale
+
+
+def test_readings_in_the_trend_window_are_listed_with_labelled_ends(env):
+    def pt(at, v, w=0.0):
+        return {"at": at, "readiness": {"soc2-2017": v, "iso27001-2022": w}}
+    pts = [pt("2026-10-30T02:00:00+00:00", 5.0),            # 46 days before the clock: outside the window
+           pt("2026-11-16T02:00:00+00:00", 34.0), pt("2026-12-01T10:00:00+00:00", 36.4), pt("2026-12-10T02:00:00+00:00", 38.0),
+           pt("2026-12-15T09:00:00+00:00", 40.0),           # the present, not a past reading
+           {"at": "garbage", "readiness": {"soc2-2017": 1.0}}]
+    b, *_ = _brief(env, [], trend=pts)
+    soc = b["frameworks"][0]
+    assert [(r["when"], r["pct"], r["label"]) for r in soc["readings"]] == [
+        ("16 Nov, 02:00", 34, "Oldest"), ("1 Dec, 10:00", 36, ""), ("10 Dec, 02:00", 38, "Newest")]
+    assert all(r["iso"].startswith("2026-") for r in soc["readings"])
+    assert soc["trend"].endswith("since 16 Nov")                                    # the line and the table agree on the start
+    assert len(b["frameworks"][1]["readings"]) == 3
+    one, *_ = _brief(env, [], trend=[pt("2026-12-10T02:00:00+00:00", 38.0)])
+    assert [r["label"] for r in one["frameworks"][0]["readings"]] == ["Oldest and newest"]
+    old, *_ = _brief(env, [], trend=pts[:1])                                         # only older history: no readings
+    assert old["frameworks"][0]["readings"] == [] and old["frameworks"][0]["trend"] == "No reading in the last 30 days"
+    none, *_ = _brief(env, [])
+    assert none["frameworks"][0]["readings"] == []
+
+
+# ------------------------------------------------------------------ chain verification is cached per evidence store
+def _real_brief(env):
+    p = env.portal
+    c = p.ctx()
+    return views.readiness_brief(p, compute(c.catalog, c.program, c.store.entries(), now=p.now()), c, [])
+
+
+def _clock_at(env, h, m=0):
+    env.portal._clock = lambda: datetime(2026, 12, 15, h, m, tzinfo=timezone.utc)
+
+
+def _count_verify(monkeypatch, result=None):
+    calls, real = [], EvidenceStore.verify
+
+    def counting(self):
+        calls.append(1)
+        return real(self) if result is None else list(result)
+    monkeypatch.setattr(EvidenceStore, "verify", counting)
+    return calls
+
+
+def _bump(path, ns=1_000_000):
+    s = path.stat()
+    os.utime(path, ns=(s.st_atime_ns, s.st_mtime_ns + ns))
+
+
+def _add(env, name="d.json"):
+    return env.portal.ctx().store.add_bytes(b"{}", name=name, meta={"source": "portal", "dataset": "devices"},
+                                            now=datetime(2026, 12, 14, 8, 0, tzinfo=timezone.utc))
+
+
+def test_chain_verify_runs_once_until_the_store_changes(env, monkeypatch):
+    _add(env)
+    store = env.portal.ctx().store
+    calls = _count_verify(monkeypatch)
+    _clock_at(env, 9, 0)
+    first = _real_brief(env)["chain"]
+    assert len(calls) == 1 and first["ok"] and "verified at 09:00 UTC." in first["sentence"]
+    _clock_at(env, 9, 20)
+    again = _real_brief(env)["chain"]
+    assert len(calls) == 1                                                  # unchanged store: no second verify
+    assert again == first and "verified at 09:00 UTC." in again["sentence"]  # the sentence keeps the time of the real check
+    _add(env, "e.json")                                                     # an appended entry invalidates
+    third = _real_brief(env)["chain"]
+    assert len(calls) == 2 and third["entries"] == 2 and "verified at 09:20 UTC." in third["sentence"]
+    _real_brief(env)
+    assert len(calls) == 2
+    _bump(store.manifest)                                                   # any change to the manifest invalidates
+    _real_brief(env)
+    assert len(calls) == 3
+    _bump(store.root / "files")                                             # a file added to or removed from files/
+    _real_brief(env)
+    assert len(calls) == 4
+    _real_brief(env)
+    assert len(calls) == 4
+
+
+def test_a_failed_verify_is_cached_too_and_invalidated_by_change(env, monkeypatch):
+    _add(env)
+    store = env.portal.ctx().store
+    calls = _count_verify(monkeypatch, ["EV-000001: entry modified"])
+    _clock_at(env, 9, 0)
+    bad = _real_brief(env)["chain"]
+    _clock_at(env, 9, 30)
+    again = _real_brief(env)["chain"]
+    assert len(calls) == 1 and again == bad
+    assert not bad["ok"] and "did not verify" in bad["sentence"] and "1 problem found at 09:00 UTC" in bad["sentence"]
+    _bump(store.manifest)
+    _real_brief(env)
+    assert len(calls) == 2
+
+
+def test_a_tampered_manifest_is_found_not_hidden_by_the_cache(env):
+    _add(env)
+    store = env.portal.ctx().store
+    assert _real_brief(env)["chain"]["ok"] is True
+    store.manifest.write_text(store.manifest.read_text(encoding="utf-8").replace("devices", "devicez", 1), encoding="utf-8", newline="\n")
+    _bump(store.manifest)                                                   # same size, new mtime
+    assert _real_brief(env)["chain"]["ok"] is False
+
+
+def test_chain_cache_is_per_store_bounded_and_expires(env, monkeypatch, tmp_path):
+    _add(env)
+    calls = _count_verify(monkeypatch)
+    _real_brief(env)
+    other = tmp_path / "other"
+    shutil.copytree(env.dir, other)
+    now = datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc)
+    views._chain(types.SimpleNamespace(store=EvidenceStore(other)), [], now)
+    assert len(calls) == 2                                                  # a second store is verified on its own
+    views._chain(types.SimpleNamespace(store=EvidenceStore(other)), [], now)
+    assert len(calls) == 2
+    # the cache stays small
+    for i in range(views._CHAIN_CACHE_MAX + 10):
+        d = tmp_path / f"s{i}"
+        (d / "files").mkdir(parents=True)
+        (d / "manifest.jsonl").write_text("", encoding="utf-8")
+        views._chain(types.SimpleNamespace(store=types.SimpleNamespace(
+            manifest=d / "manifest.jsonl", root=d, verify=lambda: [], entries=lambda: [])), [], now)
+    assert len(views._CHAIN_CACHE) <= views._CHAIN_CACHE_MAX
+    # an old result is not trusted forever: files edited in place do not move the directory's mtime
+    views._CHAIN_CACHE.clear()
+    clock = [1000.0]
+    monkeypatch.setattr(views, "_mono", lambda: clock[0])
+    _real_brief(env)
+    n = len(calls)
+    clock[0] += views.CHAIN_CACHE_SECONDS - 1
+    _real_brief(env)
+    assert len(calls) == n
+    clock[0] += 2
+    _real_brief(env)
+    assert len(calls) == n + 1
+
+
+def test_a_store_without_files_to_stat_is_verified_every_time(env, monkeypatch):
+    n = []
+    store = types.SimpleNamespace(entries=lambda: [], verify=lambda: n.append(1) or [])      # no manifest path to fingerprint
+    ctx = types.SimpleNamespace(store=store)
+    now = datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc)
+    views._chain(ctx, [], now)
+    views._chain(ctx, [], now)
+    assert len(n) == 2 and not views._CHAIN_CACHE
+
+
+def test_verified_at_names_the_day_when_it_is_not_today(env, monkeypatch):
+    _add(env)
+    _count_verify(monkeypatch)
+    _clock_at(env, 9, 0)
+    _real_brief(env)
+    env.portal._clock = lambda: datetime(2026, 12, 16, 7, 5, tzinfo=timezone.utc)
+    assert "verified at 09:00 UTC on 15 Dec." in _real_brief(env)["chain"]["sentence"]
+
+
+def test_readiness_brief_uses_the_entries_it_is_given(env):
+    _clock(env)
+    p = env.portal
+    entries = [_fe(1, 1, dataset="devices"), _bfail(2, 2)]
+    c = p.ctx()
+    st = compute(c.catalog, c.program, entries, now=p.now())
+    def boom():
+        raise AssertionError("the manifest was parsed again")
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=c.program, store=types.SimpleNamespace(entries=boom, verify=lambda: []))
+    b = views.readiness_brief(p, st, ctx, [], entries)
+    assert b["entries"] == 2 and b["chain"]["entries"] == 2 and len(b["findings"]) == 1
+
+
+# ------------------------------------------------------------------ a damaged manifest line
+def test_damaged_manifest_line_is_found_by_number(env):
+    _add(env)
+    _add(env, "e.json")
+    m = env.portal.ctx().store.manifest
+    lines = m.read_text(encoding="utf-8").splitlines()
+    m.write_text("\n".join([lines[0], "", "{not json", lines[1]]) + "\n", encoding="utf-8", newline="\n")
+    assert views.damaged_manifest_line(env.portal.ctx().store) == 3          # counted in the file, blank lines included
+    m.write_text(lines[0] + "\n[1, 2]\n", encoding="utf-8", newline="\n")
+    assert views.damaged_manifest_line(env.portal.ctx().store) == 2          # valid JSON, but not an entry
+    m.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    assert views.damaged_manifest_line(env.portal.ctx().store) is None
+    m.unlink()
+    assert views.damaged_manifest_line(env.portal.ctx().store) is None
+
+
+def test_unreadable_store_brief_says_so_and_fails_the_stamp(env):
+    _clock(env)
+    b = views.unreadable_brief(env.portal, env.portal.ctx(), 3)
+    assert b["headline"] == "The evidence store for Demo Portal Co could not be read."
+    c = b["chain"]
+    assert c["ok"] is False and c["unreadable"] is True and c["sentence"] == "The evidence store could not be read: line 3 is damaged."
+    assert b["frameworks"] == [] and b["findings"] == [] and b["notes"] == [] and "evidence" in b["sections"]

@@ -79,9 +79,10 @@ main:focus { outline: none; }
 .mk.manual { background: var(--manual); transform: rotate(45deg) scale(.78); }
 .mk.hollow { width: 9px; height: 9px; margin: 1px; box-shadow: inset 0 0 0 1.5px var(--stale); }       /* a small hollow square: not due yet */
 .mk.error { background: var(--fail); clip-path: polygon(evenodd, 50% 0, 100% 100%, 0 100%, 50% 0, 50% 36%, 26% 82%, 74% 82%, 50% 36%); }
+.mk.unmapped { height: 5px; margin: 3px 0; border-radius: 1px; background: var(--rule-2); box-shadow: inset 0 0 0 1px var(--ink-3); }      /* a flat grey dash, like its bar segment: not stale's hatched circle */
 .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
 .status.pass, .status.approved { color: var(--pass); } .status.fail, .status.error { color: var(--fail); }
-.status.no-evidence, .status.pending { color: var(--need); } .status.stale { color: var(--stale); } .status.manual { color: var(--manual); }
+.status.no-evidence, .status.pending { color: var(--need); } .status.stale { color: var(--stale); } .status.manual { color: var(--manual); } .status.unmapped { color: var(--ink-3); }
 
 /* ---------- masthead ---------- */
 .mast { background: var(--sheet); border-bottom: 1px solid var(--rule); }
@@ -200,6 +201,13 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .counts span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .trend { color: var(--ink-3); white-space: nowrap; }
 .trend b { color: var(--pass); font-weight: 600; } .trend b.dn { color: var(--fail); }
+.readings { font-size: 14px; color: var(--ink-2); }
+.readings summary { width: fit-content; cursor: pointer; color: var(--ink-3); }
+.readings[open] summary { margin-bottom: 4px; }
+.readings table { width: 100%; max-width: 440px; border-collapse: collapse; font-size: 14px; }
+.readings th, .readings td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--rule); font-variant-numeric: lining-nums tabular-nums; }
+.readings th { font-size: 13px; font-weight: 600; color: var(--ink-3); border-bottom-color: var(--ink); }
+.readings td:last-child { color: var(--ink-3); white-space: nowrap; }
 
 /* ---------- readiness: findings ---------- */
 .finding { display: grid; grid-template-columns: 48px minmax(0, 1fr); padding: 28px 0; border-bottom: 1px solid var(--rule); }
