@@ -8,7 +8,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from markupsafe import Markup
@@ -262,16 +262,23 @@ def _fold(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
+def _md_literal(text: str) -> str:
+    """`text` as markdown that renders as exactly that text: line breaks become spaces and every ASCII punctuation
+    character is backslash-escaped, so a client name can open no link, heading, list, emphasis or HTML."""
+    return re.sub(r"([!-/:-@\[-`{-~])", r"\\\1", re.sub(r"\s*[\r\n]+\s*", " ", text))
+
+
 def reading_body(body: str, title: str, company: str) -> Markup:
-    """HTML for a policy or course body, ready for the reading column: {{COMPANY}} filled in, a leading heading that
-    repeats the page's title dropped (equal to it or contained in it, ignoring case and spacing) and every other <h1>
+    """HTML for a policy or course body, ready for the reading column: {{COMPANY}} filled in (as literal text, never
+    markdown), a leading heading that repeats the page's title dropped (equal to it, or the start of it when it has
+    at least two words, ignoring case and spacing; '# Policy' under 'Information Security Policy' stays) and every other <h1>
     demoted to <h2>, so the page keeps its one <h1> however the heading was written (ATX, indented, setext, in a
     quote or a list). Parsed and rendered with the portal's markdown-it setup (web.md_parse / md_render): raw HTML in
     the source stays escaped text."""
-    tokens = md_parse(body.replace("{{COMPANY}}", company))
+    tokens = md_parse(body.replace("{{COMPANY}}", _md_literal(company)))
     if len(tokens) >= 3 and tokens[0].type == "heading_open":
-        heading = _fold(_plain_text(tokens[1]))
-        if heading and heading in _fold(title):
+        heading, full = _fold(_plain_text(tokens[1])), _fold(title)
+        if heading and (heading == full or (len(heading.split()) >= 2 and full.startswith(heading))):
             tokens = tokens[3:]
     for t in tokens:
         if t.type in ("heading_open", "heading_close") and t.tag == "h1":
@@ -375,24 +382,31 @@ class _Evidence:
         return {"id": last["id"], "collected_at": last["collected_at"]} if last else None
 
 
-def _run_start(entries: list[dict]) -> str | None:
-    """When the trailing run of non-pass results in `entries` (oldest first) began; None if the last one passed."""
-    start = None
+def _trailing_run(entries: list[dict]) -> list[dict]:
+    """The trailing run of non-pass results in `entries` (oldest first): everything after the last pass; empty when
+    the last one passed."""
+    run: list[dict] = []
     for e in entries:
         if e.get("result") == "pass":
-            start = None
-        elif start is None:
-            start = e["collected_at"]
-    return start
+            run = []
+        else:
+            run.append(e)
+    return run
 
 
 def _failing_since(ctl, ev: _Evidence, st_ctl: dict, ctx) -> str | None:
-    """Earliest start of the failing run, among what status.py currently judges as failing for this control: its
+    """When the control's failing run began (see _failing_runs); None when nothing automated is failing."""
+    starts = [run[0]["collected_at"] for run in _failing_runs(ctl, ev, st_ctl, ctx)]
+    return min(starts) if starts else None
+
+
+def _failing_runs(ctl, ev: _Evidence, st_ctl: dict, ctx) -> list[list[dict]]:
+    """The failing runs (oldest entry first) among what status.py currently judges as failing for this control: its
     automated specs whose status is fail or error. An SQL check is judged over all its entries; a CLI check per
     zone, and only in the zones that fail now (so a zone outside the program, or one where the check is n/a, never
-    counts). Runs are tracked per (check, zone), one check's pass never restarts another's clock. None when nothing
+    counts). Runs are tracked per (check, zone), one check's pass never restarts another's clock. Empty when nothing
     automated is failing. Timestamps are UTC ISO strings written by one code path: they sort as times."""
-    starts: list[str] = []
+    runs: list[list[dict]] = []
     for spec in ctl.evidence:
         if spec.kind == "manual" or not spec.check:
             continue
@@ -409,8 +423,8 @@ def _failing_since(ctl, ev: _Evidence, st_ctl: dict, ctx) -> str | None:
                          if ctx.catalog.check_applicable(spec.check, {k for k, v in systems.model_dump().items() if v})}
             failing = {z for z, v in zones.items() if v in _FAILING}
             groups = [[e for e in entries if e.get("zone", "main") == z] for z in failing]
-        starts += [t for g in groups if (t := _run_start(g))]
-    return min(starts) if starts else None
+        runs += [run for g in groups if (run := _trailing_run(g))]
+    return runs
 
 
 def sort_owner_rows(rows: list[dict]) -> list[dict]:
@@ -486,6 +500,273 @@ def owner_headline(rows: list[dict], role: str) -> str:
         return f"All {n} of your controls need attention." if mine == "your" else f"All {n} controls need attention."
     word = _WORDS[bad].capitalize() if bad < 10 else str(bad)
     return f"{word} of {mine} {n} controls {'needs' if bad == 1 else 'need'} attention."
+
+
+# ------------------------------------------------------------------ admin: readiness brief
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+           "November", "December")
+_FRACTIONS = ((22, 28, "a quarter"), (30, 36, "a third"), (63, 70, "two thirds"), (72, 78, "three quarters"))
+# requirement statuses, in the order the bar and the legend show them, with the words the legend uses
+_REQ_WORDS = {"pass": "passing", "manual": "manual", "no-evidence": "need evidence", "stale": "out of date",
+              "error": "could not run", "fail": "failing", "unmapped": "not mapped"}
+_BAR_CLASS = {"no-evidence": "need"}
+_RESULT_WORDS = {"fail": "Failing", "error": "Check could not run", "pass": "Passing"}
+TALLY_MARKS = 100
+TREND_DAYS = 30
+
+
+def _count_word(n: int) -> str:
+    return _WORDS[n].capitalize() if 0 <= n < 10 else str(n)
+
+
+def display_pct(readiness: float) -> int:
+    """Whole-number readiness for display: rounded half up, and never 100 unless every requirement passes."""
+    return 100 if readiness >= 100 else min(99, int(readiness + 0.5))
+
+
+def readiness_headline(client: str, fw: str, readiness: float) -> str:
+    """'Demo Co is a third of the way to SOC 2.' Fixed wording by whole-number readiness (22-28 a quarter, 30-36 a
+    third, 47-53 halfway, 63-70 two thirds, 72-78 three quarters, otherwise 'N% of the way'); the claim of evidence
+    for every requirement is made only at exactly 100%."""
+    if readiness >= 100:
+        return f"{client} has current, passing evidence for every {fw} requirement."
+    n = display_pct(readiness)
+    if 47 <= n <= 53:
+        return f"{client} is halfway to {fw}."
+    phrase = next((w for lo, hi, w in _FRACTIONS if lo <= n <= hi), f"{n}%")
+    return f"{client} is {phrase} of the way to {fw}."
+
+
+def failing_sentence(n: int) -> str:
+    if n <= 0:
+        return "None are failing."
+    return f"{_count_word(n)} {'control is' if n == 1 else 'controls are'} failing."
+
+
+def _utc(value) -> datetime | None:
+    try:
+        d = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+
+
+def _when(value) -> str:
+    """'4 Dec, 08:00' (UTC) from an entry's collected_at; '' when it is not a time."""
+    d = _utc(value)
+    return f"{d.day} {_MON[d.month - 1]}, {d:%H:%M}" if d else ""
+
+
+def trend_change(points: list[dict], fw: str, readiness: float, now: datetime) -> str:
+    """Change in whole points against the oldest reading of `fw` within the last 30 days (and before `now`):
+    'Up 6 points since 14 Nov'. 'No history yet' without any earlier reading, 'No reading in the last 30 days' when
+    there is history but none usable. `points` is admin.readiness_trend's output."""
+    seen, usable = False, []
+    for pt in points:
+        at = _utc(pt.get("at"))
+        if at is None or at >= now:
+            continue
+        seen = True
+        v = (pt.get("readiness") or {}).get(fw)
+        if v is not None and at >= now - timedelta(days=TREND_DAYS):
+            usable.append((at, v))
+    if not seen:
+        return "No history yet"
+    if not usable:
+        return f"No reading in the last {TREND_DAYS} days"
+    at, v = min(usable, key=lambda t: t[0])
+    since = date_text(at)
+    delta = display_pct(readiness) - display_pct(v)
+    if delta == 0:
+        return f"No change since {since}"
+    return f"{'Up' if delta > 0 else 'Down'} {abs(delta)} point{'' if abs(delta) == 1 else 's'} since {since}"
+
+
+def _framework_rows(st: dict, ctx, trend: list[dict], now: datetime) -> list[dict]:
+    rows = []
+    for fw in ctx.program.frameworks:
+        f = st["frameworks"].get(fw)
+        if f is None:
+            continue
+        name = ctx.catalog.frameworks[fw].name
+        applicable = [r["status"] for r in f["requirements"].values() if r["status"] != "excluded"]
+        total = len(applicable)
+        counts = [{"token": t, "n": applicable.count(t), "word": w} for t, w in _REQ_WORDS.items() if t in applicable]
+        counts += [{"token": t, "n": applicable.count(t), "word": t} for t in sorted(set(applicable) - set(_REQ_WORDS))]
+        bar = [{"cls": _BAR_CLASS.get(c["token"], c["token"]), "flex": f"f{min(100, max(1, round(100 * c['n'] / total)))}"}
+               for c in counts]
+        rows.append({"id": fw, "name": name, "scope": f"{total} requirement{'' if total == 1 else 's'}",
+                     "pct": f["readiness"], "readiness": display_pct(f["readiness"]), "total": total,
+                     "passing": applicable.count("pass"), "counts": counts, "bar": bar,
+                     "label": f"{name}: " + (", ".join(f"{c['n']} {c['word']}" for c in counts) or "no requirements"),
+                     "trend": trend_change(trend, fw, f["readiness"], now)})
+    return rows
+
+
+def _findings(st: dict, ctx, ev: _Evidence) -> list[dict]:
+    """Failing (fail or error) controls, the one failing longest first (no date: last, then by id), with the control's
+    own title and statement from the catalog, the first and the latest failing evidence entry."""
+    out = []
+    for cid, sc in st["controls"].items():
+        if sc["status"] not in _FAILING:
+            continue
+        ctl = ctx.catalog.controls[cid]
+        runs = _failing_runs(ctl, ev, sc, ctx)
+        first = min((r[0] for r in runs), key=lambda e: (e["collected_at"], e["seq"]), default=None)
+        latest = max((r[-1] for r in runs), key=lambda e: e["seq"], default=None)
+        out.append({"id": cid, "title": ctl.title, "statement": ctl.statement, "owner_role": ctl.owner_role,
+                    "status": sc["status"], "first_failed": first["collected_at"] if first else None,
+                    "since": date_text(first["collected_at"]) if first else "", "_cite": (latest, first), "notes": []})
+    out.sort(key=lambda f: (f["first_failed"] is None, f["first_failed"] or "", f["id"]))
+    for i, f in enumerate(out, 1):
+        f["no"] = i
+    return out
+
+
+def _note(n: int, e: dict) -> dict:
+    what = e.get("method") or e.get("note") or e.get("check") or e["id"]
+    h = str(e.get("entry_hash") or "")[:8]
+    result = str(e.get("result", "pass" if e.get("check") is None else "error"))
+    return {"n": n, "when": _when(e["collected_at"]), "what": str(what)[:160], "entry_id": e["id"], "hash": h,
+            "result": result, "word": _RESULT_WORDS.get(result, result)}
+
+
+def _cite(findings: list[dict]) -> list[dict]:
+    """Number the evidence notes in order of first citation: each finding cites its latest failing entry, then its
+    first failing entry when that is a different one. An entry cited twice keeps its number."""
+    numbers: dict[str, int] = {}
+    notes: list[dict] = []
+    for f in findings:
+        for e in f.pop("_cite"):
+            if e is None:
+                continue
+            n = numbers.get(e["id"])
+            if n is None:
+                n = numbers[e["id"]] = len(notes) + 1
+                notes.append(_note(n, e))
+            if n not in f["notes"]:
+                f["notes"].append(n)
+    return notes
+
+
+def _chain(ctx, entries: list[dict], now: datetime) -> dict:
+    problems = ctx.store.verify()
+    n = len(entries)
+    noun = "entry" if n == 1 else "entries"
+    when = f"{now:%H:%M} UTC"
+    head = str(entries[-1].get("entry_hash") or "")[:8] if entries else ""
+    if not problems:
+        word = "intact"
+        sentence = f"The evidence chain is intact: {n} {noun}, each sealed to the one before it, verified at {when}."
+    else:
+        k = len(problems)
+        word = "did not verify"
+        sentence = (f"The evidence chain did not verify: {k} problem{'' if k == 1 else 's'} found at {when}. "
+                    f"The first is {str(problems[0])[:200]}. Do not rely on this evidence until the cause is found.")
+    return {"ok": not problems, "entries": n, "head": head, "problems": len(problems), "word": word,
+            "sentence": sentence, "when": when}
+
+
+def _tally(p: Portal) -> tuple[dict | None, str]:
+    """Staff (active employee, owner, admin) who acknowledged every current approved policy in its current version.
+    (tally, note): no tally, and a short note, when there is nothing to acknowledge or nobody to count."""
+    need = {(x["id"], x["version"]) for x in content.policies(p).values() if x["approved"]}
+    if not need:
+        return None, "No policy has been approved yet, so there is nothing for staff to acknowledge."
+    staff = [u for u in p.list_users() if u["role"] in _TASK_ROLES and p.user_active(u)]
+    if not staff:
+        return None, "No staff have been added yet."
+    acked: dict[int, set] = {}
+    for r in p.db.q("SELECT user_id, policy_id, version FROM policy_acks"):
+        acked.setdefault(r["user_id"], set()).add((r["policy_id"], r["version"]))
+    n = len(staff)
+    done = sum(1 for u in staff if need <= acked.get(u["id"], set()))
+    if n <= TALLY_MARKS:
+        marks = [True] * done + [False] * (n - done)
+    else:                                       # one mark per person up to 100, then each mark stands for several
+        k = round(TALLY_MARKS * done / n)
+        k = max(1, k) if done else k
+        k = min(TALLY_MARKS - 1, k) if done < n else TALLY_MARKS
+        marks = [True] * k + [False] * (TALLY_MARKS - k)
+    pending = n - done
+    label = f"{done} of {n} staff have acknowledged every current policy"
+    note = ("Everyone on staff has acknowledged every current policy." if not pending else
+            f"{label}. {_count_word(pending)} still {'has' if pending == 1 else 'have'} at least one to read.")
+    return {"staff": n, "acknowledged": done, "pending": pending, "marks": marks, "label": label, "note": note}, ""
+
+
+def readiness_brief(p: Portal, st: dict, ctx, trend: list[dict]) -> dict:
+    """Everything the admin readiness brief shows, built from trustkit's compute() output `st`, the evidence chain
+    and the portal database. Read-only. Wording is fixed by rules and every number is counted from the data: the
+    headline names the programme's first framework, the stand counts its requirements (readiness is the share of
+    applicable requirements with passing evidence) and the failing controls, findings are the failing controls with
+    the evidence entries they cite, the chain line comes from the evidence store's own verification."""
+    client = ctx.program.name
+    entries = ctx.store.entries()
+    now = _utc(st["generated_at"]) or p.now()
+    fws = _framework_rows(st, ctx, trend, now)
+    ev = _Evidence(entries)
+    findings = _findings(st, ctx, ev)
+    notes = _cite(findings)
+    chain = _chain(ctx, entries, now)
+    people, people_note = _tally(p)
+    empty = not entries
+
+    stand: list[str] = []
+    steps: list[dict] = []
+    if not fws:
+        headline = f"No framework is in scope for {client}."
+    elif empty:
+        headline = f"No evidence has been collected for {client} yet."
+        steps = [{"href": "/owner", "label": "Open My controls",
+                  "text": "Owners add evidence for manual controls here; each file becomes a numbered entry in the evidence record."},
+                 {"href": "/admin/users", "label": "Add people",
+                  "text": "Give each control owner a sign-in and the owner roles they look after."}]
+    else:
+        first = fws[0]
+        headline = readiness_headline(client, first["name"], first["pct"])
+        stand = [f"{first['passing']} of {first['total']} {first['name']} "
+                 f"requirement{' has' if first['total'] == 1 else 's have'} current, passing evidence.",
+                 failing_sentence(len(findings))]
+        others = [f"{f['name']} is at {f['readiness']}%" for f in fws[1:]]
+        if others:
+            stand.append((", ".join(others[:-1]) + " and " + others[-1] if len(others) > 1 else others[0]) + ".")
+
+    sections = ["summary", "fw"] + ([] if empty else ["findings", "evidence"]) + (["people"] if people else [])
+    return {"client": client, "dateline": f"Readiness brief, {_WEEKDAYS[now.weekday()]} {now.day} {_MONTHS[now.month - 1]} "
+                                          f"{now.year}, computed at {now:%H:%M} UTC",
+            "generated": f"{now:%H:%M} UTC on {date_text(now, True)}", "headline": headline, "stand": stand,
+            "failing": len(findings), "empty": empty, "steps": steps, "sections": sections, "frameworks": fws,
+            "findings": findings, "notes": notes, "chain": chain, "entries": len(entries), "people": people,
+            "people_note": people_note}
+
+
+AUDIT_ROWS_SHOWN = 300
+
+
+def audit_view(p: Portal) -> dict:
+    """The audit log page: the portal log's own hash-chain check first, then the newest entries (newest first).
+    Actors stay what they are today (a user id, or 'system'); never an email address. Read-only."""
+    all_rows = p.audit_rows()
+    problems = p.audit_verify()
+    now = p.now()
+    n = len(all_rows)
+    when = f"{now:%H:%M} UTC"
+    if problems:
+        k = len(problems)
+        sentence = (f"The audit log did not verify: {k} problem{'' if k == 1 else 's'} found at {when}. "
+                    f"The first is {str(problems[0])[:200]}.")
+    elif n == 0:
+        sentence = "The audit log is empty, so there is nothing to verify yet."
+    else:
+        sentence = (f"The audit log is intact: {n} {'entry' if n == 1 else 'entries'}, each sealed to the one before it, "
+                    f"verified at {when}.")
+    rows = [{"iso": r["ts"], "when": (f"{_utc(r['ts']):%d %b %Y, %H:%M:%S}".lstrip("0") if _utc(r["ts"]) else str(r["ts"])),
+             "actor": r["actor_user_id"] if r["actor_user_id"] is not None else "system",
+             "action": r["action"], "object": r["object_id"]} for r in all_rows[-AUDIT_ROWS_SHOWN:][::-1]]
+    return {"ok": not problems, "problems": len(problems), "entries": n, "sentence": sentence, "rows": rows,
+            "shown": len(rows), "limit": AUDIT_ROWS_SHOWN}
 
 
 # ------------------------------------------------------------------ navigation (masthead and menu)

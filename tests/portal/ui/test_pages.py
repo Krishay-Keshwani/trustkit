@@ -522,3 +522,59 @@ def test_staff_pages(page):
         for f in (store.root / "files").glob("*"):
             if f.name not in known:
                 f.unlink()
+
+
+# ---------------------------------------------------------------------------------------------- admin: readiness brief, audit log
+def test_admin_brief_and_audit(page):
+    """The readiness brief with one failing automated check among passing evidence, then the audit log."""
+    from trustkit.evidence import EvidenceStore
+    srv = page.ui_server
+    store = EvidenceStore(srv.client_dir)
+    manifest = store.manifest
+    before = manifest.read_bytes() if manifest.exists() else b""
+    known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
+    now = datetime.now(timezone.utc)
+    try:
+        store.add_bytes(b"{}", name="devices.jsonl", now=now - timedelta(days=6), meta={"source": "portal", "dataset": "devices"})
+        for days in (4, 1):
+            store.add_bytes(b'{"exception_count": 1}', name="sql.devices.unencrypted.json", now=now - timedelta(days=days),
+                            meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "fail"})
+        store.add_bytes(b'{"exception_count": 0}', name="sql.devices.inactive.json", now=now - timedelta(days=2),
+                        meta={"source": "sql", "check": "sql.devices.inactive", "result": "pass"})
+        signed_in(page, "admin")
+        page.goto("/admin")
+        assert page.locator("h1").count() == 1 and "of the way to" in page.locator("h1").inner_text()
+        assert page.locator(".dateline").inner_text().startswith("Readiness brief, ")
+        index = page.locator("nav.index a")
+        assert index.all_inner_texts()[:4] == ["Summary", "Frameworks", "Findings", "Evidence"]
+        for href in index.evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            assert page.locator(href).count() == 1, href
+        assert page.locator(".fw").count() >= 1 and page.locator(".fwbar[role=img]").first.get_attribute("aria-label")
+        assert page.locator("article.finding").count() == 1
+        assert page.locator("article.finding a[href='/owner#END-01']").count() == 1
+        # a footnote lands on its evidence note, which the page highlights with :target
+        page.locator("article.finding sup a").first.click()
+        target = page.evaluate("document.querySelector('.notes li:target')?.id")
+        assert target and target == page.url.rsplit("#", 1)[1]
+        assert page.locator(".attest .stamp").count() == 1 and "intact" in page.locator(".attest").inner_text()
+        assert page.locator("aside.margin .ledger li").count() >= 1
+        assert page.locator(".colophon").inner_text().count("not an audit opinion") == 1
+        check_page(page, "admin-brief")
+
+        page.goto("/admin/audit")
+        assert page.locator("h1").count() == 1
+        first_table = page.evaluate("""() => { const t = document.querySelector('table.log'), s = document.querySelector('.attest');
+            return !!(s.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING); }""")
+        assert first_table and "audit log is intact" in page.locator(".attest").inner_text()
+        assert page.locator("table.log tbody tr").count() >= 1
+        assert page.locator("table.log th").all_inner_texts() == ["Time", "Actor", "Action", "Object"]
+        page.set_viewport_size({"width": 390, "height": 844})                       # rows stack below 768px
+        assert page.evaluate("getComputedStyle(document.querySelector('table.log tbody tr')).display") == "block"
+        assert page.evaluate("getComputedStyle(document.querySelector('table.log td')).display") == "grid"
+        page.set_viewport_size({"width": 1440, "height": 900})
+        check_page(page, "admin-audit")
+    finally:
+        manifest.write_bytes(before)                      # leave the shared client as it was found
+        for f in (store.root / "files").glob("*"):
+            if f.name not in known:
+                f.unlink()

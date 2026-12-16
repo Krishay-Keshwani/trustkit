@@ -1,4 +1,6 @@
 """Read-only view models: open/done tasks, headline, nav counts."""
+import hashlib
+import re
 import types
 from datetime import date, datetime, timezone
 
@@ -517,6 +519,26 @@ def test_reading_body_keeps_one_h1_and_fills_company():
     assert "<h2>Overview</h2>" in views.reading_body("# Overview\n\ntext", "Real title", "X")
 
 
+def test_reading_body_drops_only_a_heading_that_repeats_the_title():
+    rb = views.reading_body
+    assert "<h2>Policy</h2>" in rb("# Policy\n\ntext", "Information Security Policy", "X")          # a one-word fragment stays
+    assert "<h2>A</h2>" in rb("# A\n\ntext", "Information Security Policy", "X")
+    assert "<h2>Information Security</h2>" not in rb("# Information Security\n\ntext", "Information Security Policy", "X")  # >= 2 words, the start of the title
+    assert "Acceptable" not in rb("# Acceptable Use Policy\n\ntext", "Acceptable Use Policy (AUP) v2", "X")
+    assert "Policy" not in rb("# policy\n\ntext", "POLICY", "X")                                   # equal: dropped
+    assert "Security Policy" in rb("# Security Policy\n\ntext", "Information Security Policy", "X")   # not the start: stays
+    assert "text" in rb("# Policy\n\ntext", "Information Security Policy", "X")
+
+
+def test_reading_body_shows_a_hostile_company_name_as_literal_text():
+    out = views.reading_body("{{COMPANY}} agrees.\n\nSecond.", "T", "[x](https://evil)\n# H")
+    assert "<a " not in out and "<h1" not in out and "<h2" not in out and "<p>" in out
+    assert "[x](https://evil) # H agrees." in out
+    assert "&lt;b&gt;" in views.reading_body("{{COMPANY}}", "T", "<b>*x*_y_`z`") and "<b>" not in views.reading_body("{{COMPANY}}", "T", "<b>")
+    assert "<em>" not in views.reading_body("{{COMPANY}}", "T", "*x*") and "<li>" not in views.reading_body("{{COMPANY}} x", "T", "- a")
+    assert "Smith &amp; Sons, Inc." in views.reading_body("{{COMPANY}}", "T", "Smith & Sons, Inc.")
+
+
 def test_reading_body_leaves_no_h1_however_the_heading_is_written():
     for src in ("para\n\n  # x\n", "para\n\nx\n===\n", "para\n\n> # x\n", "para\n\n- # x\n", "para\n\n1. # x\n",
                 "# x\n", "  # x\n", "x\n===\n", "> # x\n", "- # x\n", "para\n\n# *x*\n", "para\n\n# x #\n"):
@@ -552,3 +574,254 @@ def test_owner_headline_rules():
     assert views.owner_headline([{"status": "fail"}, {"status": "no-evidence"}], "owner") == "All 2 of your controls need attention."
     assert views.owner_headline([{"status": "no-evidence"}] * 12, "admin") == "All 12 controls need attention."
     assert views.owner_headline([{"status": "pass"}, {"status": "excluded"}], "owner") == "None of your 2 controls needs attention."
+
+
+# ------------------------------------------------------------------ readiness brief (admin)
+
+def _fe(seq, day, hh=8, **kw):
+    """An evidence entry as the store writes it (id, seq, time and a hash), at `day` December 2026, `hh`:00 UTC."""
+    e = {"seq": seq, "id": f"EV-{seq:06d}", "collected_at": f"2026-12-{day:02d}T{hh:02d}:00:00+00:00", **kw}
+    e["entry_hash"] = hashlib.sha256(f"{seq}{kw}".encode()).hexdigest()
+    return e
+
+
+def _bfail(seq, day, check=A1, result="fail", **kw):
+    return _fe(seq, day, check=check, result=result, source="sql", **kw)
+
+
+def _brief(env, entries, program=None, trend=(), verify=None):
+    """readiness_brief over a hand-built evidence list (the store is replaced; nothing is written)."""
+    _clock(env)
+    p = env.portal
+    c = p.ctx()
+    prog = Program.model_validate({**c.program.model_dump(), **program}) if program else c.program
+    store = types.SimpleNamespace(entries=lambda: entries, verify=verify or (lambda: []))
+    ctx = types.SimpleNamespace(catalog=c.catalog, program=prog, store=store)
+    st = compute(c.catalog, prog, entries, now=p.now())
+    return views.readiness_brief(p, st, ctx, list(trend)), st, ctx
+
+
+def test_readiness_headline_fractions():
+    h = views.readiness_headline
+    third, quarter, half = "Demo Co is a third of the way to SOC 2.", "Demo Co is a quarter of the way to SOC 2.", "Demo Co is halfway to SOC 2."
+    table = [(0, "Demo Co is 0% of the way to SOC 2."), (21, "Demo Co is 21% of the way to SOC 2."),
+             (22, quarter), (25, quarter), (28, quarter), (29, "Demo Co is 29% of the way to SOC 2."),
+             (29.5, third), (30, third), (33.3, third), (36, third), (36.4, third),
+             (36.5, "Demo Co is 37% of the way to SOC 2."), (46, "Demo Co is 46% of the way to SOC 2."),
+             (47, half), (50, half), (53, half), (54, "Demo Co is 54% of the way to SOC 2."),
+             (62, "Demo Co is 62% of the way to SOC 2."), (63, "Demo Co is two thirds of the way to SOC 2."),
+             (66.7, "Demo Co is two thirds of the way to SOC 2."), (70, "Demo Co is two thirds of the way to SOC 2."),
+             (71, "Demo Co is 71% of the way to SOC 2."), (72, "Demo Co is three quarters of the way to SOC 2."),
+             (75, "Demo Co is three quarters of the way to SOC 2."), (78, "Demo Co is three quarters of the way to SOC 2."),
+             (79, "Demo Co is 79% of the way to SOC 2."), (94, "Demo Co is 94% of the way to SOC 2."),
+             (95, "Demo Co is 95% of the way to SOC 2."),
+             # never a claim of "every requirement" short of exactly 100%, and never a rounded-up 100%
+             (99.6, "Demo Co is 99% of the way to SOC 2."),
+             (100, "Demo Co has current, passing evidence for every SOC 2 requirement.")]
+    for pct, want in table:
+        assert h("Demo Co", "SOC 2", pct) == want, pct
+    assert h("Demo Co", "SOC 2", 100.0).count("every") == 1
+
+
+def test_readiness_brief_headline_stand_and_framework_rows(env):
+    entries = [_fe(1, 1, dataset="devices"), _bfail(2, 3), _bfail(3, 5, A2, "pass")]
+    b, st, ctx = _brief(env, entries)
+    soc, iso = b["frameworks"]
+    assert [f["id"] for f in b["frameworks"]] == list(ctx.program.frameworks)
+    pct = st["frameworks"][soc["id"]]["readiness"]
+    assert b["headline"] == views.readiness_headline("Demo Portal Co", soc["name"], pct)
+    reqs = st["frameworks"][soc["id"]]["requirements"]
+    applicable = [r for r in reqs.values() if r["status"] != "excluded"]
+    passing = sum(r["status"] == "pass" for r in applicable)
+    assert b["stand"][0] == f"{passing} of {len(applicable)} {soc['name']} requirements have current, passing evidence."
+    # the bar and the counts add up to the applicable requirements; every flex class is a real class f1..f100
+    assert sum(c["n"] for c in soc["counts"]) == len(applicable) and all(c["n"] > 0 for c in soc["counts"])
+    assert [s["cls"] for s in soc["bar"]] and all(re.fullmatch(r"f(100|[1-9]\d?)", s["flex"]) for s in soc["bar"])
+    assert soc["label"].startswith(f"{soc['name']}: ") and soc["scope"] == f"{len(applicable)} requirements"
+    # the other framework is named with its readiness, as a sentence of the stand; no projection is invented
+    assert f"{iso['name']} is at {iso['readiness']}%." in " ".join(b["stand"])
+    assert "lift" not in " ".join(b["stand"]) and "would" not in " ".join(b["stand"])
+    assert soc["trend"] == "No history yet"
+
+
+
+def test_brief_failing_sentence_counts_failing_controls():
+    assert views.failing_sentence(0) == "None are failing."
+    assert views.failing_sentence(1) == "One control is failing."
+    assert views.failing_sentence(5) == "Five controls are failing."
+    assert views.failing_sentence(12) == "12 controls are failing."
+
+
+def _bawsf(seq, day, zone="main", result="fail", **kw):
+    return _fe(seq, day, check=TRAIL, result=result, zone=zone, source="cli", **kw)
+
+
+def test_findings_order_and_footnotes(env):
+    entries = [
+        _fe(1, 1, dataset="devices"),
+        _bawsf(2, 2), _bawsf(3, 4),                 # LOG-01 (AWS, program override): failing since 2 Dec, latest failure 4 Dec
+        _bfail(4, 6),                               # END-01: a single failure on 6 Dec
+        _fe(5, 7, check=A2, result="pass", source="sql", method="device check"),
+    ]
+    b, st, ctx = _brief(env, entries, program=AWS)
+    assert [(f["id"], f["no"]) for f in b["findings"]] == [("LOG-01", 1), ("END-01", 2)]      # oldest failure first
+    log01, end01 = b["findings"]
+    assert (log01["since"], end01["since"]) == ("2 Dec", "6 Dec")
+    assert log01["owner_role"] == "Head of Engineering" and end01["owner_role"] == "Head of IT"
+    cat = ctx.catalog.controls
+    assert log01["title"] == cat["LOG-01"].title and log01["statement"] == cat["LOG-01"].statement
+    assert end01["title"] == cat["END-01"].title
+
+    # footnotes: the latest failing entry is cited first, then the first failing one, numbered by first citation
+    ids = {e["id"] for e in entries}
+    notes = {n["n"]: n for n in b["notes"]}
+    assert [n["n"] for n in b["notes"]] == [1, 2, 3]
+    assert log01["notes"] == [1, 2] and end01["notes"] == [3]
+    assert (notes[1]["entry_id"], notes[2]["entry_id"], notes[3]["entry_id"]) == ("EV-000003", "EV-000002", "EV-000004")
+    for f in b["findings"]:
+        assert all(n in notes for n in f["notes"])                  # every footnote points at an existing note
+    for n in b["notes"]:
+        assert n["entry_id"] in ids and n["entry_id"] in {e["id"] for e in ctx.store.entries()}
+        assert re.fullmatch(r"[0-9a-f]{8}", n["hash"])
+        assert n["result"] in ("fail", "error")
+    assert notes[1]["when"] == "4 Dec, 08:00" and notes[1]["hash"] == entries[2]["entry_hash"][:8]
+    assert notes[2]["when"] == "2 Dec, 08:00"
+    assert notes[1]["what"] == TRAIL                                # no method or note: the check id
+
+
+def test_notes_share_a_footnote_and_describe_entries_honestly(env):
+    # one entry cited by two findings is one note; method beats note beats check id; a missing hash is not invented
+    shared = _bawsf(2, 2, method="aws cloudtrail describe-trails", note="n")
+    del shared["entry_hash"]
+    only_fail = _fe(3, 3, check=A1, result="error", source="sql", note="could not reach the device list")
+    b, _st, _ctx = _brief(env, [_fe(1, 1, dataset="devices"), shared, only_fail], program=AWS)
+    by_id = {n["entry_id"]: n for n in b["notes"]}
+    assert by_id["EV-000002"]["what"] == "aws cloudtrail describe-trails" and by_id["EV-000002"]["hash"] == ""
+    assert by_id["EV-000003"]["what"] == "could not reach the device list" and by_id["EV-000003"]["result"] == "error"
+    assert [f["notes"] for f in b["findings"]] == [[1], [2]]
+
+
+def test_findings_exclude_passing_stale_and_missing_evidence(env):
+    b, st, _ = _brief(env, [_fe(1, 1, dataset="devices"), _bfail(2, 2, result="pass")])
+    assert b["findings"] == [] and b["notes"] == []
+    assert "None are failing." in " ".join(b["stand"])
+    assert not any(st["controls"][c]["status"] in ("fail", "error") for c in st["controls"])
+
+
+def test_fresh_client_brief_empty_state(env):
+    b, st, _ = _brief(env, [])
+    assert b["empty"] is True
+    assert b["headline"] == "No evidence has been collected for Demo Portal Co yet."
+    assert b["stand"] == [] and b["findings"] == [] and b["notes"] == []
+    assert b["steps"] and all({"href", "label", "text"} <= set(s) for s in b["steps"])
+    assert b["chain"]["ok"] is True and b["chain"]["entries"] == 0
+    assert [f["id"] for f in b["frameworks"]]                      # the scope of each framework is still shown
+    assert b["sections"] == ["summary", "fw"]                      # no findings or evidence section, no policies yet
+
+
+def test_chain_status_reported(env):
+    entries = [_fe(1, 1, dataset="devices"), _bfail(2, 2)]
+    ok, *_ = _brief(env, entries)
+    assert ok["chain"]["ok"] is True and ok["chain"]["entries"] == 2 and ok["chain"]["problems"] == 0
+    assert ok["chain"]["head"] == entries[-1]["entry_hash"][:8]
+    assert ok["chain"]["sentence"].startswith("The evidence chain is intact: 2 entries, each sealed to the one before it, verified at ")
+    assert "UTC" in ok["chain"]["sentence"]
+
+    bad, *_ = _brief(env, entries, verify=lambda: ["EV-000002: entry modified", "EV-000003: chain broken"])
+    c = bad["chain"]
+    assert c["ok"] is False and c["problems"] == 2 and c["entries"] == 2
+    assert "intact" not in c["sentence"] and "2 problems" in c["sentence"] and "EV-000002: entry modified" in c["sentence"]
+    one, *_ = _brief(env, entries, verify=lambda: ["EV-000002: entry modified"])
+    assert "1 problem found" in one["chain"]["sentence"] and "1 problems" not in one["chain"]["sentence"]
+
+
+def test_trend_change_30_days():
+    now = datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc)
+
+    def pt(at, v):
+        return {"at": at, "readiness": {"soc2-2017": v}}
+    tc = views.trend_change
+    assert tc([], "soc2-2017", 40.0, now) == "No history yet"
+    assert tc([pt("2026-12-15T09:00:00+00:00", 40.0)], "soc2-2017", 40.0, now) == "No history yet"      # only the present
+    pts = [pt("2026-11-10T02:00:00+00:00", 5.0), pt("2026-11-16T02:00:00+00:00", 34.0), pt("2026-12-10T02:00:00+00:00", 38.0)]
+    assert tc(pts, "soc2-2017", 40.0, now) == "Up 6 points since 16 Nov"                # the oldest point inside 30 days
+    assert tc(pts, "soc2-2017", 34.0, now) == "No change since 16 Nov"
+    assert tc(pts, "soc2-2017", 30.0, now) == "Down 4 points since 16 Nov"
+    assert tc([pt("2026-12-10T02:00:00+00:00", 39.0)], "soc2-2017", 40.0, now) == "Up 1 point since 10 Dec"
+    assert tc(pts[:1], "soc2-2017", 40.0, now) == "No reading in the last 30 days"      # history exists, but older
+    assert tc(pts, "iso27001-2022", 40.0, now) == "No reading in the last 30 days"      # this framework has no points
+    assert tc([{"at": "not a date", "readiness": {"soc2-2017": 1.0}}], "soc2-2017", 40.0, now) == "No history yet"
+
+
+def test_brief_trend_goes_into_the_framework_row(env):
+    pts = [{"at": "2026-11-20T02:00:00+00:00", "readiness": {"soc2-2017": 12.0, "iso27001-2022": 0.0}}]
+    b, *_ = _brief(env, [], trend=pts)
+    assert b["frameworks"][0]["trend"] == "Down 12 points since 20 Nov"
+    assert b["frameworks"][1]["trend"] == "No change since 20 Nov"
+
+
+def test_dateline_is_honest_about_time_and_zone(env):
+    b, *_ = _brief(env, [])
+    assert b["dateline"] == "Readiness brief, Tuesday 15 December 2026, computed at 09:00 UTC"
+    assert b["generated"] == "09:00 UTC on 15 Dec 2026"
+
+
+def test_tally_counts(env):
+    p = _setup(env)                                                  # POL-103 approved; clock fixed
+    a = _user(env, "ack@example.com", "employee")
+    b_ = _user(env, "not@example.com", "employee")
+    c_ = _user(env, "own@example.com", "owner", owner_roles=["Head of IT"])
+    d_ = _user(env, "old@example.com", "employee")                 # acknowledged an older version only
+    adm = _user(env, "adm@example.com", "admin")
+    gone = _user(env, "gone@example.com", "employee")
+    env.portal.revoke_user("gone@example.com")                       # revoked: not staff
+    _user(env, "aud@example.com", "auditor", expires_at="2099-01-01")  # auditors are not staff
+    version = content.policies(p)["POL-103"]["version"]
+    _ack(p, a["id"], "POL-103", version)
+    _ack(p, c_["id"], "POL-103", version)
+    _ack(p, d_["id"], "POL-103", "0.0-old")
+    _ack(p, gone["id"], "POL-103", version)
+    b, *_ = _brief(env, [])
+    t = b["people"]
+    assert (t["staff"], t["acknowledged"], t["pending"]) == (5, 2, 3)                # a, c done; b_, d_, adm not
+    assert t["marks"] == [True, True, False, False, False]
+    assert t["label"] == "2 of 5 staff have acknowledged every current policy"
+    assert "Three still have at least one to read." in t["note"] and t["note"].startswith("2 of 5 staff")
+
+
+def test_tally_everyone_done_and_no_policies(env):
+    p = _setup(env)
+    u = _user(env, "ack@example.com", "employee")
+    _ack(p, u["id"], "POL-103", content.policies(p)["POL-103"]["version"])
+    b, *_ = _brief(env, [])
+    assert b["people"]["marks"] == [True] and "Everyone on staff has acknowledged" in b["people"]["note"]
+    assert b["people"]["pending"] == 0
+
+    # no approved policy: no tally, a short note instead
+    (env.dir / "policies" / content.policies(p)["POL-103"]["file"]).unlink()
+    b, *_ = _brief(env, [])
+    assert b["people"] is None and "No policy has been approved" in b["people_note"]
+
+
+def test_tally_marks_are_capped_but_counts_stay_exact(env):
+    p = _setup(env)
+    version = content.policies(p)["POL-103"]["version"]
+    for i in range(130):
+        u = _user(env, f"e{i}@example.com", "employee")
+        if i < 65:
+            _ack(p, u["id"], "POL-103", version)
+    b, *_ = _brief(env, [])
+    t = b["people"]
+    assert (t["staff"], t["acknowledged"]) == (130, 65) and len(t["marks"]) == 100 and sum(t["marks"]) == 50
+    assert t["label"].startswith("65 of 130 staff")
+
+
+def test_readiness_brief_does_not_write(env):
+    p = _setup(env)
+    def state():
+        return (p.db.q("SELECT COUNT(*) FROM audit_log")[0][0], p.ctx().store.head(), len(p.ctx().store.entries()))
+    before = state()
+    _brief(env, [_fe(1, 1, dataset="devices"), _bfail(2, 2)])
+    c = p.ctx()
+    b = views.readiness_brief(p, compute(c.catalog, c.program, c.store.entries(), now=p.now()), c, [])   # the real store
+    assert state() == before and b["entries"] == before[2] and b["chain"]["ok"] is True   # approving a policy sealed evidence

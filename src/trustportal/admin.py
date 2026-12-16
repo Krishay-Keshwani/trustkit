@@ -9,10 +9,9 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
-from trustkit.status import compute
-
 from .core import mask_email
 from .db import ROLES
+from .views import audit_view, ctx_for, readiness_brief, status_for
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -44,37 +43,19 @@ def readiness_trend(client_dir: Path, limit: int = 30) -> list[dict]:
         return []
 
 
-def _svg_lines(points: list[dict], w: int = 560, h: int = 140) -> list[dict]:
-    fws = sorted({fw for p in points for fw in p["readiness"]})
-    out = []
-    n = max(len(points) - 1, 1)
-    for fw in fws:
-        pts = [f"{round(i * w / n, 1)},{round(h - (p['readiness'].get(fw, 0) * h / 100), 1)}"
-               for i, p in enumerate(points) if fw in p["readiness"]]
-        out.append({"fw": fw, "points": " ".join(pts)})
-    return out
-
-
 @router.get("/admin", response_class=HTMLResponse)
 def dashboard(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    c = p.ctx()
-    st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
-    problems, workload = [], defaultdict(Counter)
+    c = ctx_for(request)                     # one ctx and one compute() per request, shared with the masthead counts
+    st = status_for(request)
+    workload = defaultdict(Counter)
     for cid, ctl in sorted(st["controls"].items()):
         if ctl["status"] in NOT_OK:
-            cat = c.catalog.controls[cid]
-            problems.append({"id": cid, "title": cat.title, "status": ctl["status"], "owner_role": cat.owner_role,
-                             "specs": {k: v["status"] for k, v in ctl["specs"].items() if v["status"] in NOT_OK}})
-            workload[cat.owner_role][ctl["status"]] += 1
-    fws = [{"id": fw, "name": c.catalog.frameworks[fw].name, "readiness": f["readiness"],
-            "counts": dict(Counter(r["status"] for r in f["requirements"].values()))}
-           for fw, f in st["frameworks"].items()]
-    trend = readiness_trend(c.dir)
+            workload[c.catalog.controls[cid].owner_role][ctl["status"]] += 1
+    brief = readiness_brief(p, st, c, readiness_trend(c.dir))
     p.audit(a.uid, "admin.view_dashboard", "")
-    return render(request, "admin_dashboard.html", frameworks=fws, problems=problems,
-                  workload={k: dict(v) for k, v in sorted(workload.items())}, trend=trend, lines=_svg_lines(trend),
-                  generated_at=st["generated_at"])
+    return render(request, "admin_dashboard.html", brief=brief,
+                  workload={k: dict(v) for k, v in sorted(workload.items())})
 
 
 @router.get("/admin/users", response_class=HTMLResponse)
@@ -117,6 +98,4 @@ def users_revoke(uid: int, request: Request, form=Depends(post_form), a: Auth = 
 
 @router.get("/admin/audit", response_class=HTMLResponse)
 def audit_page(request: Request, a: Auth = Depends(require("admin"))):
-    p = portal_of(request)
-    rows = p.audit_rows()[-300:][::-1]
-    return render(request, "admin_audit.html", rows=rows, chain_ok=not p.audit_verify())
+    return render(request, "admin_audit.html", audit=audit_view(portal_of(request)))

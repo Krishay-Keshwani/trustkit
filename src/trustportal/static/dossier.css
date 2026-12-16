@@ -186,17 +186,20 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .fw h3 { font-family: var(--serif); font-weight: 500; font-size: 25px; font-variation-settings: "opsz" 24; }
 .fw h3 span { display: block; font-family: var(--sans); font-size: 14px; color: var(--ink-3); margin-top: 2px; }
 .fw .pct { font-family: var(--serif); font-size: 64px; line-height: .85; font-weight: 500; font-variant-numeric: lining-nums; letter-spacing: -0.03em; }
+.fw .pct { flex: none; white-space: nowrap; }
 .fw .pct small { font-size: 26px; color: var(--ink-3); margin-left: 2px; letter-spacing: 0; }
 .fwbar { display: flex; height: 8px; gap: 2px; }
 .fwbar i { display: block; height: 100%; min-width: 3px; }
 .fwbar .pass { background: var(--pass); } .fwbar .manual { background: var(--manual); } .fwbar .need { background: color-mix(in srgb, var(--need) var(--need-bar), transparent); }
 .fwbar .stale { background: var(--stale); } .fwbar .fail { background: var(--fail); }
-.f2 { flex: 2; } .f4 { flex: 4; } .f5 { flex: 5; } .f8 { flex: 8; } .f20 { flex: 20; } .f31 { flex: 31; } .f48 { flex: 48; } .f60 { flex: 60; }
+.fwbar .error { background: color-mix(in srgb, var(--fail) 55%, transparent); } .fwbar .unmapped { background: var(--rule-2); }
+/* segment widths: the server picks .f1 to .f100 (CSP forbids style attributes) */
+.f1{flex:1} .f2{flex:2} .f3{flex:3} .f4{flex:4} .f5{flex:5} .f6{flex:6} .f7{flex:7} .f8{flex:8} .f9{flex:9} .f10{flex:10} .f11{flex:11} .f12{flex:12} .f13{flex:13} .f14{flex:14} .f15{flex:15} .f16{flex:16} .f17{flex:17} .f18{flex:18} .f19{flex:19} .f20{flex:20} .f21{flex:21} .f22{flex:22} .f23{flex:23} .f24{flex:24} .f25{flex:25} .f26{flex:26} .f27{flex:27} .f28{flex:28} .f29{flex:29} .f30{flex:30} .f31{flex:31} .f32{flex:32} .f33{flex:33} .f34{flex:34} .f35{flex:35} .f36{flex:36} .f37{flex:37} .f38{flex:38} .f39{flex:39} .f40{flex:40} .f41{flex:41} .f42{flex:42} .f43{flex:43} .f44{flex:44} .f45{flex:45} .f46{flex:46} .f47{flex:47} .f48{flex:48} .f49{flex:49} .f50{flex:50} .f51{flex:51} .f52{flex:52} .f53{flex:53} .f54{flex:54} .f55{flex:55} .f56{flex:56} .f57{flex:57} .f58{flex:58} .f59{flex:59} .f60{flex:60} .f61{flex:61} .f62{flex:62} .f63{flex:63} .f64{flex:64} .f65{flex:65} .f66{flex:66} .f67{flex:67} .f68{flex:68} .f69{flex:69} .f70{flex:70} .f71{flex:71} .f72{flex:72} .f73{flex:73} .f74{flex:74} .f75{flex:75} .f76{flex:76} .f77{flex:77} .f78{flex:78} .f79{flex:79} .f80{flex:80} .f81{flex:81} .f82{flex:82} .f83{flex:83} .f84{flex:84} .f85{flex:85} .f86{flex:86} .f87{flex:87} .f88{flex:88} .f89{flex:89} .f90{flex:90} .f91{flex:91} .f92{flex:92} .f93{flex:93} .f94{flex:94} .f95{flex:95} .f96{flex:96} .f97{flex:97} .f98{flex:98} .f99{flex:99} .f100{flex:100}
 .fw-bot { display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
 .counts { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .counts span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .trend { color: var(--ink-3); white-space: nowrap; }
-.trend b { color: var(--pass); font-weight: 600; }
+.trend b { color: var(--pass); font-weight: 600; } .trend b.dn { color: var(--fail); }
 
 /* ---------- readiness: findings ---------- */
 .finding { display: grid; grid-template-columns: 48px minmax(0, 1fr); padding: 28px 0; border-bottom: 1px solid var(--rule); }
@@ -226,12 +229,15 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .attest b { color: var(--ink); font-weight: 600; }
 .stamp { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--pass);
   box-shadow: inset 0 0 0 2px var(--pass), inset 0 0 0 5px var(--paper), inset 0 0 0 6px color-mix(in srgb, var(--pass) 55%, transparent); }
+.stamp.bad { color: var(--fail); box-shadow: inset 0 0 0 2px var(--fail), inset 0 0 0 5px var(--paper), inset 0 0 0 6px color-mix(in srgb, var(--fail) 55%, transparent); }
 .stamp svg { width: 24px; height: 24px; }
+.people-note { margin-top: 48px; }
 
 /* ---------- readiness: people tally ---------- */
 .tally { margin-top: 24px; display: flex; justify-content: space-between; align-items: flex-end; height: 34px; }
 .tally i { width: 3px; height: 100%; background: var(--ink); }
 .tally i.o { background: var(--rule-2); height: 62%; }
+.tally.few { justify-content: flex-start; gap: 14px; } .tally.few + .tally-scale { justify-content: flex-start; gap: 24px; }      /* a handful of people: marks stay together */
 .tally-scale { margin-top: 8px; display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); }
 .tally-scale b { color: var(--ink); font-weight: 600; }
 .tally-note { margin-top: 16px; font-family: var(--serif); font-size: 20px; color: var(--ink-2); font-variation-settings: "opsz" 20; }
@@ -333,6 +339,17 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
   .sh p { flex-basis: 100%; margin-left: 0; text-align: left; }       /* the scope label goes below the heading, not squeezed beside it */
 }
 
+/* ---------- audit log: a table that stacks below 768px ---------- */
+.log td { font-variant-numeric: lining-nums tabular-nums; }
+.log td:nth-child(3) { font-family: var(--mono); font-size: 14px; }
+@media (max-width: 767px) {
+  .log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .log, .log tbody, .log tr, .log td { display: block; }
+  .log tr { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .log td { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 3px 0; border: 0; }
+  .log td::before { content: attr(data-label); font-size: 13px; font-weight: 600; color: var(--ink-3); }
+}
+
 /* ---------- sign-in ---------- */
 .signin .col h1 { font-size: 54px; }
 .signin .stand, .signin form, .signin .or, .signin .btn-plain, .small-print { max-width: var(--form); }
@@ -394,6 +411,7 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
   .finding, .task, .done li { grid-template-columns: 36px minmax(0, 1fr); }
   .task .btn { grid-column: 2; margin-top: 16px; width: 100%; }
   .done li span:last-child { grid-column: 2; }
+  .notes-head { display: none; }
   .notes li { grid-template-columns: 26px minmax(0, 1fr); }
   .notes .res { grid-column: 2; }
   .tally i { width: 2px; }

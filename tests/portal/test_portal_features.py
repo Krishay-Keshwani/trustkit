@@ -33,25 +33,25 @@ def test_dashboard_shows_readiness_workload_and_trend(env):
     subprocess.run(["git", "-C", str(d), "config", "user.email", "t@example.com"], check=True)
     subprocess.run(["git", "-C", str(d), "config", "user.name", "t"], check=True)
     (d / "status").mkdir(exist_ok=True)
-    for i, pct in enumerate((10.0, 25.5)):
+    today = datetime.now(timezone.utc)
+    for i, pct in enumerate((10.0, 25.5)):                         # two readings inside the last 30 days
         (d / "status" / "latest.json").write_text(json.dumps(
-            {"generated_at": f"2026-01-0{i + 1}T00:00:00+00:00", "frameworks": {"soc2-2017": {"readiness": pct}}}))
+            {"generated_at": (today - timedelta(days=20 - 10 * i)).isoformat(), "frameworks": {"soc2-2017": {"readiness": pct}}}))
         env.portal.commit(f"status {i}")
     c = env.login("root@example.com")
     r = c.get("/admin")
     assert r.status_code == 200
     assert "SOC 2" in r.text or "soc2" in r.text.lower()
     assert "Head of Engineering" in r.text                       # owner workload
-    assert "no-evidence" in r.text                               # nothing collected yet
-    assert "25.5%" in r.text and "10.0%" in r.text               # trend from git history of status/latest.json
-    assert "<polyline" in r.text
+    assert "need evidence" in r.text                             # nothing collected yet
+    assert "Down 10 points</b> since" in r.text                     # change vs the oldest reading in 30 days, from git history of status/latest.json
     assert "compliant" not in r.text.lower().replace("not compliant", "")
 
 
 def test_dashboard_without_history_has_no_trend(env):
     env.add("root@example.com", "admin")
     r = env.login("root@example.com").get("/admin")
-    assert "No status history yet" in r.text
+    assert "No history yet" in r.text
 
 
 # ------------------------------------------------------------------ 2. owner inbox
