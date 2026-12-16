@@ -1056,6 +1056,60 @@ def test_chain_cache_is_per_store_bounded_and_expires(env, monkeypatch, tmp_path
     assert len(calls) == n + 1
 
 
+def test_a_file_edited_in_place_is_not_reported_intact(env):
+    entry = _add(env)
+    store = env.portal.ctx().store
+    assert _real_brief(env)["chain"]["ok"] is True
+    files = store.root / "files"
+    before = files.stat().st_mtime_ns
+    with (store.root / entry["path"]).open("ab") as h:
+        h.write(b" ")                                                       # one byte appended in place
+    os.utime(files, ns=(files.stat().st_atime_ns, before))                  # the directory looks untouched
+    assert files.stat().st_mtime_ns == before
+    chain = _real_brief(env)["chain"]
+    assert chain["ok"] is False and chain["word"] == "did not verify" and "intact" not in chain["sentence"]
+
+
+def test_a_file_edited_in_place_in_a_nested_directory_is_seen_too(env, tmp_path):
+    root = tmp_path / "ev"
+    (root / "files" / "2026" / "12").mkdir(parents=True)
+    (root / "manifest.jsonl").write_text("", encoding="utf-8")
+    deep = root / "files" / "2026" / "12" / "a.json"
+    deep.write_bytes(b"{}")
+    store = types.SimpleNamespace(manifest=root / "manifest.jsonl", root=root, verify=lambda: [])
+    first = views._fingerprint(store)
+    assert first == views._fingerprint(store)
+    deep.write_bytes(b"{} ")
+    assert views._fingerprint(store) != first
+
+
+def test_the_chain_and_trend_caches_are_guarded_and_survive_concurrent_use(env, tmp_path):
+    import threading
+    from trustportal import admin
+    assert hasattr(views._CHAIN_LOCK, "acquire") and hasattr(admin._TREND_LOCK, "acquire")
+    stores = []
+    for i in range(views._CHAIN_CACHE_MAX * 3):
+        d = tmp_path / f"t{i}"
+        (d / "files").mkdir(parents=True)
+        (d / "manifest.jsonl").write_text("", encoding="utf-8")
+        stores.append(types.SimpleNamespace(manifest=d / "manifest.jsonl", root=d, verify=lambda: []))
+    errors = []
+    now = datetime(2026, 12, 15, 9, 0, tzinfo=timezone.utc)
+
+    def work(k):
+        try:
+            for j in range(150):
+                views._verified(stores[(k * 7 + j) % len(stores)], now)
+        except BaseException as exc:                                         # StopIteration, RuntimeError, KeyError
+            errors.append(exc)
+    threads = [threading.Thread(target=work, args=(k,)) for k in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors and len(views._CHAIN_CACHE) <= views._CHAIN_CACHE_MAX
+
+
 def test_a_store_without_files_to_stat_is_verified_every_time(env, monkeypatch):
     n = []
     store = types.SimpleNamespace(entries=lambda: [], verify=lambda: n.append(1) or [])      # no manifest path to fingerprint
@@ -1098,6 +1152,9 @@ def test_damaged_manifest_line_is_found_by_number(env):
     assert views.damaged_manifest_line(env.portal.ctx().store) == 3          # counted in the file, blank lines included
     m.write_text(lines[0] + "\n[1, 2]\n", encoding="utf-8", newline="\n")
     assert views.damaged_manifest_line(env.portal.ctx().store) == 2          # valid JSON, but not an entry
+    for bad in ("5", "null", "{}", '{"id": "EV-000009", "seq": 9}'):
+        m.write_text(lines[0] + "\n" + bad + "\n", encoding="utf-8", newline="\n")
+        assert views.damaged_manifest_line(env.portal.ctx().store) == 2, bad  # an object without the keys of an entry
     m.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     assert views.damaged_manifest_line(env.portal.ctx().store) is None
     m.unlink()

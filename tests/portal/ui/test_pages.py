@@ -541,6 +541,10 @@ def test_admin_brief_and_audit(page):
     now = datetime.now(timezone.utc)
     git_dir = srv.client_dir / ".git"
     had_git = git_dir.exists()
+    status_dir = srv.client_dir / "status"
+    latest = status_dir / "latest.json"
+    had_status_dir = status_dir.exists()                  # what the test finds is what it leaves
+    latest_before = latest.read_bytes() if latest.exists() else None
     try:
         if not had_git:                                   # four readings of the framework's readiness, 28 to 4 days ago
             _git = lambda *a: subprocess.run(["git", "-C", str(srv.client_dir), *a], check=True, capture_output=True)  # noqa: E731
@@ -610,7 +614,15 @@ def test_admin_brief_and_audit(page):
     finally:
         if not had_git and git_dir.exists():              # the history made above goes too
             shutil.rmtree(git_dir, onerror=lambda f, p, e: (os.chmod(p, stat.S_IWRITE), f(p)))
-            shutil.rmtree(srv.client_dir / "status", ignore_errors=True)
+            if latest_before is not None:
+                latest.write_bytes(latest_before)         # the client's own status snapshot, as found
+            else:
+                latest.unlink(missing_ok=True)
+                if not had_status_dir:
+                    try:
+                        status_dir.rmdir()                # only the directory this test made, and only when it is empty
+                    except OSError:
+                        pass
         manifest.write_bytes(before)                      # leave the shared client as it was found
         for f in (store.root / "files").glob("*"):
             if f.name not in known:

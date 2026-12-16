@@ -35,9 +35,10 @@
 {%- endmacro %}
 
 {#- {% call section("todo", "To do", "Overdue first") %}...{% endcall %} -#}
-{% macro section(id, title, scope=None) -%}
-<section id="{{ id }}" aria-labelledby="{{ id }}-h">
-  <div class="sh"><h2 id="{{ id }}-h">{{ title }}</h2>{% if scope %}<p>{{ scope }}</p>{% endif %}</div>
+{% macro section(id, title, scope=None, label=None) -%}
+{#- an empty title draws no heading; `label` then names the section for assistive technology -#}
+<section id="{{ id }}"{% if title %} aria-labelledby="{{ id }}-h"{% elif label %} aria-label="{{ label }}"{% endif %}>
+  {% if title %}<div class="sh"><h2 id="{{ id }}-h">{{ title }}</h2>{% if scope %}<p>{{ scope }}</p>{% endif %}</div>{% endif %}
   {{ caller() }}
 </section>
 {%- endmacro %}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -21,6 +22,7 @@ NOT_OK = ("fail", "error", "stale", "no-evidence")
 
 _TREND_CACHE: dict[tuple[str, int], tuple[str, list[dict]]] = {}      # (client dir, limit) -> (HEAD commit id, points)
 _TREND_CACHE_MAX = 16
+_TREND_LOCK = threading.Lock()
 
 
 def readiness_trend(client_dir: Path, limit: int = 30) -> list[dict]:
@@ -37,14 +39,16 @@ def readiness_trend(client_dir: Path, limit: int = 30) -> list[dict]:
         if not head_id:                                  # no commits yet: no history
             return []
         key = (str(d), limit)
-        hit = _TREND_CACHE.get(key)
-        if hit and hit[0] == head_id:
-            return [dict(pt) for pt in hit[1]]
-        points = _read_trend(d, limit)                   # a failed read raises and is not cached
-        _TREND_CACHE.pop(key, None)
-        while len(_TREND_CACHE) >= _TREND_CACHE_MAX:
-            _TREND_CACHE.pop(next(iter(_TREND_CACHE)))
-        _TREND_CACHE[key] = (head_id, points)
+        with _TREND_LOCK:                                # views run in a thread pool: read, evict and insert under it
+            hit = _TREND_CACHE.get(key)
+            if hit and hit[0] == head_id:
+                return [dict(pt) for pt in hit[1]]
+        points = _read_trend(d, limit)                   # a failed read raises and is not cached; git runs outside the lock
+        with _TREND_LOCK:
+            _TREND_CACHE.pop(key, None)
+            for stale in list(_TREND_CACHE)[:max(0, len(_TREND_CACHE) - _TREND_CACHE_MAX + 1)]:     # oldest first
+                _TREND_CACHE.pop(stale, None)
+            _TREND_CACHE[key] = (head_id, points)
         return [dict(pt) for pt in points]
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
@@ -74,12 +78,17 @@ def dashboard(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
     c = ctx_for(request)                     # one ctx and one compute() per request, shared with the masthead counts
     workload = defaultdict(Counter)
-    try:
-        entries = entries_for(request)       # the manifest is parsed once per request
-    except ValueError:                       # a damaged line: say so (status code and audit entry as for any view)
-        brief = unreadable_brief(p, c, damaged_manifest_line(c.store))
+    line = damaged_manifest_line(c.store)    # a line that is not JSON, not an object, or lacks an entry's keys
+    st = entries = None
+    if line is None:
+        try:
+            entries = entries_for(request)   # the manifest is parsed once per request
+            st = status_for(request)
+        except (ValueError, AttributeError, KeyError, TypeError):
+            st = None                        # damaged in a way the line check does not name: same page, no line number
+    if st is None:                           # say so (status code and audit entry as for any view)
+        brief = unreadable_brief(p, c, line)
     else:
-        st = status_for(request)
         for cid, ctl in sorted(st["controls"].items()):
             if ctl["status"] in NOT_OK:
                 workload[c.catalog.controls[cid].owner_role][ctl["status"]] += 1

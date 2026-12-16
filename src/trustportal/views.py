@@ -4,9 +4,12 @@ Nothing here writes: no INSERT/UPDATE/DELETE, no audit entries, no evidence.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import os
 import re
+import threading
 import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -596,7 +599,8 @@ def _trend_window(points: list[dict], fw: str, now: datetime) -> tuple[bool, lis
 
 def trend_readings(points: list[dict], fw: str, now: datetime) -> list[dict]:
     """Each reading of `fw` inside the 30-day window, oldest first: {when, iso, pct, label}; the ends are labelled
-    'Oldest' and 'Newest' ('Oldest and newest' for a single reading)."""
+    'Oldest' and 'Newest' ('Oldest and newest' for a single reading). Stored past readings carry no requirement counts,
+    so display_pct cannot tell a rounded-up 100.0 from a complete one: a historic 100.0 displays as 100."""
     out = [{"when": _when(at), "iso": at.isoformat(), "pct": display_pct(v), "label": ""} for at, v in _trend_window(points, fw, now)[1]]
     if out:
         out[0]["label"], out[-1]["label"] = "Oldest", "Newest"
@@ -710,6 +714,7 @@ def _cite(findings: list[dict], catalog) -> list[dict]:
 
 _CHAIN_CACHE: dict[str, tuple] = {}         # manifest path -> (fingerprint, problems, verified_at, monotonic time)
 _CHAIN_CACHE_MAX = 16
+_CHAIN_LOCK = threading.Lock()
 CHAIN_CACHE_SECONDS = 900
 
 
@@ -724,33 +729,63 @@ def _mtime(path) -> int | None:
         return None
 
 
+def _files_digest(files) -> str:
+    """One hash over (path, mtime, size) of every file under the evidence files directory, nested directories included
+    (one os.scandir pass, no file is opened). A file edited in place moves its own mtime and usually its size, though not
+    its directory's. A file that vanishes during the pass is left out (the next pass sees the change); a directory that
+    cannot be listed counts as empty."""
+    found: list[tuple[str, int, int]] = []
+    pending = [str(files)]
+    while pending:
+        try:
+            with os.scandir(pending.pop()) as it:
+                for e in it:
+                    try:
+                        if e.is_dir(follow_symlinks=False):
+                            pending.append(e.path)
+                        else:
+                            s = e.stat(follow_symlinks=False)
+                            found.append((e.path, s.st_mtime_ns, s.st_size))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    found.sort()
+    return hashlib.sha256(repr(found).encode("utf-8", "surrogatepass")).hexdigest()
+
+
 def _fingerprint(store) -> tuple | None:
-    """A cheap stand-in for 'the evidence store has not changed': the manifest's path, mtime and size, and the mtime of
-    the evidence files directory (it moves when a file is added or removed). None when the store has no such paths."""
+    """A cheap stand-in for 'the evidence store has not changed': the manifest's path, mtime and size, the mtime of the
+    evidence files directory (it moves when a file is added or removed) and a hash of every file's name, mtime and size
+    (it moves when a file is edited in place). None when the store has no such paths."""
     try:
         m = store.manifest.stat()
-        return (str(store.manifest), m.st_mtime_ns, m.st_size, _mtime(store.root / "files"))
-    except (AttributeError, OSError):
+        files = store.root / "files"
+        return (str(store.manifest), m.st_mtime_ns, m.st_size, _mtime(files), _files_digest(files))
+    except (AttributeError, OSError, TypeError):
         return None
 
 
 def _verified(store, now: datetime) -> tuple[list[str], datetime]:
     """(problems, when they were found) from store.verify(), which reads and hashes every entry and file (1.4 s at 7,000
     entries). The result is kept per store while the fingerprint is unchanged, so most page views skip it; a failed
-    check is kept the same way, and any change to the manifest or the files directory forces a new check. A file edited in
-    place moves neither, so a result is also dropped after CHAIN_CACHE_SECONDS. The time returned is that of the
-    actual verification, never of the page view that reused it."""
+    check is kept the same way, and any change to the manifest, to the files directory or to any file's mtime or size
+    forces a new check (a file edited in place moves its own mtime, not its directory's). As a backstop a result is also
+    dropped after CHAIN_CACHE_SECONDS. The time returned is that of the actual verification, never of the page view
+    that reused it. Cache access is guarded by _CHAIN_LOCK (the server runs views in a thread pool)."""
     fp = _fingerprint(store)                    # taken before verifying: a change during the check shows up next time
     if fp is not None:
-        hit = _CHAIN_CACHE.get(fp[0])
-        if hit and hit[0] == fp and _mono() - hit[3] < CHAIN_CACHE_SECONDS:
-            return list(hit[1]), hit[2]
-    problems = store.verify()
+        with _CHAIN_LOCK:                       # threads of the server share the cache: read, evict and insert under it
+            hit = _CHAIN_CACHE.get(fp[0])
+            if hit and hit[0] == fp and _mono() - hit[3] < CHAIN_CACHE_SECONDS:
+                return list(hit[1]), hit[2]
+    problems = store.verify()                   # outside the lock: it is the slow part
     if fp is not None:
-        _CHAIN_CACHE.pop(fp[0], None)
-        while len(_CHAIN_CACHE) >= _CHAIN_CACHE_MAX:
-            _CHAIN_CACHE.pop(next(iter(_CHAIN_CACHE)))
-        _CHAIN_CACHE[fp[0]] = (fp, list(problems), now, _mono())
+        with _CHAIN_LOCK:
+            _CHAIN_CACHE.pop(fp[0], None)
+            for stale in list(_CHAIN_CACHE)[:max(0, len(_CHAIN_CACHE) - _CHAIN_CACHE_MAX + 1)]:     # oldest first
+                _CHAIN_CACHE.pop(stale, None)
+            _CHAIN_CACHE[fp[0]] = (fp, list(problems), now, _mono())
     return list(problems), now
 
 
@@ -772,9 +807,14 @@ def _chain(ctx, entries: list[dict], now: datetime) -> dict:
             "sentence": sentence, "when": when, "unreadable": False}
 
 
+_ENTRY_TEXT_KEYS = ("id", "path", "sha256", "collected_at")        # indexed directly by EvidenceStore.verify and compute()
+
+
 def damaged_manifest_line(store) -> int | None:
-    """Number (in the file, counting blank lines) of the first manifest line that is not a JSON object, or None when
-    every line is one (or there is no manifest). Read-only; trustkit's own parsing is untouched."""
+    """Number (in the file, counting blank lines) of the first manifest line that is not a usable evidence entry: not
+    JSON, not an object, or an object without the keys the status and the chain check index directly (id, seq, path,
+    sha256, collected_at, of the right type). None when every line is one (or there is no manifest). Read-only;
+    trustkit's own parsing is untouched."""
     try:
         text = store.manifest.read_text(encoding="utf-8")
     except (AttributeError, OSError, UnicodeDecodeError):
@@ -782,10 +822,11 @@ def damaged_manifest_line(store) -> int | None:
     for i, line in enumerate(text.splitlines(), 1):
         if line.strip():
             try:
-                ok = isinstance(json.loads(line), dict)
+                e = json.loads(line)
             except ValueError:
-                ok = False
-            if not ok:
+                return i
+            if not (isinstance(e, dict) and all(isinstance(e.get(k), str) for k in _ENTRY_TEXT_KEYS)
+                    and isinstance(e.get("seq"), int) and not isinstance(e.get("seq"), bool)):
                 return i
     return None
 

@@ -4,6 +4,8 @@ import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 DEVICES = "sql.devices.unencrypted"           # END-01.A1, owned by Head of IT
 
 
@@ -192,6 +194,24 @@ def test_brief_reports_a_damaged_manifest_line_instead_of_failing(env):
     idx = re.search(r'<nav class="index".*?</nav>', html, re.S).group(0)
     for target in re.findall(r'href="#([\w-]+)"', idx):
         assert f'id="{target}"' in html, target
+
+
+@pytest.mark.parametrize("bad", ["[1]", "5", '"text"', "null", "{}", '{"id": "EV-000009", "seq": 9}',
+                                 '{"id": "EV-000009", "seq": 9, "path": 7, "sha256": "x", "collected_at": "x"}'])
+def test_any_damaged_manifest_line_gets_the_failure_page(env, bad):
+    _seed_failing(env)
+    manifest = env.portal.ctx().store.manifest
+    lines = manifest.read_text(encoding="utf-8").splitlines()
+    manifest.write_text("\n".join([lines[0], bad, *lines[1:]]) + "\n", encoding="utf-8", newline="\n")
+    c = _admin(env)
+    n = env.portal.db.one("SELECT COUNT(*) FROM audit_log WHERE action='admin.view_dashboard'")[0]
+    r = c.get("/admin")
+    assert r.status_code == 200
+    html = r.text
+    assert "The evidence store could not be read: line 2 is damaged." in html
+    assert "intact" not in html and "Evidence notes" not in html
+    assert 'id="evidence"' in html                                                  # the index link still has its target
+    assert env.portal.db.one("SELECT COUNT(*) FROM audit_log WHERE action='admin.view_dashboard'")[0] == n + 1
 
 
 # ---- admin.readiness_trend: one git call when the repository has not moved

@@ -51,7 +51,7 @@
 {% endif %}
 
 {% if "evidence" in b.sections %}
-{% call section("evidence", "Evidence notes", "Chain entries, in the order cited") %}
+{% call section("evidence", "" if b.chain.unreadable else "Evidence notes", None if b.chain.unreadable else "Chain entries, in the order cited", "Evidence") %}
 {% if b.notes %}
 <p class="notes-head" aria-hidden="true"><span></span><span>When and what</span><span>Result</span></p>
 <ol class="notes">{% for n in b.notes %}
