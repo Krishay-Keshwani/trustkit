@@ -17,8 +17,8 @@ from joserfc.jwk import KeySet
 
 from . import sessions
 from .core import Portal, normalise_email
-from .web import (client_ip, cookie_header, _queue_cookie, end_session, ensure_session, get_session, portal_of,
-                  post_form, redirect, render, start_session)
+from .web import (ACCESS_ENDED, client_ip, cookie_header, _queue_cookie, end_session, ensure_session, get_session,
+                  portal_of, post_form, redirect, render, start_session)
 
 log = logging.getLogger("trustportal.auth")
 router = APIRouter()
@@ -153,7 +153,7 @@ def _pending_admin(request: Request) -> tuple[dict, str]:
         raise HTTPException(403, "sign in first")
     u = p.user_by_id(s.pending_user_id)
     if not u or not p.user_active(u):
-        raise HTTPException(403, "access revoked or expired")
+        raise HTTPException(403, ACCESS_ENDED)
     return u, s.stage
 
 

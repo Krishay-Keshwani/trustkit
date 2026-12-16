@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 import threading
 from collections import Counter, defaultdict
@@ -17,6 +18,7 @@ from .views import (audit_view, ctx_for, damaged_manifest_line, entries_for, peo
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
+log = logging.getLogger("trustportal.admin")
 NOT_OK = ("fail", "error", "stale", "no-evidence")
 
 
@@ -85,7 +87,10 @@ def dashboard(request: Request, a: Auth = Depends(require("admin"))):
             entries = entries_for(request)   # the manifest is parsed once per request
             st = status_for(request)
         except (ValueError, AttributeError, KeyError, TypeError):
-            st = None                        # damaged in a way the line check does not name: same page, no line number
+            # damaged in a way the line check does not name: same page, no line number. Logged with its traceback so a
+            # code bug cannot pass for a damaged store; the message names no entry contents.
+            log.warning("admin dashboard: evidence store unreadable", exc_info=True)
+            st = None
     if st is None:                           # say so (status code and audit entry as for any view)
         brief = unreadable_brief(p, c, line)
     else:

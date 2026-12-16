@@ -3,6 +3,8 @@
 <a href="{{ l[0] }}"{% if l[0] == path %} aria-current="{{ 'page' if exact else 'true' }}"{% endif %}>{{ l[1] }}{% if l[2] and counts.get(l[2]) %} <span class="n">{{ counts[l[2]] }}<span class="vh"> open</span></span>{% endif %}</a>
 {%- endmacro %}
 {% set links, own = nav_links(auth.role if auth else None) -%}
+{#- The access-ended 403 (web.ACCESS_ENDED) offers Sign out in its body: the masthead must not offer Sign in beside it. -#}
+{% if status_code == 403 and detail is defined and detail == ACCESS_ENDED %}{% set links = links | rejectattr(0, "equalto", "/login") | list %}{% endif -%}
 {% set counts = nav_counts(request) if auth and (status_code or 200) < 400 else {} -%}
 {#- The page's own link is marked aria-current="page"; a sub-page (a review, a vendor's answers) keeps its section marked with "true" (views.nav_current). -#}
 {% set path, exact = nav_current(auth.role if auth else None, request.url.path) if (status_code or 200) < 400 else ("", false) -%}
@@ -10,6 +12,8 @@
 {% set index_html %}{% block index %}{% endblock %}{% endset -%}
 {% set margin_html %}{% block margin %}{% endblock %}{% endset -%}
 {% set page_class_html %}{% block page_class %}{% endblock %}{% endset -%}
+{#- A page whose colophon already says it overrides this block with nothing, so the disclaimer is said once per page. -#}
+{% set foot_html %}{% block foot %}<p>Readiness information, not an audit opinion.</p>{% endblock %}{% endset -%}
 {% set has_index = index_html|trim != "" -%}
 {% set has_margin = margin_html|trim != "" -%}
 <!doctype html>
@@ -49,5 +53,5 @@
   </main>
   {% if has_margin %}<aside class="margin" aria-label="Notes">{{ margin_html }}</aside>{% endif %}
 </div>
-<footer class="foot"><p>Readiness information, not an audit opinion.</p></footer>
+{% if foot_html | trim %}<footer class="foot">{{ foot_html }}</footer>{% endif %}
 </body></html>

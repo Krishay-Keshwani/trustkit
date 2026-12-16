@@ -175,10 +175,11 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .btn-plain:hover { border-color: var(--ink); color: var(--ink); }
 .field { display: grid; gap: 8px; margin-top: 28px; }
 .field label { font-size: 14px; font-weight: 600; }
-.field input, .field select { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.field input, .field select, .field textarea { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
+.field textarea { display: block; width: 100%; min-height: 120px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }      /* the UA grey fails 4.5:1 on the dark sheet */
-.field input:hover, .field select:hover { border-color: var(--ink-3); }
-.field input:focus, .field select:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
+.field input:hover, .field select:hover, .field textarea:hover { border-color: var(--ink-3); }
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
 .field .help { font-size: 14px; color: var(--ink-3); }
 
 /* ---------- readiness: frameworks ---------- */
@@ -218,7 +219,6 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .finding p.body { margin-top: 12px; max-width: 62ch; color: var(--ink-2); text-wrap: pretty; }
 .acts a, .tally-note a, .mnote a { color: var(--ink); text-decoration-color: var(--act); text-decoration-thickness: 1.5px; }
 .acts a:hover, .tally-note a:hover, .mnote a:hover { color: var(--act); }
-.finding .acts { margin-top: 14px; font-size: 14px; }
 sup { line-height: 0; }
 sup a { font: 600 12px/1 var(--sans); font-variant-numeric: lining-nums; text-decoration: none; padding: 0 1px; }
 sup a:hover { text-decoration: underline; }
@@ -571,7 +571,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* ---------- auditor: framework matrix (requirement > controls > evidence thread), evidence, requests; vendor form ---------- */
 .printhead { display: none; }
-.mcounts { margin-top: 20px; font-size: 14px; color: var(--ink-2); }
+.mpct { margin-top: 20px; font-size: 15px; color: var(--ink-2); } .mpct b { color: var(--ink); font-weight: 600; }
+.mcounts { margin-top: 8px; font-size: 14px; color: var(--ink-2); }
 .mact { margin-top: 20px; }
 .rq { padding: 24px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 24px; break-inside: avoid; }
 .rq h3 { font-family: var(--serif); font-size: 22px; line-height: 1.25; font-weight: 500; font-variation-settings: "opsz" 24; text-wrap: balance; }
@@ -581,12 +582,20 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .ctls .c { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .ctls .c b { color: var(--ink); font-weight: 600; }
 .ctls .c .status { margin-left: auto; }
+.why { margin-top: 6px; max-width: 62ch; }
+.sps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.sps li, .thread li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.sps .d { flex: 1 1 16em; min-width: 0; }
+.sps .status { min-width: 10.5em; } .sps .on { min-width: 6.5em; color: var(--ink-3); white-space: nowrap; }   /* rows line up */
 .thread { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--rule-2); display: grid; gap: 4px; }
-.thread li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
-.thread .ev { font: 13px/1.4 var(--mono); color: var(--ink); }
-.thread .status { font-size: 13px; }
+.thread .ev, .sps .ev, .tbl .h, .colophon .h { font: 13px/1.4 var(--mono); }
+.thread .ev, .sps .ev { color: var(--ink); } .colophon .h { overflow-wrap: anywhere; }
+.rests { margin-left: -10px; font-weight: 700; color: var(--ink); }
+.thread .status, .sps .status { font-size: 13px; }
 .more { margin-top: 6px; font-size: 13px; color: var(--ink-3); }
-.tbl .h { font: 13px/1.4 var(--mono); }
+/* evidence list: an id, a date, a short hash and Download never break inside; the spec column takes the slack */
+.evl .ev, .evl time, .evl .h, .evl td:last-child a { white-space: nowrap; overflow-wrap: normal; }
+.evl td:nth-child(3) { width: 100%; }
 .eng li { color: var(--ink-2); } .eng b { color: var(--ink); }
 .col > .acts, section .acts { margin-top: 14px; font-size: 14px; }
 .status.uploaded, .status.provided { color: var(--manual); } .status.snapshot { color: var(--ink-2); }
@@ -602,6 +611,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .vacts { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; }
 .vform > .help { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
 @media (max-width: 480px) {
+  .ctls .c .status { flex-basis: 100%; margin-left: 0; }       /* a control's status on its own line under its title */
   .qs legend { flex-wrap: wrap; } .qs legend span { flex-basis: 100%; margin-left: 0; }
   .vacts .btn { width: 100%; }
 }
@@ -611,11 +621,12 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 @media print {
   :root { color-scheme: light; --paper: #fff; --sheet: #fff; --ink: #000; --ink-2: #000; --ink-3: #333; --rule: #bbb; --rule-2: #888;
     --pass: #1c6a44; --need: #8a5600; --stale: #5f6a78; --fail: #a3201a; --manual: #2f5a8f; }
-  .mast, .index, .btn, .skip, .menu, .flash { display: none !important; }
+  .mast, .index, .btn, .skip, .menu, .flash, .noprint, .evl th:last-child, .evl td:last-child { display: none !important; }   /* .noprint: browser-only notes */
   body { background: #fff; color: #000; }
   .page { display: block; max-width: none; padding: 0; }
   .margin { position: static; margin-top: 32px; }
   .printhead { display: block; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid #000; font-size: 12px; }
+  .colophon > span + span { display: none; }          /* the colophon's disclaimer: the printed header line already says it */
   .col h1 { font-size: 34px; } .stand { font-size: 17px; }
   section { margin-top: 32px; }
   .rq, .tbl tr, .fw, .finding, .notes li, .qa > div { break-inside: avoid; }

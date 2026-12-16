@@ -37,6 +37,9 @@ def md_html(text: str) -> Markup:
 
 templates.env.filters["md"] = md_html
 log = logging.getLogger("trustportal.web")
+# The 403 detail for a signed-in person whose access was revoked or whose window closed. error.html and base.html key on
+# it (the "access ended" page: Sign out, no Sign in), so it is one constant, not a repeated literal.
+ACCESS_ENDED = "access revoked or expired"
 
 
 # Template globals import views/auth lazily: both import this module, so a top-level import would be a cycle.
@@ -66,6 +69,7 @@ def _home_for(role):
 
 
 templates.env.globals.update(nav_links=_nav_links, nav_current=_nav_current, nav_counts=_nav_counts, home_for=_home_for)
+templates.env.globals["ACCESS_ENDED"] = ACCESS_ENDED
 
 
 class NeedLogin(Exception):
@@ -155,7 +159,7 @@ def auth_optional(request: Request) -> Auth | None:
     if not u:
         return None
     if not p.user_active(u):
-        raise HTTPException(403, "access revoked or expired")
+        raise HTTPException(403, ACCESS_ENDED)
     return Auth(u, s)
 
 

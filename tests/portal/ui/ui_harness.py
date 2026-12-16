@@ -318,7 +318,7 @@ def settle(page) -> None:
 
 FOOT_EDGE_JS = """() => {
     const m = document.querySelector('main'), f = document.querySelector('footer.foot p');
-    return [m.getBoundingClientRect().left, f.getBoundingClientRect().left];
+    return f ? [m.getBoundingClientRect().left, f.getBoundingClientRect().left] : null;
 }"""
 
 
@@ -353,8 +353,9 @@ def check_page(page, name: str, status: int = 200):
     for w in WIDTHS:
         page.set_viewport_size({"width": w, "height": 900})
         settle(page)
-        if w <= 1024:                    # no index column here: the footer text starts exactly where the reading column does
-            main_left, foot_left = page.evaluate(FOOT_EDGE_JS)
+        edges = page.evaluate(FOOT_EDGE_JS) if w <= 1024 else None     # no footer: the page's colophon says the disclaimer
+        if edges:                        # no index column here: the footer text starts exactly where the reading column does
+            main_left, foot_left = edges
             if abs(main_left - foot_left) > 1:
                 problems.append(f"footer edge {foot_left:.1f}px != main edge {main_left:.1f}px at {w}px")
         sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")

@@ -1,7 +1,8 @@
 {% extends "base.html" %}{% from "macros.html" import csrf_field %}
-{#- A signed-in person whose access was revoked or whose access window closed gets a 403 with this exact detail
-    (web.auth_optional): they are told so, and offered a way to sign out, instead of the role wording. -#}
-{% set ended = code == 403 and detail == "access revoked or expired" -%}
+{#- A signed-in person whose access was revoked or whose access window closed gets a 403 with the detail
+    web.ACCESS_ENDED (web.auth_optional): they are told so, and offered a way to sign out, instead of the role wording.
+    base.html drops the masthead's Sign in on this page. -#}
+{% set ended = code == 403 and detail == ACCESS_ENDED -%}
 {% set headline = "Your access to this portal has ended." if ended else {403: "This page is not part of your role.", 404: "Page not found.",
                    500: "Something went wrong on our side."}.get(code, "This request could not be completed.") -%}
 {% block title %}{{ headline }}{% endblock %}

@@ -12,7 +12,7 @@
 {% call section(s.id, s.title, s.answered ~ " of " ~ s.total ~ " answered") %}
 <dl class="qa">
 {% for x in s.questions %}
-  <div><dt>{{ x.text }}</dt>{% if x.answer is none %}<dd class="none">No answer.</dd>{% elif x.type == "yesno" %}<dd>{{ "Yes" if x.answer == "yes" else "No" }}</dd>{% else %}<dd>{{ x.answer }}</dd>{% endif %}</div>
+  <div><dt>{{ x.text }}</dt>{% if x.answer is none %}<dd class="none">No answer.</dd>{% elif x.type == "yesno" %}<dd>{{ {"yes": "Yes", "no": "No"}.get(x.answer, x.answer) }}</dd>{% else %}<dd>{{ x.answer }}</dd>{% endif %}</div>
 {% endfor %}
 </dl>
 {% endcall %}
@@ -29,7 +29,7 @@
       <label for="q-{{ x.id }}">{{ x.text }}</label>
       {% if x.type == "yesno" %}<select id="q-{{ x.id }}" name="a_{{ x.id }}"><option value="">Not answered</option><option value="yes"{% if x.answer == "yes" %} selected{% endif %}>Yes</option><option value="no"{% if x.answer == "no" %} selected{% endif %}>No</option></select>
       {% elif x.type == "choice" %}<select id="q-{{ x.id }}" name="a_{{ x.id }}"><option value="">Not answered</option>{% for o in x.options %}<option value="{{ o }}"{% if x.answer == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
-      {% else %}<textarea id="q-{{ x.id }}" name="a_{{ x.id }}" maxlength="4000" rows="4"{% if x.hint %} aria-describedby="q-{{ x.id }}-help"{% endif %}>{{ x.answer or "" }}</textarea>{% endif %}
+      {% else %}<textarea id="q-{{ x.id }}" name="a_{{ x.id }}" maxlength="{{ f.max_text }}" rows="4"{% if x.hint %} aria-describedby="q-{{ x.id }}-help"{% endif %}>{{ x.answer or "" }}</textarea>{% endif %}
       {% if x.hint %}<p class="help" id="q-{{ x.id }}-help">{{ x.hint }}</p>{% endif %}
     </div>
 {% endfor %}
@@ -45,5 +45,5 @@
 <div class="mnote"><b>Status</b>{{ status("submitted" if page.locked else "draft") }}</div>
 {% if page.sent_on %}<div class="mnote"><b>Sent</b>{{ page.sent_on }}</div>{% endif %}
 <div class="mnote"><b>Questions?</b>Ask the person at {{ client_name }} who sent you this questionnaire.</div>
-<div class="mnote"><a href="/vendor">All your questionnaires</a></div>
+<div class="mnote noprint"><a href="/vendor">All your questionnaires</a></div>
 {% endblock %}

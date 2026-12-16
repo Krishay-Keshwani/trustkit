@@ -30,5 +30,5 @@
 <div class="mnote"><b>Status</b>{{ status("submitted" if inv.status == "submitted" else "draft") }}</div>
 {% if detail.sent_on %}<div class="mnote"><b>Invited</b>{{ detail.sent_on }}</div>{% endif %}
 {% if inv.evidence_id %}<div class="mnote"><b>Evidence</b><span class="ev">{{ inv.evidence_id }}</span></div>{% endif %}
-<div class="mnote"><a href="/admin/vendors">All vendors</a></div>
+<div class="mnote noprint"><a href="/admin/vendors">All vendors</a></div>
 {% endblock %}

@@ -623,6 +623,7 @@ def test_admin_brief_and_audit(page):
         assert page.evaluate("getComputedStyle(document.querySelector('table.log td')).display") == "grid"
         page.set_viewport_size({"width": 1440, "height": 900})
         check_page(page, "admin-audit")
+        check_print(page, "admin-audit")
     finally:
         if not had_git and git_dir.exists():              # the history made above goes too
             shutil.rmtree(git_dir, onerror=lambda f, p, e: (os.chmod(p, stat.S_IWRITE), f(p)))
@@ -858,6 +859,11 @@ PRINT_JS = """() => {
     return {mast: cs('header.mast').display, index: cs('nav.index') ? cs('nav.index').display : 'none',
             head: ph ? getComputedStyle(ph).display : null, headText: ph ? ph.innerText : '',
             btns: [...document.querySelectorAll('.btn')].filter(b => getComputedStyle(b).display !== 'none').length,
+            noprint: [...document.querySelectorAll('.noprint, .evl td:last-child, .evl th:last-child')]
+                       .filter(b => getComputedStyle(b).display !== 'none').length,
+            foot: [...document.querySelectorAll('footer.foot')].filter(b => getComputedStyle(b).display !== 'none').length,
+            colophon: document.querySelectorAll('.colophon').length,
+            said: document.body.innerText.split('Readiness information, not an audit opinion.').length - 1,
             bg: getComputedStyle(document.body).backgroundColor, ink: cs('main h1').color,
             main: document.querySelector('main').getBoundingClientRect().width,
             sw: document.documentElement.scrollWidth, iw: window.innerWidth,
@@ -875,6 +881,8 @@ def check_print(page, name: str):
             settle(page)
             r = page.evaluate(PRINT_JS)
             assert r["mast"] == "none" and r["index"] == "none" and r["btns"] == 0, r
+            assert r["noprint"] == 0, r                                  # browser-only notes and Download links
+            assert r["colophon"] == 1 and r["foot"] == 0 and r["said"] == 1, r     # the disclaimer once: in the printed header
             assert r["head"] == "block" and "Readiness information, not an audit opinion." in r["headText"], r
             assert r["bg"] == "rgb(255, 255, 255)" and r["ink"] == "rgb(0, 0, 0)", r
             assert r["sw"] <= r["iw"] and r["main"] >= r["iw"] - 2 * 48 - 1, r
@@ -937,12 +945,28 @@ def test_auditor_vendor_pages(page):
         assert page.locator("article.rq .status.fail").count() >= 1
         assert page.locator("ol.thread li").count() >= 1
         assert page.locator(".printhead").evaluate("e => getComputedStyle(e).display") == "none"      # print only
+        assert re.search(r"Readiness: \d+(\.\d)?% of applicable requirements", page.locator(".mpct").inner_text())
+        assert page.locator("ul.sps li").count() >= 61 and page.locator(".thread .rests").count() >= 1
+        page.set_viewport_size({"width": 390, "height": 844})       # phones: a control's status on its own line, under its title
+        below = page.evaluate("""() => [...document.querySelectorAll('.ctls .c')].slice(0, 20).every(c => {
+            const t = c.querySelector('span').getBoundingClientRect(), s = c.querySelector('.status').getBoundingClientRect();
+            return s.top >= t.bottom - 1 && Math.abs(s.left - c.getBoundingClientRect().left) <= 1; })""")
+        assert below
+        page.set_viewport_size({"width": 1440, "height": 900})
         check_page(page, "auditor-matrix")
         check_print(page, "auditor-matrix")
 
         page.goto("/auditor/evidence")
         rows = page.locator("table.tbl tbody tr").count()
         assert rows >= 3 and page.locator("table.tbl a[href$='/download']").count() == rows     # the three seeded, and what the client had
+        # dates, short hashes, ids and Download never break inside at 1440: each is one line
+        cells = page.evaluate("""() => ['.evl time', '.evl .h', '.evl .ev', '.evl td:last-child a'].map(sel => {
+            const e = document.querySelector(sel), cs = getComputedStyle(e), r = e.getBoundingClientRect();
+            return {sel, ws: cs.whiteSpace, wrap: cs.overflowWrap, h: r.height, lh: parseFloat(cs.lineHeight) || 0}; })""")
+        for c in cells:
+            assert c["ws"] == "nowrap" and c["wrap"] == "normal", c
+            assert c["h"] <= (c["lh"] or c["h"]) * 1.5, c                                          # a single line box
+        assert page.evaluate("document.querySelector('.evl time').getClientRects().length") == 1
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.evaluate("getComputedStyle(document.querySelector('table.tbl tbody tr')).display") == "block"
         page.set_viewport_size({"width": 1440, "height": 900})
@@ -952,6 +976,7 @@ def test_auditor_vendor_pages(page):
         page.goto("/auditor/audits")
         assert "UI-SOC2" in page.locator("h1").inner_text() and page.locator("table.tbl tbody tr").count() == 2
         check_page(page, "auditor-audits")
+        check_print(page, "auditor-audits")
 
         # an auditor whose access window has closed: the designed 403 page, not the role wording
         Portal(cdir, cdir.name).add_user(expired, "auditor", name="Eli Ended", expires_at="2099-12-31")
@@ -960,6 +985,7 @@ def test_auditor_vendor_pages(page):
         page.goto("/auditor")
         assert page.locator("h1").inner_text().strip() == "Your access to this portal has ended."
         assert page.locator("main form[action='/logout'] button").count() == 1
+        assert page.locator("header.mast a[href='/login']").count() == 0          # no Sign in beside the body's Sign out
         check_page(page, "auditor-expired", status=403)
 
         # the vendor: nothing yet, then a draft and a submitted questionnaire
@@ -988,6 +1014,14 @@ def test_auditor_vendor_pages(page):
         assert page.locator("form fieldset legend").count() == len(q.sections)
         for x in qs[:3]:
             assert page.locator(f"label[for='q-{x.id}']").count() == 1
+        # the textarea is styled by .field textarea itself (as .field select is), not by the legacy neutral block
+        ta, sel = (page.evaluate(f"""() => {{ const cs = getComputedStyle(document.querySelector('.field {t}'));
+            return [cs.borderTopWidth, cs.borderTopColor, cs.borderRadius, cs.minHeight, cs.paddingLeft]; }}""")
+                   for t in ("textarea", "select"))
+        assert ta[:3] == sel[:3] and ta[3] == "120px" and ta[4] == sel[4], (ta, sel)
+        page.focus(".field textarea")
+        assert page.evaluate("getComputedStyle(document.querySelector('.field textarea')).outlineStyle") == "solid"
+        page.evaluate("document.activeElement.blur()")
         check_page(page, "vendor-form")
         page.goto(f"/vendor/{ids['submitted']}")
         assert "You submitted this questionnaire" in page.locator("h1").inner_text()

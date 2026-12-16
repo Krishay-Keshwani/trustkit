@@ -947,7 +947,7 @@ def audit_view(p: Portal) -> dict:
              "actor": r["actor_user_id"] if r["actor_user_id"] is not None else "system",
              "action": r["action"], "object": r["object_id"]} for r in all_rows[-AUDIT_ROWS_SHOWN:][::-1]]
     return {"ok": not problems, "problems": len(problems), "entries": n, "sentence": sentence, "rows": rows,
-            "shown": len(rows), "limit": AUDIT_ROWS_SHOWN}
+            "shown": len(rows), "limit": AUDIT_ROWS_SHOWN, "generated": _generated(now)}
 
 
 # ------------------------------------------------------------------ admin: people, approvals, reviews, vendors, requests
@@ -1228,14 +1228,16 @@ def _entry_result(e: dict) -> str:
     return "uploaded" if e.get("spec") else "snapshot"
 
 
-def _thread_entry(e: dict, catalog) -> dict:
+def _thread_entry(e: dict, catalog, basis: set[str]) -> dict:
     result = _entry_result(e)
     return {"id": e["id"], "iso": str(e["collected_at"]), "date": date_text(e["collected_at"], True),
-            "what": _what(catalog, e)[:160], "result": result, "word": _ENTRY_WORDS.get(result, result)}
+            "what": _what(catalog, e)[:160], "result": result, "word": _ENTRY_WORDS.get(result, result),
+            "rests": e["id"] in basis}
 
 
 def _control_thread(ctl, ev: _Evidence) -> list[dict]:
-    """Every entry for the control's checks and manual specs, newest first."""
+    """Every entry for the control's checks and manual specs, newest in the evidence chain first (by seq: a spec's
+    status rests on its entry with the highest seq, trustkit.status._latest_status, whatever its collected date)."""
     found: dict[str, dict] = {}
     for s in ctl.evidence:
         lst = ev.by_spec.get(s.id, []) if s.kind == "manual" else ev.by_check.get(s.check, []) if s.check else []
@@ -1247,19 +1249,36 @@ def _control_thread(ctl, ev: _Evidence) -> list[dict]:
 def matrix_rows(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | None = None) -> list[dict]:
     """The framework matrix, one dict per requirement in the catalog's order (the order and statuses of the evidence
     pack's matrix): id, title, status, group (see requirement_group) and the mapped controls, each with its catalog
-    title, status and evidence thread (the newest THREAD_SHOWN entries: id, date, the catalog's words for what it is,
-    result; `entries` is how many there are in all). `entries`: the evidence the viewer may see (auditor.visible_entries);
-    the manifest when omitted. A control mapped to several requirements is one shared dict. Read-only."""
+    title, status, the client's reason when it is excluded (program.yaml text, None otherwise), its specs as the old
+    Markdown matrix listed them (id, the catalog's description, status, the entry the status rests on - None when there
+    is none or the viewer may not see it, which `hidden` then says) and its evidence thread (the newest THREAD_SHOWN
+    entries in chain order: id, date, the catalog's words for what it is, result, and `rests` when a spec's status
+    rests on it; `entries` is how many there are in all; `none_open` when a status rests on entries but none is open
+    to the viewer). `entries`: the evidence the viewer may see (auditor.visible_entries); the manifest when omitted.
+    A control mapped to several requirements is one shared dict. Read-only."""
     c = ctx if ctx is not None else p.ctx()
-    ev = _Evidence(c.store.entries() if entries is None else entries)
+    seen = c.store.entries() if entries is None else entries
+    ev = _Evidence(seen)
+    open_ids = {e["id"] for e in seen}
     controls: dict[str, dict] = {}
+
+    def spec(cid: str, s) -> dict:
+        got = st["controls"][cid]["specs"].get(s.id) or {}
+        eid = got.get("evidence")
+        return {"id": s.id, "description": s.description, "status": str(got.get("status") or "n/a"),
+                "evidence": eid if eid in open_ids else None, "hidden": bool(eid) and eid not in open_ids}
 
     def control(cid: str) -> dict:
         if cid not in controls:
             ctl = c.catalog.controls[cid]
+            cst = st["controls"][cid]
+            specs = [spec(cid, s) for s in ctl.evidence] if cst.get("specs") else []
+            basis = {s["evidence"] for s in specs if s["evidence"]}
             thread = _control_thread(ctl, ev)
-            controls[cid] = {"id": cid, "title": ctl.title, "status": st["controls"][cid]["status"],
-                             "thread": [_thread_entry(e, c.catalog) for e in thread[:THREAD_SHOWN]], "entries": len(thread)}
+            controls[cid] = {"id": cid, "title": ctl.title, "status": cst["status"], "reason": cst.get("reason"),
+                             "specs": specs,
+                             "thread": [_thread_entry(e, c.catalog, basis) for e in thread[:THREAD_SHOWN]],
+                             "entries": len(thread), "none_open": not thread and any(s["hidden"] for s in specs)}
         return controls[cid]
 
     return [{"id": rid, "title": r["title"], "status": r["status"], "group": requirement_group(rid),
@@ -1312,9 +1331,10 @@ def matrix_page(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | No
     excluded = len(rows) - len(applicable)
     return {"fw": fw, "name": name, "rows": rows, "groups": list(groups.values()), "counts": counts,
             "total": len(applicable), "passing": applicable.count("pass"), "excluded": excluded,
+            "readiness": st["frameworks"][fw]["readiness"],          # as the evidence pack's matrix states it
             "headline": framework_sentence(name, applicable.count("pass"), len(applicable)),
             "dateline": f"Framework matrix, computed at {now:%H:%M} UTC on {date_text(now, True)}",
-            "generated": _generated(now), "head": str(c.store.head() or "")[:8]}
+            "generated": _generated(now), "head": str(c.store.head() or "")}
 
 
 def access_sentence(expires_at, now: datetime) -> str:
@@ -1406,16 +1426,18 @@ def audits_page(p: Portal, items: list[dict], ctx) -> dict:
 
 # ------------------------------------------------------------------ vendor: own questionnaires
 def vendor_list_page(p: Portal, uid: int) -> dict:
-    """The signed-in vendor's own invitations (the same query as today: user_id = the signed-in person), newest first,
-    with how many questions each has answered."""
+    """The signed-in vendor's own invitations (the same filter as today: user_id = the signed-in person), newest first,
+    with how many of the questionnaire's questions each has answered. One query: the answered question ids come with
+    each invitation (an answer to a question the questionnaire no longer has does not count)."""
     qs = content.questionnaires(p)
     rows = []
-    for r in p.db.q("SELECT * FROM vendor_invites WHERE user_id=? ORDER BY id DESC", (uid,)):
+    for r in p.db.q("SELECT i.*, json_group_array(a.question_id) AS answered_ids FROM vendor_invites i "
+                    "LEFT JOIN vendor_answers a ON a.invite_id = i.id WHERE i.user_id=? GROUP BY i.id ORDER BY i.id DESC",
+                    (uid,)):
         q = qs.get(r["questionnaire_id"])
         total = len(q.all_questions()) if q else 0
         ids = {x.id for x in q.all_questions()} if q else set()
-        answered = sum(1 for a in p.db.q("SELECT question_id FROM vendor_answers WHERE invite_id=?", (r["id"],))
-                       if a["question_id"] in ids)
+        answered = sum(1 for a in set(json.loads(r["answered_ids"] or "[]")) if a in ids)
         rows.append({"id": r["id"], "title": q.title if q else r["questionnaire_id"], "vendor": r["vendor_name"],
                      "status": "submitted" if r["status"] == "submitted" else "draft", "answered": answered,
                      "total": total, "cls": meter_width(answered, total), "sent_on": _dt(r["created_at"], True),
@@ -1451,7 +1473,8 @@ def vendor_form_page(inv: dict, q, ans: dict, max_text: int) -> dict:
     else:
         headline = f"You have answered {answered} of {total} {_plural(total, 'question', 'questions')}."
     return {"sections": sections, "answered": answered, "total": total, "cls": meter_width(answered, total),
-            "headline": headline, "locked": locked, "submitted_on": on, "sent_on": _dt(inv["created_at"], True)}
+            "headline": headline, "locked": locked, "submitted_on": on, "sent_on": _dt(inv["created_at"], True),
+            "max_text": max_text}
 
 
 # ------------------------------------------------------------------ navigation (masthead and menu)

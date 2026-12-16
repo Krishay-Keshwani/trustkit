@@ -1,7 +1,8 @@
-{% extends "base.html" %}{% from "macros.html" import section, empty %}
+{% extends "base.html" %}{% from "macros.html" import section, empty, printhead %}
 {% block title %}Audit log{% endblock %}
 {% block index %}<p>In this log</p><ol><li><a href="#chain">Chain status</a></li><li><a href="#entries">Entries</a></li></ol>{% endblock %}
 {% block body %}
+{{ printhead(client_name, "Audit log", audit.generated) }}
 <p class="dateline">Audit log</p>
 <h1>Who did what, and when</h1>
 <p class="stand">{{ audit.entries }} {{ "entry" if audit.entries == 1 else "entries" }} in the portal's append-only log. Each is sealed to the one before it, so an edit or a deletion shows up as a broken chain.</p>
@@ -24,3 +25,4 @@
 <div class="mnote"><b>Actors</b>The actor is a user's number, never an email address. “system” means nobody was signed in, for example a scheduled job.</div>
 <div class="mnote"><b>What is not here</b>Evidence entries have their own chain, checked on <a href="/admin">the readiness brief</a>.</div>
 {% endblock %}
+{% block foot %}{% endblock %}

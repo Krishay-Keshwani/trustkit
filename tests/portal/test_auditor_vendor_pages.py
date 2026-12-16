@@ -1,12 +1,23 @@
 """Auditor workspace and vendor questionnaires in the Dossier style: data-derived headlines, the framework matrix as
 structured requirement blocks, the evidence list, audit requests, the print header, designed empty, expired and locked
 states, vendor isolation and escaping of hostile content."""
+import csv
 import html as htmllib
+import io
+import logging
 import re
+import zipfile
 from datetime import date, datetime, timedelta, timezone
+
+import yaml
 
 from trustkit import audits
 from trustkit import content as tk_content
+from trustkit.status import compute
+from trustportal import admin as admin_mod
+from trustportal import vendor as vendor_mod
+from trustportal import views
+from trustportal.web import ACCESS_ENDED
 
 QID = "vendor-security-lite"
 EMAIL = re.compile(r"[\w.+-]{2,}@[\w-]+(?:\.[\w-]+)+")
@@ -22,6 +33,15 @@ def h1(page: str) -> str:
 
 def text(page: str) -> str:
     return " ".join(htmllib.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+
+
+def ctl_blocks(page: str, cid: str) -> list[str]:
+    """The markup of each block for control `cid` on the matrix (one per requirement it maps to)."""
+    return [seg.split("</article>")[0] for seg in page.split('<li class="ctl">')[1:] if seg.startswith(f'<p class="c"><b>{cid}</b>')]
+
+
+def without_printhead(page: str) -> str:
+    return re.sub(r'<p class="printhead">.*?</p>', "", page, flags=re.S)
 
 
 def assert_escaped(page: str):
@@ -104,6 +124,10 @@ def test_expired_auditor_sees_access_ended_page(env):
         assert 'action="/logout"' in r.text and 'name="csrf"' in r.text                    # a way out: sign out
         assert 'href="/"' in r.text
         assert "Reason given" not in r.text
+        assert 'href="/login"' not in r.text and ">Sign in<" not in r.text, path        # no 'Sign in' beside 'Sign out'
+    assert ACCESS_ENDED == "access revoked or expired"                                     # the detail error.html keys on
+    anon = env.client().post("/login/email", data={"email": "x@example.com"})            # a signed-out 403 keeps Sign in
+    assert anon.status_code == 403 and 'href="/login"' in anon.text
     # a role mismatch still gets the role wording
     env.add("emp@example.com", "employee")
     assert "This page is not part of your role." in env.login("emp@example.com").get("/auditor").text
@@ -126,7 +150,16 @@ def test_matrix_page_is_structured_requirement_blocks(env):
     assert 'href="/auditor/framework/soc2-2017/export"' in page
     assert 'class="printhead"' in page and "Readiness information, not an audit opinion." in page
     body = text(page)
-    assert "readiness" in body.lower()
+    st = env.portal.ctx()
+    st = compute(st.catalog, st.program, st.store.entries(), now=env.portal.now())
+    pct = st["frameworks"]["soc2-2017"]["readiness"]
+    assert f"Readiness: {pct}% of applicable requirements" in body                 # as in the evidence pack's matrix
+    pol = ctl_blocks(page, "POL-01")[0]
+    assert re.search(r'<li><span class="ev">POL-01\.M1</span>.*?<span class="status pass">.*?Passing</span>'
+                     r'.*?<span class="on"><span class="ev">EV-000001</span></span></li>', pol, re.S), pol
+    assert re.search(r'<li><span class="ev">POL-01\.M2</span>.*?<span class="status no-evidence">.*?</span>'
+                     r'.*?No entry</span></li>', pol, re.S), pol
+    assert env.portal.ctx().store.head() in page                                     # the full chain head
     for secret in ("dave@example.com", "erin@example.com", "free note", "typed by"):
         assert secret not in body
     no_emails(page)
@@ -144,6 +177,58 @@ def test_matrix_hides_entries_auditors_may_not_see(env):
     hidden = env.portal.ctx().store.entries()[-1]["id"]
     page = c.get("/auditor/framework/soc2-2017").text
     assert hidden not in page and "_identities" not in page
+    pol = ctl_blocks(page, "POL-01")[0]                  # the status rests on an entry the auditor may not see
+    assert "No evidence entries open to you." in pol and "No evidence collected yet." not in pol
+    assert re.search(r'POL-01\.M1</span>.*?Entry not open to you</span></li>', pol, re.S), pol
+    other = ctl_blocks(page, "RSK-01")[0]                # nothing collected at all
+    assert "No evidence collected yet." in other and "open to you" not in other
+
+
+def test_matrix_thread_is_in_chain_order_and_marks_what_each_status_rests_on(env):
+    _clock(env)
+    _evidence(env)                                       # EV-000001: POL-01.M1 on 16 Dec; EV-000002: a check without its dataset
+    env.portal.ctx().store.add_bytes(b"policy v0", name="policy-old.txt", now=datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc),
+                                     meta={"source": "manual", "spec": "POL-01.M1"})   # older date, later in the chain
+    page = _auditor(env).get("/auditor/framework/soc2-2017").text
+    assert "newest in the evidence chain first" in page and "Latest evidence" not in page
+    pol = ctl_blocks(page, "POL-01")[0]
+    assert 'aria-label="Evidence for POL-01, newest in the evidence chain first"' in pol
+    items = re.findall(r'<li><span class="ev">(EV-\d+)</span>(.*?)</li>', pol.split('<ol class="thread"', 1)[1], re.S)
+    assert [i for i, _ in items] == ["EV-000003", "EV-000001"]                       # seq order, not date order
+    rests = '<span class="rests"><span aria-hidden="true">&dagger;</span><span class="vh">status rests on this</span></span>'
+    assert items[0][1].startswith(rests) and rests not in items[1][1]                # what trustkit.status judges by
+    assert pol.count("status rests on this") == 1
+    assert re.search(r'POL-01\.M1</span>.*?<span class="on"><span class="ev">EV-000003</span>', pol, re.S)
+    end = ctl_blocks(page, "END-01")[0]                  # the check is not applicable: its status rests on no entry
+    assert "EV-000002" in end and "status rests on this" not in end
+
+
+def test_matrix_shows_an_excluded_controls_reason_escaped(env):
+    _clock(env)
+    f = env.dir / "program.yaml"
+    data = yaml.safe_load(f.read_text(encoding="utf-8"))
+    data["exclusions"] = [{"control": "END-01", "reason": "No laptops " + HOSTILE}]
+    f.write_text(yaml.safe_dump(data), encoding="utf-8")
+    page = _auditor(env).get("/auditor/framework/soc2-2017").text
+    end = ctl_blocks(page, "END-01")[0]
+    assert 'class="status excluded"' in end and "Excluded by the client: No laptops " in text(end)
+    assert_escaped(end)
+
+
+def test_matrix_statuses_match_the_exported_csv(env):
+    """What the auditor reads on the page is what the evidence pack they download says, requirement by requirement."""
+    _clock(env)
+    _evidence(env)
+    c = _auditor(env)
+    page = c.get("/auditor/framework/soc2-2017").text
+    shown = dict(re.findall(r'<article class="rq" id="r-([^"]+)".*?<p class="meta"><span class="status ([^"]+)">', page, re.S))
+    r = c.get("/auditor/framework/soc2-2017/export")
+    assert r.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+        rows = list(csv.DictReader(io.StringIO(z.read("matrix-soc2-2017.csv").decode("utf-8"))))
+    assert len(shown) == len(rows) == 61
+    assert shown == {x["requirement"]: x["status"] for x in rows}
+    assert set(rows[0]) == {"requirement", "title", "controls", "status"}         # the CSV carries no control statuses
 
 
 def test_matrix_hostile_titles_are_escaped(env, monkeypatch):
@@ -288,3 +373,99 @@ def test_vendor_form_locked_after_submit_is_read_only(env):
     listing = v.get("/vendor").text
     assert_escaped(listing)
     assert h1(listing) == "Your questionnaire is submitted." and 'class="status submitted"' in listing
+
+
+def test_vendor_form_maxlength_follows_max_text_and_locked_words(env, monkeypatch):
+    _clock(env)
+    monkeypatch.setattr(vendor_mod, "MAX_TEXT", 1234)
+    a = _admin(env)
+    iid = _invite(env, a, "Acme Hosting", "contact@vendor.example.com")
+    q = _q()
+    v = env.login("contact@vendor.example.com")
+    page = v.get(f"/vendor/{iid}").text
+    n_text = sum(1 for x in q.all_questions() if x.type == "text")
+    assert n_text and page.count('maxlength="1234"') == n_text and 'maxlength="4000"' not in page
+    assert "Up to 1,234 characters." in page
+    yesno = [x for x in q.all_questions() if x.type == "yesno"]
+    env.portal.db.run("UPDATE vendor_invites SET status='submitted', submitted_at=? WHERE id=?", (env.portal.iso(), iid))
+    env.portal.db.run("INSERT INTO vendor_answers(invite_id, question_id, answer) VALUES (?,?,?)", (iid, yesno[0].id, "no"))
+    env.portal.db.run("INSERT INTO vendor_answers(invite_id, question_id, answer) VALUES (?,?,?)", (iid, yesno[1].id, "maybe"))
+    locked = v.get(f"/vendor/{iid}").text
+    dds = dict(re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", locked, re.S))
+    assert dds[htmllib.escape(yesno[0].text, quote=False)] == "No"
+    assert dds[htmllib.escape(yesno[1].text, quote=False)] == "maybe"                # an unknown value is shown as stored, not as 'No'
+
+
+def test_vendor_list_is_one_query(env, monkeypatch):
+    a = _admin(env)
+    one = _invite(env, a, "One Hosting", "one@vendor.example.com")
+    _invite(env, a, "One Hosting again", "one@vendor.example.com")
+    q = _q()
+    v = env.login("one@vendor.example.com")
+    first = q.all_questions()[:2]
+    v.post(f"/vendor/{one}", data={"csrf": env.csrf(v, f"/vendor/{one}"), "action": "save",
+                                   **{f"a_{x.id}": ("yes" if x.type == "yesno" else x.options[0] if x.type == "choice" else "ok")
+                                      for x in first}})
+    p = env.portal
+    p.db.run("INSERT INTO vendor_answers(invite_id, question_id, answer) VALUES (?,?,?)", (one, "not-a-question", "x"))
+    uid = p.db.one("SELECT user_id FROM vendor_invites WHERE id=?", (one,))["user_id"]
+    calls = []
+    real = p.db.q
+    monkeypatch.setattr(p.db, "q", lambda *a, **k: calls.append(a[0]) or real(*a, **k))
+    page = views.vendor_list_page(p, uid)
+    assert len(calls) == 1 and "GROUP BY" in calls[0]
+    total = len(q.all_questions())
+    assert [(r["id"], r["answered"], r["total"]) for r in page["rows"]] == [(one + 1, 0, total), (one, 2, total)]
+
+
+def _disclaimers(page: str) -> int:
+    return text(without_printhead(page)).count("Readiness information, not an audit opinion.")
+
+
+def test_disclaimer_is_said_once_per_page(env):
+    _clock(env)
+    _evidence(env)
+    c = _auditor(env)
+    for path in ("/auditor", "/auditor/framework/soc2-2017", "/auditor/evidence", "/auditor/audits"):
+        page = c.get(path).text
+        assert _disclaimers(page) == 1, path
+        assert '<footer class="foot">' not in page, path                      # the colophon says it
+    env.add("root@example.com", "admin")
+    adm = env.login("root@example.com")
+    for path in ("/admin", "/admin/audit"):
+        assert _disclaimers(adm.get(path).text) == 1, path
+    staff = adm.get("/admin/users").text                                       # no colophon: the footer says it
+    assert _disclaimers(staff) == 1 and '<footer class="foot">' in staff
+
+
+def test_admin_audit_has_a_print_header(env):
+    _clock(env)
+    env.add("root@example.com", "admin")
+    page = env.login("root@example.com").get("/admin/audit").text
+    head = re.search(r'<p class="printhead">(.*?)</p>', page, re.S)
+    assert head and "Audit log" in head.group(1) and "Generated 09:00 UTC on 16 Dec 2026" in text(head.group(1))
+
+
+def test_browser_only_notes_are_marked_noprint(env):
+    _clock(env)
+    _evidence(env)
+    c = _auditor(env)
+    ev = c.get("/auditor/evidence").text
+    assert re.search(r'<div class="mnote noprint"><b>Searching</b>', ev)
+    m = c.get("/auditor/framework/soc2-2017").text
+    assert '<div class="mnote noprint"><a href="/auditor">All frameworks</a></div>' in m
+
+
+def test_dashboard_logs_an_unreadable_store(env, monkeypatch, caplog):
+    env.add("root@example.com", "admin")
+    c = env.login("root@example.com")
+
+    def boom(request):
+        raise KeyError("seq")
+    monkeypatch.setattr(admin_mod, "status_for", boom)
+    with caplog.at_level(logging.WARNING, logger="trustportal.admin"):
+        r = c.get("/admin")
+    assert r.status_code == 200 and "could not be read" in r.text
+    recs = [x for x in caplog.records if x.name == "trustportal.admin"]
+    assert [x.getMessage() for x in recs] == ["admin dashboard: evidence store unreadable"]
+    assert recs[0].exc_info and recs[0].exc_info[0] is KeyError

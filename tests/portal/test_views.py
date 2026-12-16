@@ -1219,6 +1219,14 @@ def test_matrix_rows_controls_and_evidence_threads(env):
     assert [x["id"] for x in end["thread"]] == ["EV-000003", "EV-000002"]           # newest first
     assert [x["result"] for x in end["thread"]] == ["fail", "fail"] and end["status"] == st["controls"]["END-01"]["status"]
     assert end["thread"][0]["what"] == c.catalog.sqlchecks["sql.devices.unencrypted"].title
+    # each spec as in the old Markdown matrix: id, the catalog's description, status, the entry the status rests on
+    assert pol["specs"] == [{"id": s.id, "description": s.description, "status": st["controls"]["POL-01"]["specs"][s.id]["status"],
+                             "evidence": st["controls"]["POL-01"]["specs"][s.id]["evidence"], "hidden": False}
+                            for s in c.catalog.controls["POL-01"].evidence]
+    assert pol["specs"][0]["evidence"] == "EV-000001" and pol["specs"][1]["evidence"] is None and pol["reason"] is None
+    assert pol["thread"][0]["rests"] is True                                         # POL-01.M1's status rests on it
+    assert [x["rests"] for x in end["thread"]] == [False, False]                     # no devices dataset: the check is n/a
+    assert all(s["evidence"] is None for s in end["specs"])
     blob = repr(rows)
     for secret in ("alice@example.com", "bob@example.com", "carol@example.com", "free text", "collector typed"):
         assert secret not in blob                                                   # never the free-text method or note
@@ -1242,6 +1250,9 @@ def test_matrix_thread_is_capped_and_uses_the_entries_given(env):
     rows = views.matrix_rows(p, "soc2-2017", st, ctx=c, entries=hidden)
     pol = next(x for x in rows[0]["controls"] if x["id"] == "POL-01")
     assert pol["thread"] == [] and pol["entries"] == 0
+    assert pol["specs"][0]["evidence"] is None and pol["specs"][0]["hidden"] is True      # the entry is not named
+    assert pol["none_open"] is True and "EV-000001" not in repr(pol)
+    assert end["none_open"] is False
 
 
 def test_requirement_groups_follow_the_clause_or_section():
@@ -1265,7 +1276,8 @@ def test_matrix_page_groups_headline_and_counts(env):
     name = c.catalog.frameworks["soc2-2017"].name
     assert m["headline"] == f"{name}: {passing} of {total} requirements have current, passing evidence."
     assert sum(x["n"] for x in m["counts"]) == total
-    assert m["generated"].endswith("UTC on 15 Dec 2026") and m["head"] == c.store.head()[:8]
+    assert m["generated"].endswith("UTC on 15 Dec 2026") and m["head"] == c.store.head()        # the full chain head
+    assert m["readiness"] == st["frameworks"]["soc2-2017"]["readiness"]
 
 
 def test_framework_sentence_wording():

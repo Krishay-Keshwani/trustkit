@@ -26,7 +26,8 @@
 <p class="colophon"><span>Prepared from {{ client_name }}'s evidence store at {{ page.generated }}.</span><span>Readiness information, not an audit opinion.</span></p>
 {% endblock %}
 {% block margin %}
-<div class="mnote"><b>Searching</b>Use your browser's find (Ctrl+F, or Cmd+F on a Mac) to look for an entry, a control or a date.</div>
+<div class="mnote noprint"><b>Searching</b>Use your browser's find (Ctrl+F, or Cmd+F on a Mac) to look for an entry, a control or a date.</div>
 <div class="mnote"><b>Results</b>Automated checks pass, fail or could not run. Uploads and dataset snapshots carry no result of their own: they are judged through the controls on each framework matrix.</div>
 <div class="mnote"><b>Not listed</b>The identity map that links pseudonymous ids to people is never listed or downloadable.</div>
 {% endblock %}
+{% block foot %}{% endblock %}

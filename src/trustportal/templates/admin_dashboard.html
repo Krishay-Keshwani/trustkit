@@ -83,3 +83,4 @@
 <div class="mnote"><b>Open work by owner</b><ul class="ledger">{% for role, cnt in workload.items() %}<li><span>{{ role }}</span><span>{{ cnt.values() | sum }}<span class="vh"> open controls</span></span></li>{% endfor %}</ul></div>
 {% endif %}
 {% endblock %}
+{% block foot %}{% endblock %}
