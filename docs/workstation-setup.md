@@ -4,7 +4,7 @@ Everything needed to rebuild this machine is in one of three places. Client data
 
 | What | Where | Contains client data? |
 |---|---|---|
-| Platform code, docs, tests | GitHub, `Krishay-Keshwani/trustkit` (private) | No |
+| Platform code, docs, tests | GitHub, `Krishay-Keshwani/trustkit` (**public**; no licence, so all rights reserved) | No, and it must stay that way: anything pushed is world-readable |
 | Hermes `grc` profile setup (SOUL.md, profile and config, its 13 compliance skills, monitor script, cron job) and the default profile's self-authored skills | this repo, `hermes/` (written by `trust workstation snapshot`) | No: every file is scanned, and the snapshot refuses on any real email address, secret or private key |
 | Which skills to reinstall, pinned to source commits | this repo, `hermes/skills-manifest.json` | No |
 | Client repos (evidence, datasets incl. identity map and salt, portal `app.db`), the full Hermes `grc` profile export (sessions, memories), skills manifest | encrypted backup `trustkit-workstation-<UTC stamp>.tar.age` on local storage | **Yes, encrypted** |
