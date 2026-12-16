@@ -1,4 +1,3 @@
-import asyncio
 import json
 import os
 import subprocess
@@ -6,6 +5,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from qa_fixtures import run_async
 
 from trustkit.mcp_server import READ_ONLY_TOOLS, TrustTools, build_server, scrub
 
@@ -119,7 +119,7 @@ def test_in_process_session_lists_and_calls_tools(client):
             refused = await cli.call_tool("request_task", {"title": "t", "body": "b"})
             return listed, names, res, refused
 
-    listed, names, res, refused = asyncio.run(run())
+    listed, names, res, refused = run_async(run())
     assert names == set(READ_ONLY_TOOLS) | {"request_task"}
     ro = {t.name: t.annotations.read_only_hint for t in listed.tools}
     assert all(ro[n] is True for n in READ_ONLY_TOOLS) and ro["request_task"] is False
@@ -172,7 +172,7 @@ def with_dataset(client, tmp_path):
 
 def names_at(client, level):
     set_level(client, level)
-    return {t.name for t in asyncio.run(_list(build_server("acme", TrustTools("acme", environ={}))))}
+    return {t.name for t in run_async(_list(build_server("acme", TrustTools("acme", environ={}))))}
 
 
 async def _list(server):

@@ -1,9 +1,43 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Vendors{% endblock %}{% block body %}
-<h1>Vendor questionnaires</h1>
-<div class="card"><form method="post" action="/admin/vendors">{{ csrf_field(csrf) }}
-<label>Vendor name <input name="vendor" required maxlength="120"></label> <label>Contact email <input type="email" name="email" required></label><br>
-<label>Questionnaire <select name="questionnaire">{% for id, t in questionnaires %}<option value="{{ id }}">{{ t }}</option>{% endfor %}</select></label>
-<label>Link expires (YYYY-MM-DD, optional) <input name="expires" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"></label>
-<button>Send invitation</button></form></div>
-<table><tr><th>ID</th><th>Vendor</th><th>Questionnaire</th><th>Status</th><th>Evidence</th></tr>
-{% for i in invites %}<tr><td><a href="/admin/vendors/{{ i.id }}">{{ i.id }}</a></td><td>{{ i.vendor_name }}</td><td>{{ i.questionnaire_id }}</td><td>{{ i.status }}</td><td>{{ i.evidence_id or '' }}</td></tr>{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, csrf_field, field, flash as flash_msg %}
+{% block title %}Vendors{% endblock %}
+{#- Invitation results (sent, could not invite) belong to the invitation form: shown directly above it. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{{ page_head("Vendors", page.headline, page.stand) }}
+{% call section("invitations", "Invitations", "Newest first") %}
+{% if page.rows %}
+<table class="tbl" role="table">
+  <caption class="vh">Vendor questionnaire invitations</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Vendor</th><th scope="col" role="columnheader">Questionnaire</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Evidence</th></tr></thead>
+  <tbody role="rowgroup">
+{% for r in page.rows %}
+    <tr role="row">
+      <td role="cell" data-label="Vendor"><a class="name" href="/admin/vendors/{{ r.id }}">{{ r.vendor }}</a>{% if r.sent_on %}<span class="sub">Invited {{ r.sent_on }}</span>{% endif %}</td>
+      <td role="cell" data-label="Questionnaire">{{ r.questionnaire }}</td>
+      <td role="cell" data-label="Status">{{ status(r.status) }}{% if r.submitted_on %}<span class="sub">On {{ r.submitted_on }}</span>{% endif %}</td>
+      <td role="cell" data-label="Evidence">{% if r.evidence_id %}<span class="ev">{{ r.evidence_id }}</span>{% else %}<span aria-hidden="true">&mdash;</span><span class="vh">None yet</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("No vendors invited yet.", "Invite a vendor's contact below. They get a link to sign in, answer the questionnaire and submit it, and you read the answers here.") }}
+{% endif %}
+{% endcall %}
+{% call section("invite", "Invite a vendor", "Sends the contact a sign-in message") %}
+{{ flash_msg(flash) }}
+<form method="post" action="/admin/vendors" class="fform">{{ csrf_field(csrf) }}
+  {{ field("vendor", "Vendor name", help="As it should appear in the evidence record. Up to 120 characters.", required=True, maxlength=120, autocomplete="off") }}
+  {{ field("email", "Contact email", "email", help="The person at the vendor who answers. They sign in with a one-time code sent here.", required=True, autocomplete="off", maxlength=254) }}
+  <div class="field"><label for="f-questionnaire">Questionnaire</label>
+    <select id="f-questionnaire" name="questionnaire" aria-describedby="f-questionnaire-help">{% for id, t in page.questionnaires %}<option value="{{ id }}">{{ t }}</option>{% endfor %}</select>
+    <p class="help" id="f-questionnaire-help">The questions the vendor will answer.</p></div>
+  {{ field("expires", "Access expires", help="Optional, as YYYY-MM-DD. After this date the contact can no longer sign in.", pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}", autocomplete="off") }}
+  <button class="btn btn-primary" type="submit">Send invitation</button>
+</form>
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What a vendor sees</b>Only their own questionnaire. A vendor cannot open another vendor's invitation.</div>
+<div class="mnote"><b>After submitting</b>The answers are locked and kept as evidence for VEN-01.M1. Contact addresses are not shown on this page.</div>
+{% endblock %}

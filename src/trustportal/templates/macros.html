@@ -1,2 +1,94 @@
+{#- Dossier components. Raw status tokens stay in the markup as classes; words and shapes come from here. -#}
 {% macro csrf_field(csrf) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
-{% macro status(s) %}<span class="{{ s }}">{{ s }}</span>{% endmacro %}
+
+{% macro mark(token) -%}
+{%- set shape = {'pass': 'pass', 'approved': 'pass', 'fail': 'fail', 'stale': 'stale', 'no-evidence': 'need',
+                 'pending': 'need', 'manual': 'manual', 'error': 'error', 'later': 'hollow', 'unmapped': 'unmapped',
+                 'active': 'pass', 'completed': 'pass', 'submitted': 'pass', 'keep': 'pass', 'revoke': 'fail',
+                 'invited': 'need', 'open': 'need', 'draft': 'need', 'undecided': 'need', 'elsewhere': 'later',
+                 'uploaded': 'manual', 'snapshot': 'hollow', 'provided': 'manual', 'accepted': 'pass', 'rejected': 'fail'}.get(token, 'stale') -%}
+<i class="mk {{ shape }}" aria-hidden="true"></i>
+{%- endmacro %}
+
+{% macro status(token) -%}
+{%- set words = {'pass': 'Passing', 'fail': 'Failing', 'stale': 'Out of date', 'no-evidence': 'Needs evidence',
+                 'manual': 'Manual check', 'error': 'Check could not run', 'approved': 'Approved',
+                 'pending': 'Pending', 'n/a': 'Not applicable', 'excluded': 'Excluded', 'unmapped': 'Not mapped',
+                 'active': 'Active', 'invited': 'Invited', 'expired': 'Expired', 'revoked': 'Revoked', 'open': 'Open',
+                 'completed': 'Completed', 'draft': 'Not submitted', 'submitted': 'Submitted', 'denied': 'Denied',
+                 'keep': 'Keep', 'revoke': 'Revoke', 'undecided': 'Needs a decision', 'elsewhere': 'Someone else decides',
+                 'uploaded': 'Uploaded', 'snapshot': 'Snapshot', 'provided': 'Provided', 'accepted': 'Accepted', 'rejected': 'Rejected'} -%}
+<span class="status {{ token }}">{{ mark(token) }}{{ words.get(token, token) }}</span>
+{%- endmacro %}
+
+{#- Row states for policies and training: shape + words (the deadline label, or what was done and when). -#}
+{% macro due_state(state, label) -%}
+<span class="st {{ {'overdue': 'over', 'soon': 'soon'}.get(state, 'later') }}">{{ mark({'overdue': 'fail', 'soon': 'pending'}.get(state, 'later')) }}{{ label }}</span>
+{%- endmacro %}
+
+{% macro done_state(text) -%}
+<span class="status pass">{{ mark('pass') }}{{ text }}</span>
+{%- endmacro %}
+
+{% macro page_head(dateline, h1, stand=None) -%}
+{% if dateline %}<p class="dateline">{{ dateline }}</p>{% endif %}
+<h1>{{ h1 }}</h1>
+{% if stand %}<p class="stand">{{ stand }}</p>{% endif %}
+{%- endmacro %}
+
+{#- {% call section("todo", "To do", "Overdue first") %}...{% endcall %} -#}
+{% macro section(id, title, scope=None, label=None) -%}
+{#- an empty title draws no heading; `label` then names the section for assistive technology -#}
+<section id="{{ id }}"{% if title %} aria-labelledby="{{ id }}-h"{% elif label %} aria-label="{{ label }}"{% endif %}>
+  {% if title %}<div class="sh"><h2 id="{{ id }}-h">{{ title }}</h2>{% if scope %}<p>{{ scope }}</p>{% endif %}</div>{% endif %}
+  {{ caller() }}
+</section>
+{%- endmacro %}
+
+{% macro empty(title, text, action_href=None, action_label=None) -%}
+<div class="empty">{% if title %}<p class="t">{{ title }}</p>{% endif %}<p>{{ text }}</p>
+{% if action_href and action_label %}<a class="btn btn-plain" href="{{ action_href }}">{{ action_label }}</a>{% endif %}</div>
+{%- endmacro %}
+
+{#- Extra HTML attributes are passed as keyword arguments (required=True, autocomplete="email", maxlength=254). -#}
+{% macro field(name, label, type='text', help=None, error=None, value='') -%}
+{%- set id = kwargs.get('id', 'f-' ~ name) -%}
+{%- set described = (([id ~ '-help'] if help else []) + ([id ~ '-err'] if error else []) + ([kwargs.describedby] if kwargs.describedby else [])) | join(' ') -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ id }}">{{ label }}</label>
+  <input id="{{ id }}" name="{{ name }}" type="{{ type }}"{% if value != '' and value is not none %} value="{{ value }}"{% endif %}
+    {%- if described %} aria-describedby="{{ described }}"{% endif %}{% if error %} aria-invalid="true"{% endif %}
+    {%- for k, v in kwargs.items() if k not in ('id', 'describedby') %}{% if v is sameas true %} {{ k }}{% elif v is not none and v is not sameas false %} {{ k }}="{{ v }}"{% endif %}{% endfor %}>
+  {% if error %}<p class="error" id="{{ id }}-err">{{ error }}</p>{% endif %}
+  {% if help %}<p class="help" id="{{ id }}-help">{{ help }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{#- A destructive action behind a native disclosure: opening it is the first deliberate click, the button inside is the second.
+    The form is the route's own POST form, unchanged. `who` and `ref` (a user number, a request id) complete the accessible
+    names of the summary and the button, so two rows never share a name. `tone` is "danger" (revoke, deny) or "plain". -#}
+{% macro confirm(label, who, consequence, action, csrf, button, ref='', tone='danger') -%}
+<details class="confirm{% if tone != 'danger' %} {{ tone }}{% endif %}"><summary>{{ label }}<span class="vh"> for {{ who }}{% if ref %}, {{ ref }}{% endif %}</span>&hellip;</summary>
+  <div><p>{{ consequence }}</p>
+  <form method="post" action="{{ action }}">{{ csrf_field(csrf) }}<button class="btn btn-{{ 'danger' if tone == 'danger' else 'primary' }}" type="submit">{{ button }}{% if ref %}<span class="vh">, {{ ref }}</span>{% endif %}</button></form></div>
+</details>
+{%- endmacro %}
+
+{#- 'N of M decided' with a thin meter; `cls` is the server-chosen width class (CSP forbids style attributes).
+    The words carry the number, so the meter is decoration for assistive technology. -#}
+{% macro progress(done, total, cls, what='decided') -%}
+<span class="prog">{{ done }} of {{ total }} {{ what }}</span><div class="meter" aria-hidden="true"><i class="{{ cls }}"></i></div>
+{%- endmacro %}
+
+{% macro flash(msg) -%}
+{% if msg %}<div class="flash" role="status"><p>{{ msg }}</p></div>{% endif %}
+{%- endmacro %}
+
+{% macro colophon(text) -%}
+<p class="colophon">{{ text }}</p>
+{%- endmacro %}
+
+{#- Auditor pages: a header line that only prints (client, what the page is, when it was generated, the disclaimer). -#}
+{% macro printhead(client, what, generated) -%}
+<p class="printhead">{{ client }} &middot; {{ what }} &middot; Generated {{ generated }} &middot; Readiness information, not an audit opinion.</p>
+{%- endmacro %}

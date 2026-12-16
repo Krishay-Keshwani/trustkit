@@ -1,1 +1,43 @@
-{% extends "base.html" %}{% block title %}{{ fw }}{% endblock %}{% block body %}<p><a href="/auditor">Back</a></p><div class="card">{{ html }}</div>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import section, status, mark, printhead %}
+{% block title %}{{ page.name }}{% endblock %}
+{% block index %}<p>Requirement groups</p><ol>{% for g in page.groups %}<li><a href="#{{ g.id }}">{{ g.label }}</a></li>{% endfor %}</ol>{% endblock %}
+{% block body %}
+{% set m = page %}
+{{ printhead(client_name, m.name, m.generated) }}
+<p class="dateline">{{ m.dateline }}</p>
+<h1>{{ m.headline }}</h1>
+<p class="stand">Requirements are grouped by clause. Under each are the controls mapped to it, their status, each evidence spec with the entry its status rests on, and the evidence itself, newest in the evidence chain first.{% if m.excluded %} {{ m.excluded }} excluded by the client {{ "is" if m.excluded == 1 else "are" }} not counted.{% endif %}</p>
+<p class="mpct num">Readiness: <b>{{ m.readiness }}%</b> of applicable requirements</p>
+<p class="counts num mcounts">{% for c in m.counts %}<span>{{ mark(c.token) }}{{ c.n }} {{ c.word }}</span>{% endfor %}</p>
+<p class="mact"><a class="btn btn-plain" href="/auditor/framework/{{ m.fw }}/export">Download the evidence pack</a></p>
+{% for g in m.groups %}
+{% call section(g.id, g.label, g.scope) %}
+{% for r in g.rows %}
+<article class="rq" id="r-{{ r.id }}" aria-labelledby="r-{{ r.id }}-h">
+  <h3 id="r-{{ r.id }}-h"><span class="cid">{{ r.id }}</span>{{ r.title }}</h3>
+  <p class="meta">{{ status(r.status) }}{% if r.controls %}<span>{{ r.controls | length }} control{{ "" if r.controls | length == 1 else "s" }}</span>{% endif %}</p>
+  {% if r.controls %}
+  <ul class="ctls">{% for x in r.controls %}
+    <li class="ctl"><p class="c"><b>{{ x.id }}</b><span>{{ x.title }}</span>{{ status(x.status) }}</p>
+      {% if x.reason %}<p class="why">Excluded by the client: {{ x.reason }}</p>{% endif %}
+      {% if x.specs %}<ul class="sps" aria-label="Evidence specs for {{ x.id }}">{% for s in x.specs %}<li><span class="ev">{{ s.id }}</span><span class="d">{{ s.description }}</span>{{ status(s.status) }}<span class="on">{% if s.evidence %}<span class="ev">{{ s.evidence }}</span>{% elif s.hidden %}Entry not open to you{% else %}No entry{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+      {% if x.thread %}<ol class="thread" aria-label="Evidence for {{ x.id }}, newest in the evidence chain first">{% for e in x.thread %}<li{% if e.older %} class="older"{% endif %}><span class="ev">{{ e.id }}</span>{% if e.rests %}<span class="rests"><span aria-hidden="true">&dagger;</span><span class="vh">status rests on this</span></span>{% endif %}<time datetime="{{ e.iso }}">{{ e.date }}</time>{{ status(e.result) }}<span>{{ e.what }}</span></li>{% endfor %}</ol>
+      {% set older = x.thread | length - x.newest %}
+      {% if x.entries > x.thread | length %}<p class="more">Newest {{ x.newest }} of {{ x.entries }} entries in the evidence chain{% if older %}, then the older {{ "entry" if older == 1 else "entries" }} a status rests on{% endif %}.</p>{% endif %}
+      {% elif x.none_open %}<p class="more">No evidence entries open to you.</p>
+      {% else %}<p class="more">No evidence collected yet.</p>{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}<p class="more">No control is mapped to this requirement, so it counts as not ready.</p>{% endif %}
+</article>
+{% endfor %}
+{% endcall %}
+{% endfor %}
+<p class="colophon"><span>Prepared from {{ client_name }}'s evidence store at {{ m.generated }}{% if m.head %}; chain head <code class="h">{{ m.head }}</code>{% endif %}.</span><span>Readiness information, not an audit opinion.</span></p>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What readiness means</b>A requirement counts when every control mapped to it has current, passing evidence. A requirement with no control mapped counts as not ready.</div>
+<div class="mnote"><b>Evidence threads</b>A control's entries are listed newest in the evidence chain first. A dagger (&dagger;) marks the entry a spec's status rests on: the spec's newest entry in the chain.</div>
+<div class="mnote"><b>Evidence pack</b>A zip with this matrix, the latest evidence for each control, the full hash-chained manifest and how to verify it. People appear by pseudonymous id.</div>
+<div class="mnote noprint"><a href="/auditor">All frameworks</a></div>
+{% endblock %}
+{% block foot %}{% endblock %}

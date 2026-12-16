@@ -1,7 +1,64 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Policies{% endblock %}{% block body %}
-<h1>Policies and acknowledgements</h1>
-<table><tr><th>Policy</th><th>Version</th><th>Approved</th><th>Acknowledged (of {{ staff }} staff)</th><th>Evidence for</th></tr>
-{% for x in policies %}<tr><td>{{ x.title }}</td><td>{{ x.version }}</td><td>{{ 'yes' if x.approved else 'no' }}</td><td>{{ x.acks }}</td><td>{{ x.evidence_for | join(', ') }}</td></tr>{% endfor %}</table>
-<form method="post" action="/admin/policies/record-acks">{{ csrf_field(csrf) }}<button>Record acknowledgements (POL-01.M2)</button></form>
-<form method="post" action="/admin/policies/record-set">{{ csrf_field(csrf) }}<button>Record approved policy set (POL-01.M1)</button></form>
-<p class="muted">Evidence lists pseudonymous person IDs only, never email addresses.</p>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, progress, csrf_field, flash as flash_msg %}
+{% block title %}Policy approvals{% endblock %}
+{#- The flash (evidence recorded, or nothing to record) belongs to the two record forms at the foot of the page: it is shown directly above them. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{{ page_head("Policy approvals", page.headline, page.stand) }}
+{% if page.total == 0 %}
+{% call section("policies", "Policies", None) %}
+{{ empty("Nothing to approve yet.", "Policies are kept as files in the client's repository. When some are added, each one appears here with its approval state and how many staff have acknowledged it.") }}
+{% endcall %}
+{% else %}
+{% call section("waiting", "Waiting for approval", "Staff cannot see these yet") %}
+{% if page.waiting %}
+<ul class="rows">
+{% for x in page.waiting %}
+  <li class="row">
+    <div><h3>{{ x.title }}</h3><p class="meta"><span>{{ x.id }}</span><span>Version {{ x.version }}</span><span>Owner role {{ x.owner_role }}</span></p></div>
+    <div class="side">{{ status("pending") }}</div>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+{{ empty("No policies are waiting for approval.", "Every policy has been approved, and staff can read and acknowledge it.") }}
+{% endif %}
+{% endcall %}
+{% call section("approved", "Approved policies", "Acknowledged by current staff, in the current version") %}
+{% if page.approved %}
+<table class="tbl" role="table">
+  <caption class="vh">Approved policies and how many staff have acknowledged each</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Policy</th><th scope="col" role="columnheader">Approval</th><th scope="col" role="columnheader">Acknowledged</th></tr></thead>
+  <tbody role="rowgroup">
+{% for x in page.approved %}
+    <tr role="row">
+      <td role="cell" data-label="Policy"><span class="name">{{ x.title }}</span><span class="sub">{{ x.id }}, version {{ x.version }}</span><span class="sub">Owner role {{ x.owner_role }}</span>{% if x.evidence_for %}<span class="sub">Evidence for {{ x.evidence_for | join(", ") }}</span>{% endif %}</td>
+      <td role="cell" data-label="Approval">{{ status("approved") }}{% if x.approved_on %}<span class="sub">On {{ x.approved_on }}</span>{% endif %}{% if x.review_due %}<span class="sub">Review due {{ x.review_due }}</span>{% endif %}</td>
+      <td role="cell" data-label="Acknowledged">{{ progress(x.acks, x.staff, x.cls, "acknowledged") }}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("No policy is approved yet.", "Staff see a policy only once it is approved, so nobody has anything to acknowledge.") }}
+{% endif %}
+{% endcall %}
+{% endif %}
+{% call section("record", "Record as evidence", "Each button records evidence") %}
+{{ flash_msg(flash) }}
+<div class="rec">
+  <h3>Who has acknowledged</h3>
+  <p>One entry for POL-01.M2 for each policy, listing who acknowledged which version and when. People appear by their pseudonymous ID, never by name or email address.</p>
+  <form method="post" action="/admin/policies/record-acks">{{ csrf_field(csrf) }}<button class="btn btn-plain" type="submit">Record acknowledgements (POL-01.M2)</button></form>
+</div>
+<div class="rec">
+  <h3>Which policies are approved</h3>
+  <p>One entry for POL-01.M1 listing every policy with its version, approval date and a fingerprint of the file.</p>
+  <form method="post" action="/admin/policies/record-set">{{ csrf_field(csrf) }}<button class="btn btn-plain" type="submit">Record approved policy set (POL-01.M1)</button></form>
+</div>
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Approving a policy</b>Approval is recorded in the client's repository with <code>trust policy approve</code>, not in this portal. This page shows the result.</div>
+<div class="mnote"><b>Who counts</b>Staff means current employees, owners and admins. Someone whose access ended is not counted.</div>
+<div class="mnote"><b>Privacy</b>Evidence lists pseudonymous person IDs only, never email addresses.</div>
+{% endblock %}

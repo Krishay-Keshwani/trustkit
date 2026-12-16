@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, mark %}
+{% block title %}Your tasks{% endblock %}
+{% block body %}
+{% set stand = (overdue_text ~ " " if overdue_text else "") ~ "Each acknowledgement and course you finish is kept as evidence for " ~ client_name ~ "'s audits, with the version you read and the time." %}
+{{ page_head("Your tasks, " ~ today, headline, stand) }}
+{% call section("todo", "To do", "Overdue first, then by due date") %}
+{% if items %}
+<ol class="tasks">
+{% for t in items %}
+  <li class="task{% if t.due.state == 'overdue' %} over{% endif %}"><div>
+    <h3>{{ t.title }}</h3>
+    <p class="meta"><span class="{{ {'overdue': 'due', 'soon': 'soon', 'later': 'later'}[t.due.state] }}">{{ mark({'overdue': 'fail', 'soon': 'pending', 'later': 'later'}[t.due.state]) }}{{ t.label }}</span><span>{{ t.detail }}</span><span>About {{ t.minutes }} {{ "minute" if t.minutes == 1 else "minutes" }}</span></p>
+    {% if why.get(t.id) %}<p class="why">{{ why[t.id] }}</p>{% endif %}
+  </div><a class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" href="{{ t.href }}">{{ t.action }}</a></li>
+{% endfor %}
+</ol>
+{% else %}
+{{ empty("", "New policies and courses will appear here when they're assigned to you.", "/policies", "See your policies") }}
+{% endif %}
+{% endcall %}
+{% call section("done", "Already done", "This year") %}
+{% if done %}
+<ul class="done">
+{% for d in done %}
+  <li>{{ mark("pass") }}<span>{{ d.title }}, {{ d.detail }}</span><span>{{ d.on }}</span></li>
+{% endfor %}
+</ul>
+{% else %}
+{{ empty("Nothing finished yet this year.", "Policies you acknowledge and courses you complete are listed here.") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Policies acknowledged</b>{{ record.policies_done }} of {{ record.policies_total }}<div class="meter" role="img" aria-label="{{ record.policies_done }} of {{ record.policies_total }} policies acknowledged"><i class="{{ record.policies_w }}"></i></div></div>
+<div class="mnote"><b>Training completed</b>{{ record.training_done }} of {{ record.training_total }}<div class="meter" role="img" aria-label="{{ record.training_done }} of {{ record.training_total }} courses completed"><i class="{{ record.training_w }}"></i></div></div>
+<div class="mnote"><b>Questions</b>Ask your security lead, or reply to any reminder email.</div>
+{% endblock %}

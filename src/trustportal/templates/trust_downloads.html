@@ -1,2 +1,21 @@
-{% extends "base.html" %}{% block title %}My downloads{% endblock %}{% block body %}
-<h1>My downloads</h1>{% if docs %}<ul>{% for d in docs %}<li><a href="/trust/download/{{ d.id }}">{{ d.title }}</a></li>{% endfor %}</ul>{% else %}<p>No approved documents (or your access has expired).</p>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty %}
+{% block title %}My downloads{% endblock %}
+{% block body %}
+{% set n = docs | length %}
+{{ page_head("My downloads", ("No documents are open to you." if not n else ("One document is open to you." if n == 1 else n ~ " documents are open to you.")), "Each approved request opens one document until its access ends. Every download is recorded.") }}
+{% call section("docs", "Documents", "Approved for you") %}
+{% if docs %}
+<ul class="rows">{% for d in docs %}
+  <li class="row">
+    <div><h3>{{ d.title }}</h3></div>
+    <div class="side"><a class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" href="/trust/download/{{ d.id }}">Download<span class="vh"> {{ d.title }}</span></a></div>
+  </li>{% endfor %}
+</ul>
+{% else %}
+{{ empty(None, "When an administrator approves a request you made, the document is listed here until its access ends. To ask for another document, use the trust center.", "/", "Open the trust center") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>About your access</b>Access is for the documents you asked for and ends on the date given in your approval email. The documents are confidential: use them only to assess {{ client_name }}'s security.</div>
+{% endblock %}

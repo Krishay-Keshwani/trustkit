@@ -1,5 +1,32 @@
-{% extends "base.html" %}{% block title %}Reviews{% endblock %}{% block body %}
-<h1>Access reviews</h1>
-<table><tr><th>ID</th><th>System</th><th>Status</th><th>Decided</th></tr>
-{% for c in campaigns %}<tr><td><a href="/reviews/{{ c.id }}">{{ c.id }}</a></td><td>{{ c.system }}</td><td>{{ c.status }}</td><td>{{ c.decided }}/{{ c.total }}</td></tr>{% endfor %}</table>
-{% if not campaigns %}<p>No campaigns.</p>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, progress %}
+{% block title %}Access reviews{% endblock %}
+{% block body %}
+{{ page_head("Access reviews", headline, "Open a review to keep or revoke each account in it. The portal records your decisions and never changes the system itself." if campaigns else None) }}
+{% if groups %}
+{% for g in groups %}
+{% call section(g.id, g.system, (g.decided ~ " of " ~ g.total ~ " decided" ~ (" in open reviews" if g.closed else "")) if g.open else "Completed") %}
+<table class="tbl" role="table">
+  <caption class="vh">Access reviews of {{ g.system }}</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Review</th><th scope="col" role="columnheader">Progress</th><th scope="col" role="columnheader">Status</th></tr></thead>
+  <tbody role="rowgroup">
+{% for c in g.rows %}
+    <tr role="row">
+      <td role="cell" data-label="Review"><a class="name" href="/reviews/{{ c.id }}">{{ c.id }}</a><span class="sub">Reviewer role {{ c.reviewer_role }}</span></td>
+      <td role="cell" data-label="Progress">{{ progress(c.decided, c.total, c.cls) }}</td>
+      <td role="cell" data-label="Status">{{ status(c.status) }}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% endcall %}
+{% endfor %}
+{% else %}
+{% call section("reviews", "Reviews", None) %}
+{{ empty("Nothing is assigned to you.", "When an administrator starts an access review for a role you hold, it is listed here.") }}
+{% endcall %}
+{% endif %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Your own access</b>You never decide on your own account. Someone else reviews it.</div>
+<div class="mnote"><b>What revoke means</b>A revoke decision only records that the account should go. After the review is completed you remove it in the system yourself.</div>
+{% endblock %}

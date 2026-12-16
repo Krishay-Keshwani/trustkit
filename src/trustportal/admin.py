@@ -2,88 +2,114 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
+import threading
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
-from trustkit.status import compute
-
 from .core import mask_email
 from .db import ROLES
+from .views import (audit_view, ctx_for, damaged_manifest_line, entries_for, people_page, readiness_brief, status_for,
+                    unreadable_brief)
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
+log = logging.getLogger("trustportal.admin")
 NOT_OK = ("fail", "error", "stale", "no-evidence")
 
 
+_TREND_CACHE: dict[tuple[str, int], tuple[str, list[dict]]] = {}      # (client dir, limit) -> (HEAD commit id, points)
+_TREND_CACHE_MAX = 16
+_TREND_LOCK = threading.Lock()
+
+
 def readiness_trend(client_dir: Path, limit: int = 30) -> list[dict]:
-    """Readiness over time from the git history of status/latest.json (empty when there is no history)."""
+    """Readiness over time from the git history of status/latest.json (empty when there is no history): the last
+    `limit` commits that touched it, oldest first, however old they are (callers apply any date window). The history of
+    a path only changes with a new commit, so the result is kept per client repository and `limit` and reused while
+    HEAD is the same commit: one `git rev-parse` instead of one `git log` and up to `limit` `git show` calls."""
     d = Path(client_dir)
     if not (d / ".git").exists():
         return []
     try:
-        log = subprocess.run(["git", "-C", str(d), "log", f"-n{limit}", "--format=%H", "--", "status/latest.json"],
-                             capture_output=True, text=True, timeout=20)
-        points, seen = [], set()
-        for h in reversed(log.stdout.split()):
-            show = subprocess.run(["git", "-C", str(d), "show", f"{h}:status/latest.json"],
-                                  capture_output=True, text=True, timeout=20)
-            if show.returncode != 0:
-                continue
-            st = json.loads(show.stdout)
-            at = st.get("generated_at", h[:8])
-            if at in seen:
-                continue
-            seen.add(at)
-            points.append({"at": at, "readiness": {fw: f["readiness"] for fw, f in st.get("frameworks", {}).items()}})
-        return points
+        head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20)
+        head_id = head.stdout.strip() if head.returncode == 0 else ""
+        if not head_id:                                  # no commits yet: no history
+            return []
+        key = (str(d), limit)
+        with _TREND_LOCK:                                # views run in a thread pool: read, evict and insert under it
+            hit = _TREND_CACHE.get(key)
+            if hit and hit[0] == head_id:
+                return [dict(pt) for pt in hit[1]]
+        points = _read_trend(d, limit)                   # a failed read raises and is not cached; git runs outside the lock
+        with _TREND_LOCK:
+            _TREND_CACHE.pop(key, None)
+            for stale in list(_TREND_CACHE)[:max(0, len(_TREND_CACHE) - _TREND_CACHE_MAX + 1)]:     # oldest first
+                _TREND_CACHE.pop(stale, None)
+            _TREND_CACHE[key] = (head_id, points)
+        return [dict(pt) for pt in points]
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
 
 
-def _svg_lines(points: list[dict], w: int = 560, h: int = 140) -> list[dict]:
-    fws = sorted({fw for p in points for fw in p["readiness"]})
-    out = []
-    n = max(len(points) - 1, 1)
-    for fw in fws:
-        pts = [f"{round(i * w / n, 1)},{round(h - (p['readiness'].get(fw, 0) * h / 100), 1)}"
-               for i, p in enumerate(points) if fw in p["readiness"]]
-        out.append({"fw": fw, "points": " ".join(pts)})
-    return out
+def _read_trend(d: Path, limit: int) -> list[dict]:
+    """The uncached read: one `git log`, then one `git show` per commit found (ValueError on a damaged snapshot)."""
+    log = subprocess.run(["git", "-C", str(d), "log", f"-n{limit}", "--format=%H", "--", "status/latest.json"],
+                         capture_output=True, text=True, timeout=20)
+    points, seen = [], set()
+    for h in reversed(log.stdout.split()):
+        show = subprocess.run(["git", "-C", str(d), "show", f"{h}:status/latest.json"],
+                              capture_output=True, text=True, timeout=20)
+        if show.returncode != 0:
+            continue
+        st = json.loads(show.stdout)
+        at = st.get("generated_at", h[:8])
+        if at in seen:
+            continue
+        seen.add(at)
+        points.append({"at": at, "readiness": {fw: f["readiness"] for fw, f in st.get("frameworks", {}).items()}})
+    return points
 
 
 @router.get("/admin", response_class=HTMLResponse)
 def dashboard(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    c = p.ctx()
-    st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
-    problems, workload = [], defaultdict(Counter)
-    for cid, ctl in sorted(st["controls"].items()):
-        if ctl["status"] in NOT_OK:
-            cat = c.catalog.controls[cid]
-            problems.append({"id": cid, "title": cat.title, "status": ctl["status"], "owner_role": cat.owner_role,
-                             "specs": {k: v["status"] for k, v in ctl["specs"].items() if v["status"] in NOT_OK}})
-            workload[cat.owner_role][ctl["status"]] += 1
-    fws = [{"id": fw, "name": c.catalog.frameworks[fw].name, "readiness": f["readiness"],
-            "counts": dict(Counter(r["status"] for r in f["requirements"].values()))}
-           for fw, f in st["frameworks"].items()]
-    trend = readiness_trend(c.dir)
+    c = ctx_for(request)                     # one ctx and one compute() per request, shared with the masthead counts
+    workload = defaultdict(Counter)
+    line = damaged_manifest_line(c.store)    # a line that is not JSON, not an object, or lacks an entry's keys
+    st = entries = None
+    if line is None:
+        try:
+            entries = entries_for(request)   # the manifest is parsed once per request
+            st = status_for(request)
+        except (ValueError, AttributeError, KeyError, TypeError):
+            # damaged in a way the line check does not name: same page, no line number. Logged with its traceback so a
+            # code bug cannot pass for a damaged store; the traceback may quote a malformed timestamp, never evidence
+            # contents or emails.
+            log.warning("admin dashboard: evidence store unreadable", exc_info=True)
+            st = None
+    if st is None:                           # say so (status code and audit entry as for any view)
+        brief = unreadable_brief(p, c, line)
+    else:
+        for cid, ctl in sorted(st["controls"].items()):
+            if ctl["status"] in NOT_OK:
+                workload[c.catalog.controls[cid].owner_role][ctl["status"]] += 1
+        brief = readiness_brief(p, st, c, readiness_trend(c.dir), entries)
     p.audit(a.uid, "admin.view_dashboard", "")
-    return render(request, "admin_dashboard.html", frameworks=fws, problems=problems,
-                  workload={k: dict(v) for k, v in sorted(workload.items())}, trend=trend, lines=_svg_lines(trend),
-                  generated_at=st["generated_at"])
+    return render(request, "admin_dashboard.html", brief=brief,
+                  workload={k: dict(v) for k, v in sorted(workload.items())})
 
 
 @router.get("/admin/users", response_class=HTMLResponse)
 def users_page(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    users = [{**u, "owner_roles": json.loads(u["owner_roles"]), "active": p.user_active(u)} for u in p.list_users()]
-    c = p.ctx()
+    c = ctx_for(request)
     owner_roles = sorted({x.owner_role for x in c.catalog.controls_for(c.program.frameworks)})
-    return render(request, "admin_users.html", forms=True, users=users, roles=ROLES, owner_roles=owner_roles)
+    return render(request, "admin_users.html", forms=True, people=people_page(p, a.uid), roles=ROLES, owner_roles=owner_roles)
 
 
 @router.post("/admin/users")
@@ -117,6 +143,4 @@ def users_revoke(uid: int, request: Request, form=Depends(post_form), a: Auth = 
 
 @router.get("/admin/audit", response_class=HTMLResponse)
 def audit_page(request: Request, a: Auth = Depends(require("admin"))):
-    p = portal_of(request)
-    rows = p.audit_rows()[-300:][::-1]
-    return render(request, "admin_audit.html", rows=rows, chain_ok=not p.audit_verify())
+    return render(request, "admin_audit.html", audit=audit_view(portal_of(request)))

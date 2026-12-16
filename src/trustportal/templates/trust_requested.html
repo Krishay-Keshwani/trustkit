@@ -1,1 +1,9 @@
-{% extends "base.html" %}{% block body %}<h1>Request received</h1><p>An administrator will review your request. If approved you will receive an email explaining how to sign in and download.</p>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head %}
+{% block title %}Request received{% endblock %}
+{% block body %}
+{{ page_head("Trust center: request access", "Request received.", "An administrator will review your request. If approved you will receive an email explaining how to sign in and download.") }}
+<p class="tact"><a class="btn btn-plain" href="/">Back to the trust center</a></p>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Nothing more to do now</b>You do not need an account yet. The email tells you how to sign in with this address and where to find the document.</div>
+{% endblock %}

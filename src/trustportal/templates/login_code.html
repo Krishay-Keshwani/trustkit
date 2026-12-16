@@ -1,7 +1,16 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Enter code{% endblock %}{% block body %}
-<h1>Enter your code</h1>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-<p>If that address is registered, a 6-digit code was sent. It expires in 10 minutes.</p>
-<div class="card"><form method="post" action="/login/code">{{ csrf_field(csrf) }}
-<label>Code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
-<button>Verify</button></form></div>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import csrf_field, field, page_head %}
+{% block title %}Enter code{% endblock %}
+{% block page_class %}signin{% endblock %}
+{% block body %}
+<ol class="steps" aria-label="Sign-in steps"><li class="done">Email<span class="vh"> (done)</span></li><li aria-current="step">Code</li><li>Signed in</li></ol>
+{{ page_head(None, "Check your email for a code.", "If that address is registered, we’ve sent a six‑digit code. It expires in 10 minutes and works once.") }}
+<form method="post" action="/login/code">{{ csrf_field(csrf) }}
+  {{ field("code", "Six-digit code", help="Type the code exactly as it appears in the email.", error=error, required=true, maxlength=6,
+           inputmode="numeric", pattern="[0-9]{6}", autocomplete="one-time-code", autofocus=(true if error else none), class="code") }}
+  <button class="btn btn-primary" type="submit">Verify code</button>
+</form>
+<p class="again">Wrong address, or no email? <a href="/login">Start again</a>. A new code replaces the old one.</p>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>About this code</b>It goes only to the address you entered, if it is registered. After five wrong tries a code stops working and you will need a new one.</div>
+{% endblock %}

@@ -1,6 +1,30 @@
-{% extends "base.html" %}{% block title %}Policies{% endblock %}{% block body %}
-<h1>Policies</h1>
-<table><tr><th>Policy</th><th>Version</th><th>Approved</th><th>Your acknowledgement</th></tr>
-{% for x in policies %}<tr><td><a href="/policies/{{ x.id }}">{{ x.title }}</a></td><td>{{ x.version }}</td><td>{{ x.approved_at }}</td>
-<td>{% if x.acked %}<span class="pass">acknowledged</span>{% else %}<span class="stale">pending</span>{% endif %}</td></tr>{% endfor %}</table>
-{% if not policies %}<p>No approved policies yet.</p>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, due_state, done_state %}
+{% block title %}Policies{% endblock %}
+{% block body %}
+{% set stand = ((overdue_text ~ " ") if overdue_text else "") ~ ("The ones still open are listed first." if open_count else "") %}
+{{ page_head("Policies", headline, stand|trim) }}
+{% call section("policies", "Approved policies", "Open ones first") %}
+{% if policies %}
+<ul class="rows">
+{% for x in policies %}
+  <li class="row{% if x.state == 'overdue' %} over{% endif %}">
+    <div>
+      <h3><a href="/policies/{{ x.id }}">{{ x.title }}</a></h3>
+      <p class="meta"><span>Version {{ x.version }}</span>{% if x.approved_on %}<span>Approved {{ x.approved_on }}</span>{% endif %}</p>
+    </div>
+    <div class="side">
+      {% if x.acked %}{{ done_state("Acknowledged " ~ x.acked_on) }}<a href="/policies/{{ x.id }}">Read again<span class="vh">: {{ x.title }}</span></a>
+      {% else %}{% if x.label %}{{ due_state(x.state, x.label) }}{% endif %}<a class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" href="/policies/{{ x.id }}">Read and acknowledge<span class="vh">: {{ x.title }}</span></a>{% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+{{ empty("No policies have been approved yet.", "When your company approves a policy it is listed here for you to read and acknowledge.", "/tasks", "Back to your tasks") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What acknowledging means</b>You confirm that you have read the policy. It is kept as evidence for {{ client_name }}'s audits, with the version you read and the time.</div>
+<div class="mnote"><b>When a policy changes</b>A new version needs a new acknowledgement, with a fresh due date counted from the day it is approved.</div>
+{% endblock %}

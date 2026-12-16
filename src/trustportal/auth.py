@@ -17,8 +17,8 @@ from joserfc.jwk import KeySet
 
 from . import sessions
 from .core import Portal, normalise_email
-from .web import (client_ip, cookie_header, _queue_cookie, end_session, ensure_session, get_session, portal_of,
-                  post_form, redirect, render, start_session)
+from .web import (ACCESS_ENDED, client_ip, cookie_header, _queue_cookie, end_session, ensure_session, get_session,
+                  portal_of, post_form, redirect, render, start_session)
 
 log = logging.getLogger("trustportal.auth")
 router = APIRouter()
@@ -79,7 +79,7 @@ def _activate(request: Request, user: dict):
 
 
 def home_for(role: str) -> str:
-    return {"admin": "/admin", "owner": "/owner", "employee": "/policies", "auditor": "/auditor",
+    return {"admin": "/admin", "owner": "/owner", "employee": "/tasks", "auditor": "/auditor",
             "vendor": "/vendor", "guest": "/trust/downloads"}.get(role, "/")
 
 
@@ -87,7 +87,10 @@ def home_for(role: str) -> str:
 @router.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     p = portal_of(request)
-    return render(request, "login.html", forms=True, oidc=oidc_enabled(p))
+    # a cookie this portal signed but no longer knows (expired, idle, forgotten): say so once. Sign-out clears the cookie, so no
+    # notice then; a cookie another portal on this host set (cookies ignore ports) fails the signature, so no notice either.
+    ended = sessions.issued_here(p, request.cookies.get(sessions.cookie_name(p))) and get_session(request) is None
+    return render(request, "login.html", forms=True, oidc=oidc_enabled(p), ended=ended)
 
 
 @router.post("/login/email")
@@ -150,7 +153,7 @@ def _pending_admin(request: Request) -> tuple[dict, str]:
         raise HTTPException(403, "sign in first")
     u = p.user_by_id(s.pending_user_id)
     if not u or not p.user_active(u):
-        raise HTTPException(403, "access revoked or expired")
+        raise HTTPException(403, ACCESS_ENDED)
     return u, s.stage
 
 
@@ -163,7 +166,8 @@ def _enrol_view(p: Portal, u, secret: str) -> dict:
     uri = pyotp.TOTP(secret).provisioning_uri(name=u["person_id"], issuer_name=p.ctx().program.name)
     buf = io.BytesIO()
     segno.make(uri, error="m").save(buf, kind="svg", scale=6, border=4, xmldecl=False, svgns=True,
-                                    svgclass="qr", lineclass=None, title="Authenticator QR code")
+                                    svgclass="qr", lineclass=None, title="Authenticator QR code",
+                                    omitsize=True)      # viewBox instead of width/height: CSS can scale it without cropping the quiet zone
     return {"secret": secret, "uri": uri, "qr": Markup(buf.getvalue().decode("utf-8"))}
 
 

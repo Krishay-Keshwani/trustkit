@@ -20,7 +20,7 @@
 - Status words: pass → "Passing", fail → "Failing", stale → "Out of date", no-evidence → "Needs evidence", manual → "Manual check", error → "Check could not run", approved → "Approved", pending → "Pending". Raw token stays as the element class.
 - Copy: plain, specific, sentence case, no apologies; the headline sentence is built from data by fixed rules (no invented claims). Every report page ends with "Readiness information, not an audit opinion."
 - People appear by name only where the current page already shows them; emails stay masked (`mask_email`) wherever they are today.
-- Budgets: CSS < 40 KB, own JS < 5 KB, fonts < 120 KB total per page.
+- Budgets: CSS under 14 KB gzip (raw under 64 KB), served compressed from /static only; HTML is never compressed (BREACH: constant per-session CSRF token); own JS < 5 KB, fonts < 120 KB total per page.
 - Tests: `uv run pytest -q -p no:cacheprovider -n 6` passes before each commit; gate on the exit code. Native paths as `C:/...`.
 - Tests that assert visible words are updated in the same commit, named in the commit message.
 
@@ -168,7 +168,7 @@ def test_overdue_and_soon_and_boundaries():
 
 - [ ] **Step 1:** Tests: `test_views.py::test_readiness_headline_fractions` ("a third of the way" for 30-36%, "a quarter" 22-28%, "halfway" 47-53%, otherwise "N% of the way"), `test_findings_order_and_footnotes` (footnote numbers point to existing notes; each note's hash is a real evidence entry id/hash), `test_fresh_client_brief_empty_state` (no evidence → "No evidence yet" state, no exception), plus UI `check_page` on every admin page; audit log page shows chain status first.
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3:** Templates per mockup `dossier-readiness.html` and spec §6 (revoke uses a confirmation step that is a second POST form, same route).
+- [ ] **Step 3:** Templates per mockup `dossier-readiness.html` and spec §6 (destructive actions - revoke a person, deny a request, complete a review - sit behind a native `<details>` disclosure that contains the route's own POST form: two deliberate clicks, no JS, same route, field names and flash texts; spec §12 decisions 9-11: new-person role defaults to Employee, the people list shows name with email, confirmations are disclosures).
 - [ ] **Step 4: Run** → PASS (+ `tests/portal`, updating word assertions in `test_portal_features.py` / `test_portal_more.py` in the same commit).
 - [ ] **Step 5: Commit** `feat(portal): Dossier readiness brief and admin pages`.
 
@@ -186,7 +186,7 @@ def test_overdue_and_soon_and_boundaries():
 
 **Files:** Rewrite `trust_home.html`, `trust_request.html`, `trust_requested.html`, `trust_downloads.html`; delete `home.html` (if `grep -r "home.html" src` finds nothing) and `static/style.css`; Modify `docs/portal.md`.
 
-- [ ] **Step 1:** Tests: UI `check_page` on the four public pages; `test_pages.py::test_budgets` (sum of CSS bytes < 40 KB, own JS < 5 KB, fonts requested per page < 120 KB, no request leaves the loopback origin); `test_pages.py::test_no_js` (JS disabled: tasks, policy acknowledge and sign-in still work end to end).
+- [ ] **Step 1:** Tests: UI `check_page` on the four public pages; `test_pages.py::test_budgets` (CSS < 14 KB gzip and < 64 KB raw, own JS < 5 KB, fonts requested per page < 120 KB, no request leaves the loopback origin); `test_pages.py::test_no_js` (JS disabled: tasks, policy acknowledge and sign-in still work end to end).
 - [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3:** Templates (trust center: what is offered, framework status in words, one action "Request access"; no photographs); docs: design section and `deadlines` settings example.
 - [ ] **Step 4: Run** UI suite + full suite `uv run pytest -q -p no:cacheprovider -n 6` → PASS; screenshot review of all pages.

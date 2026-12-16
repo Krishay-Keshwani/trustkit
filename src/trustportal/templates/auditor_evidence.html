@@ -1,5 +1,33 @@
-{% extends "base.html" %}{% block title %}Evidence{% endblock %}{% block body %}
-<h1>Evidence</h1>
-<table><tr><th>ID</th><th>Collected</th><th>Spec / check / dataset</th><th>Source</th><th>Result</th><th>SHA-256</th><th></th></tr>
-{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.collected_at }}</td><td>{{ r.ref }}</td><td>{{ r.source }}</td><td>{{ r.result }}</td><td><code>{{ r.sha256[:16] }}</code></td>
-<td><a href="/auditor/evidence/{{ r.id }}/download">download</a></td></tr>{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, printhead %}
+{% block title %}Evidence{% endblock %}
+{% block body %}
+{{ printhead(client_name, "Evidence list", page.generated) }}
+{{ page_head("Evidence", page.headline, "Each entry is sealed into the evidence chain with the SHA-256 hash of its file; the short hash is its first 12 characters. Every download is recorded." if page.rows else None) }}
+{% call section("entries", "Entries", "In chain order, latest first" if page.rows else None) %}
+{% if page.rows %}
+<table class="tbl evl" role="table"><caption class="vh">Evidence entries, in chain order, latest first</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Entry</th><th scope="col" role="columnheader">Collected</th><th scope="col" role="columnheader">Spec, check or dataset</th><th scope="col" role="columnheader">Result</th><th scope="col" role="columnheader"><span class="vh">Download</span></th></tr></thead>
+  <tbody role="rowgroup">
+{% for r in page.rows %}
+    <tr role="row">
+      <td role="cell" data-label="Entry"><span class="ev">{{ r.id }}</span><span class="sub h">#{{ r.hash }}</span></td>
+      <td role="cell" data-label="Collected"><time datetime="{{ r.iso }}">{{ r.date }}</time></td>
+      <td role="cell" data-label="Spec, check or dataset"><span class="name">{{ r.ref }}</span><span class="sub">{{ r.what }}{% if r.source %}. Source: {{ r.source }}{% endif %}</span></td>
+      <td role="cell" data-label="Result">{{ status(r.result) }}</td>
+      <td role="cell" data-label="Download"><a href="/auditor/evidence/{{ r.id }}/download">Download<span class="vh"> {{ r.id }}</span></a></td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("Nothing to review yet.", "Entries appear here as evidence is collected: results of automated checks, files uploaded by control owners and dataset snapshots.", "/auditor", "Back to the overview") }}
+{% endif %}
+{% endcall %}
+<p class="colophon"><span>Prepared from {{ client_name }}'s evidence store at {{ page.generated }}.</span><span>Readiness information, not an audit opinion.</span></p>
+{% endblock %}
+{% block margin %}
+<div class="mnote noprint"><b>Searching</b>Use your browser's find (Ctrl+F, or Cmd+F on a Mac) to look for an entry, a control or a date.</div>
+<div class="mnote"><b>Results</b>Automated checks pass, fail or could not run. Uploads and dataset snapshots carry no result of their own: they are judged through the controls on each framework matrix.</div>
+<div class="mnote"><b>Not listed</b>The identity map that links pseudonymous ids to people is never listed or downloadable.</div>
+{% endblock %}
+{% block foot %}{% endblock %}

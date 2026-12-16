@@ -1,6 +1,6 @@
 # Trust portal
 
-`trust portal serve <slug>` runs a small web app for **one client**. It is server-rendered (FastAPI + Jinja2, no CDN scripts) and the client's git repo stays the source of truth: every compliance-relevant action becomes evidence through `EvidenceStore.add_bytes` or `trustkit.datasets.write_snapshot` (redacted first) and is committed with `trustkit.client.git_commit`. App state (users, sessions, one-time codes, audit log) is SQLite at `<client>/portal/app.db`; `portal/` is added to the client's `.gitignore`.
+`trust portal serve <slug>` runs a small web app for **one client**. It is server-rendered (FastAPI + Jinja2; every page works without JavaScript; nothing is loaded from a CDN or any other origin) and the client's git repo stays the source of truth: every compliance-relevant action becomes evidence through `EvidenceStore.add_bytes` or `trustkit.datasets.write_snapshot` (redacted first) and is committed with `trustkit.client.git_commit`. App state (users, sessions, one-time codes, audit log) is SQLite at `<client>/portal/app.db`; `portal/` is added to the client's `.gitignore`.
 
 Wording: the portal shows **readiness**, never "compliant", and is not an audit opinion.
 
@@ -29,9 +29,9 @@ Other commands:
 |---|---|
 | anonymous | `/` trust center, `/request-access` |
 | guest (approved trust-center requester) | `/trust/downloads` for the approved window |
-| employee | `/policies`, `/training` |
-| owner | employee pages + `/owner` task inbox (controls matching their owner roles; manual evidence upload) + `/reviews` (access reviews where the campaign's reviewer role is one of theirs) |
-| admin | everything above + `/admin` dashboard, `/admin/users`, `/admin/policies`, `/admin/campaigns`, `/admin/vendors`, `/admin/requests`, `/admin/audit` |
+| employee | `/tasks` (Your tasks: open policies and training with their deadlines; the employee home), `/policies`, `/training` |
+| owner | employee pages + `/owner` (My controls: controls matching their owner roles, their evidence thread, manual evidence upload) + `/reviews` (access reviews where the campaign's reviewer role is one of theirs) |
+| admin | everything above + `/admin` readiness brief (the admin home), `/admin/users`, `/admin/policies`, `/admin/campaigns`, `/admin/vendors`, `/admin/requests`, `/admin/audit` |
 | auditor | `/auditor` only: framework matrices, evidence list and downloads, PBC request status, per-framework evidence pack. Access can expire and be revoked |
 | vendor | `/vendor` questionnaires addressed to their email |
 
@@ -42,7 +42,7 @@ Role checks are made on the server from the session row, never from the client.
 | # | Feature | Evidence / data written |
 |---|---|---|
 | 1 | Admin dashboard: readiness per framework, failing and no-evidence controls, owner workload, trend from the git history of `status/latest.json` if present | none (read-only; `trustkit.status.compute`) |
-| 2 | Owner inbox with manual-evidence upload (text is redacted) | `EvidenceStore.add_bytes`, spec = the control's manual spec, then commit |
+| 2 | My controls (owner) with manual-evidence upload (text is redacted) | `EvidenceStore.add_bytes`, spec = the control's manual spec, then commit |
 | 3 | Policies: list approved policies (`<client>/policies/*.md`, `trustkit.policies`), employee acknowledgement | `trustkit.policies.record_acknowledgements` -> `policies/acknowledgements.jsonl` + **POL-01.M2** evidence; `person_id` (HMAC) only, never emails. Mode `policy_ack_evidence: each` writes evidence per acknowledgement, `manual` (default) when an admin presses *Record acknowledgements* |
 | 4 | Training: platform `content/training/*.yaml` + `<client>/training/*.yaml` (client wins by id), validated with `trustkit.content.TrainingModule`; pass at `pass_score` | `write_snapshot(dataset="training", source="portal")` with **all completions to date** + **HR-01.M1** summary evidence (counts only) |
 | 5 | Access review campaigns: built from the latest `accounts` snapshot by `trustkit.accessreview.create_campaign`; reviewers decide keep/revoke (never their own account); `complete` | **IAM-02.M1** evidence from `trustkit.accessreview.complete`; the portal **never revokes** anything, it lists what the client must revoke |
@@ -86,7 +86,23 @@ api:
 trustcenter:
   report_available: [soc2-2017]
   default_access_days: 7
+deadlines:
+  policy_days: 30
+  training_days: 60
 ```
+
+### Task deadlines: `deadlines`
+
+Each client's `portal/config.yaml` sets how long people have to acknowledge a policy and to finish training. Both are whole days from 1 to 365; leaving the block out gives the defaults (30 and 60). For a client that wants two weeks for policies and a month for training:
+
+```yaml
+# <client>/portal/config.yaml
+deadlines:
+  policy_days: 14      # acknowledge within 14 days of the later of the version's approval and the person's portal account being created
+  training_days: 30    # finish each training module within 30 days of the person's portal account being created
+```
+
+Your tasks then shows each open item as "Overdue since 3 Dec" (past its deadline, listed first), "Due today", "Due tomorrow", "Due in 4 days" (due within the next 7 days) or "Due 19 Jan". A newly approved version of a policy gets a fresh deadline from its own approval date. Dates are computed on whole days with the portal clock (UTC). No reminder emails are sent.
 
 ## Ingest API
 
@@ -114,4 +130,17 @@ Logs carry status codes, ids, counts and sizes. Never emails, codes, tokens, coo
 
 `uv run pytest -q tests/portal` (synthetic users at `example.com` only). `tests/portal/test_portal_live_server.py` starts the real `trust portal serve` process on a free loopback port and drives the employee journey over real HTTP (login by emailed code, cookie flags, policy acknowledgement, forged CSRF refused, sign-out).
 
-Manual browser check (done 2026-12-09 in Chrome against `trust portal serve` on 127.0.0.1): trust center, employee code login and acknowledgement, owner evidence upload through the file input, admin TOTP enrolment with QR code, dashboard, acknowledgement evidence, sign-out. The `__Host-` session cookie (`Secure`, `HttpOnly`, `SameSite=Lax`) works on plain-http loopback because browsers treat 127.0.0.1 as a secure context. There is no JavaScript to test.
+`tests/portal/ui/` is the browser proof (Playwright Chromium, marked `ui`; skipped where Chromium cannot launch, a failure instead with `TRUST_UI_REQUIRED=1`). It starts the real server with a synthetic client whose display name and document titles carry HTML, signs in as every role through the real forms and checks each page: no console errors, CSP violations, failed or off-origin requests, no horizontal overflow at 320, 390, 768, 1024 and 1440 px, the web fonts loaded, and an axe-core 4.11.0 scan (WCAG 2.2 AA plus best practice) with zero violations in light and dark. Screenshots go to `tests/portal/ui/_shots/` (git-ignored). `test_budgets` and `test_no_js` are described under Design. The `__Host-` session cookie (`Secure`, `HttpOnly`, `SameSite=Lax`) works on plain-http loopback because browsers treat 127.0.0.1 as a secure context.
+
+## Design
+
+The portal uses one design system, "Dossier": each page reads like a well-set brief (spec: `docs/superpowers/specs/2026-12-15-portal-ui-design.md`). Everything is in `src/trustportal/static/dossier.css` (tokens at the top), the Jinja macros in `templates/macros.html` and the read-only view models in `trustportal/views.py`.
+
+* **Page grammar.** A masthead (the client's name, *security portal*, the role's sections, the person's name and Sign out; below 1100 px a `<details>` Menu), an index on long pages (readiness brief, auditor matrix; hidden below 1180 px), a reading column of at most 680 px and margin notes (under the column below 860 px). Each page opens with a dateline, a headline sentence built from data by fixed rules ("Three things to do, about 20 minutes in all."), and a short stand. "Readiness information, not an audit opinion." appears once per page: in the footer, or in the colophon of report pages.
+* **Typography.** Newsreader for headlines, the stand, item titles and large numbers; Instrument Sans for everything functional (labels, forms, tables, buttons); IBM Plex Mono only for evidence ids and hashes. Latin subsets, self-hosted in `static/fonts/` with their OFL texts, `font-display: swap` with metric-matched Georgia and Arial fallbacks so text does not reflow when the fonts arrive. Tabular lining figures in tables and counts.
+* **Status is a shape and a word, never colour alone.** Passing ● / Needs evidence ◐ / Out of date ◌ / Failing ▲ / Manual check ◆ / Check could not run (hollow triangle). The shapes are CSS, so they print and survive forced colours; the raw status token stays on the element as its class.
+* **Light and dark** follow `prefers-color-scheme`; both palettes are tokens in `dossier.css` and both pass the contrast checks.
+* **Print.** The auditor matrix, evidence list, audit requests and the audit log print black on white with a header line (client, page, time, the disclaimer); masthead, index and buttons are hidden and no requirement or table row is split across pages.
+* **No JavaScript needed.** Every page, form and disclosure (the menu, confirmations, the upload form) works with JavaScript off; `test_no_js` signs an employee in by emailed code, acknowledges a policy from Your tasks and has an admin record the acknowledgement evidence, all with JavaScript disabled. `static/portal.js` and the self-hosted GSAP core only add one settle-in motion per page; with `prefers-reduced-motion` nothing moves. The Content Security Policy is unchanged: no inline script or style, nothing from another origin.
+* **Budgets**, measured from the browser's own network log by `test_budgets` on the sign-in page, the trust center and the auditor matrix: CSS under 14 KB gzip and 64 KB raw (served compressed from `/static` only; HTML is never compressed because of BREACH), first-party JavaScript under 5 KB, fonts under 120 KB per page, and no request leaving the portal's origin (every page the UI suite visits is checked for that too).
+* **Accessibility target: WCAG 2.2 AA.** Text contrast 4.5:1 and UI 3:1, a visible 2 px focus ring, a skip link first in the tab order, one `<h1>` and headings in order, a label on every field, `aria-current` on navigation and steps, targets of at least 44 px, tables that stack into labelled blocks below 768 px, no horizontal scrolling from 320 px. Where a route re-renders a form on an error (sign-in code, authenticator code, trust-center access request) the error sits at the field (`aria-invalid`, `aria-describedby`), with a summary of links to the fields above a form of more than two fields; other forms keep redirect-with-flash and show the message directly above the form, announced with `role="status"`.

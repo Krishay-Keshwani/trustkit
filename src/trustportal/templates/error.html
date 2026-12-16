@@ -1,1 +1,27 @@
-{% extends "base.html" %}{% block body %}<h1>{{ code }}</h1><p class="err">{{ detail }}</p>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import csrf_field %}
+{#- A signed-in person whose access was revoked or whose access window closed gets a 403 with the detail
+    web.ACCESS_ENDED (web.auth_optional): they are told so, and offered a way to sign out, instead of the role wording.
+    base.html drops the masthead's Sign in on this page. -#}
+{% set ended = code == 403 and detail == ACCESS_ENDED -%}
+{% set headline = "Your access to this portal has ended." if ended else {403: "This page is not part of your role.", 404: "Page not found.",
+                   500: "Something went wrong on our side."}.get(code, "This request could not be completed.") -%}
+{% block title %}{{ headline }}{% endblock %}
+{% block body %}
+<div class="errorpage">
+  <p class="dateline">Error {{ code }}</p>
+  <h1>{{ headline }}</h1>
+  <p class="stand">
+    {% if ended %}An administrator ended your access, or it was granted until a date that has now passed. If you still need it, ask the person who invited you.
+    {% elif code == 403 %}You cannot open this page with your current access. If you think that is wrong, ask your administrator.
+    {% elif code == 404 %}The address may be mistyped, or the page may have moved.
+    {% elif code == 500 %}The request did not finish. Try again in a moment; if it keeps happening, tell your administrator.
+    {% else %}The portal could not act on that request.{% endif %}
+  </p>
+  {% if detail and code != 404 and code != 500 and not ended %}<p class="reason">Reason given: {{ detail }}.</p>{% endif %}
+  <div class="actions">
+    {% if ended and csrf %}<form method="post" action="/logout">{{ csrf_field(csrf) }}<button class="btn btn-primary" type="submit">Sign out</button></form><a class="btn btn-plain" href="/">Trust center</a>
+    {% elif auth %}<a class="btn btn-primary" href="{{ home_for(auth.role) }}">Go to your home page</a>
+    {% else %}<a class="btn btn-primary" href="/login">Sign in</a><a class="btn btn-plain" href="/">Trust center</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

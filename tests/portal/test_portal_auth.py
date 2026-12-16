@@ -139,6 +139,12 @@ def test_idle_and_absolute_session_expiry(env):
 
 
 def test_admin_requires_totp_enrolment_then_totp(env):
+    # The portal's clock is frozen 15 s into a 30 s TOTP step, so no step boundary can fall between the codes below
+    # (a replay of the same code is then the same step, and the next step is exactly 30 s later).
+    t0 = datetime(2026, 12, 16, 10, 0, 15, tzinfo=timezone.utc)
+    assert int(t0.timestamp()) % 30 == 15
+    now = [t0]
+    env.portal._clock = lambda: now[0]
     env.add("root@example.com", "admin")
     c = env.client()
     tok = env.csrf(c)
@@ -152,7 +158,8 @@ def test_admin_requires_totp_enrolment_then_totp(env):
     secret = re.search(r"Key: <code>([A-Z2-7]+)</code>", page).group(1)
     tok = env.csrf(c, "/login/totp")
     assert c.post("/login/totp", data={"code": "000000", "csrf": tok}).status_code == 400
-    assert c.post("/login/totp", data={"code": pyotp.TOTP(secret).now(), "csrf": tok}).status_code == 303
+    code_now = pyotp.TOTP(secret).at(now[0])
+    assert c.post("/login/totp", data={"code": code_now, "csrf": tok}).status_code == 303
     assert c.get("/admin").status_code == 200
     # next login: TOTP required (no enrolment page), and a replayed step is refused
     c2 = env.client()
@@ -163,9 +170,9 @@ def test_admin_requires_totp_enrolment_then_totp(env):
     assert c2.post("/login/code", data={"code": code, "csrf": tok}).headers["location"] == "/login/totp"
     assert "Key:" not in c2.get("/login/totp").text
     tok = env.csrf(c2, "/login/totp")
-    assert c2.post("/login/totp", data={"code": pyotp.TOTP(secret).now(), "csrf": tok}).status_code == 400  # replay
-    env.portal._clock = lambda: datetime.now(timezone.utc) + timedelta(seconds=31)
-    assert c2.post("/login/totp", data={"code": pyotp.TOTP(secret).at(datetime.now(timezone.utc) + timedelta(seconds=31)), "csrf": tok}).status_code == 303
+    assert c2.post("/login/totp", data={"code": code_now, "csrf": tok}).status_code == 400  # replay of the used step
+    now[0] = t0 + timedelta(seconds=30)                                                      # the next step
+    assert c2.post("/login/totp", data={"code": pyotp.TOTP(secret).at(now[0]), "csrf": tok}).status_code == 303
 
 
 def test_revoked_user_gets_403_on_existing_session(env):
@@ -219,7 +226,12 @@ def test_totp_enrolment_shows_inline_qr_and_consistent_issuer(env):
     c.post("/login/code", data={"code": code, "csrf": env.csrf(c, "/login/code")})
     page = c.get("/login/totp").text
     assert "<svg" in page and 'class="qr"' in page                       # inline SVG: no external image, CSP-safe
-    assert "data:image" not in page and "<img" not in page and "<script" not in page
+    assert "data:image" not in page and "<img" not in page
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", page, re.S | re.I)
+    assert scripts, "no script tags at all"
+    assert all('src="/static/' in attrs for attrs, _ in scripts), scripts           # external /static scripts only...
+    assert all(not body.strip() for _, body in scripts), scripts                    # ...never an inline body
+    assert not re.search(r"\son[a-z]+\s*=", page, re.I)                             # no inline event-handler attributes
     issuer = re.search(r"issuer=([^&\"<\s]+)", page).group(1)
     assert "root@example.com" not in page                                # label is the person_id, never the email
     r = c.post("/login/totp", data={"code": "000000", "csrf": env.csrf(c, "/login/totp")})

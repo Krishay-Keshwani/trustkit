@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,11 +22,54 @@ templates = Jinja2Templates(directory=str(PKG / "templates"))
 _md = MarkdownIt("js-default").enable("table")      # raw HTML disabled; javascript: links rejected
 
 
+def md_parse(text: str) -> list:
+    """markdown-it tokens for `text` (the same parser as md_html), for callers that adjust them before rendering."""
+    return _md.parse(text)
+
+
+def md_render(tokens: list) -> Markup:
+    return Markup(_md.renderer.render(tokens, _md.options, {}))
+
+
 def md_html(text: str) -> Markup:
     return Markup(_md.render(text))
 
 
 templates.env.filters["md"] = md_html
+log = logging.getLogger("trustportal.web")
+# The 403 detail for a signed-in person whose access was revoked or whose window closed. error.html and base.html key on
+# it (the "access ended" page: Sign out, no Sign in), so it is one constant, not a repeated literal.
+ACCESS_ENDED = "access revoked or expired"
+
+
+# Template globals import views/auth lazily: both import this module, so a top-level import would be a cycle.
+def _nav_links(role):
+    from .views import nav_links
+    return nav_links(role)
+
+
+def _nav_current(role, path):
+    from .views import nav_current
+    return nav_current(role, path)
+
+
+def _nav_counts(request) -> dict:
+    """Open-item counts for the masthead; a failure here must never break the page being rendered."""
+    try:
+        from .views import nav_counts
+        return nav_counts(request)
+    except Exception as exc:        # noqa: BLE001 - navigation is decoration
+        log.warning("nav counts unavailable: %s", type(exc).__name__)
+        return {}
+
+
+def _home_for(role):
+    from .auth import home_for
+    return home_for(role) if role else "/login"
+
+
+templates.env.globals.update(nav_links=_nav_links, nav_current=_nav_current, nav_counts=_nav_counts, home_for=_home_for)
+templates.env.globals["ACCESS_ENDED"] = ACCESS_ENDED
 
 
 class NeedLogin(Exception):
@@ -115,7 +159,7 @@ def auth_optional(request: Request) -> Auth | None:
     if not u:
         return None
     if not p.user_active(u):
-        raise HTTPException(403, "access revoked or expired")
+        raise HTTPException(403, ACCESS_ENDED)
     return Auth(u, s)
 
 
@@ -150,10 +194,12 @@ def render(request: Request, name: str, status_code: int = 200, forms: bool = Fa
         auth = auth_optional(request)
     except HTTPException:
         pass
+    if auth is not None:
+        request.state.auth = auth        # lets nav_counts work on pages that use auth_optional (and on error pages)
     flash = sessions.pop_flash(p, sess) if sess else None
     c = p.ctx()
     base = {"request": request, "csrf": sess.csrf if sess else "", "auth": auth, "flash": flash,
-            "client_name": c.program.name, "slug": p.slug}
+            "client_name": c.program.name, "slug": p.slug, "status_code": status_code}
     return templates.TemplateResponse(request, name, {**base, **ctx}, status_code=status_code)
 
 
@@ -165,6 +211,23 @@ def redirect(request: Request, url: str, flash: str | None = None) -> RedirectRe
 
 
 # ------------------------------------------------------------------ ASGI middleware
+CSP = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+
+def apply_security_headers(h: MutableHeaders, *, secure: bool, static: bool = False) -> None:
+    """The one list of security headers. SecurityMiddleware uses it, and so does the 500 handler (Starlette runs
+    that outside the middleware stack, so its response would otherwise go out bare)."""
+    h.setdefault("Content-Security-Policy", CSP)
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not static:
+        h.setdefault("Cache-Control", "no-store")
+    if secure:
+        h.setdefault("Strict-Transport-Security", "max-age=31536000")
+
+
 class SecurityMiddleware:
     """Security headers + queued Set-Cookie headers (pure ASGI so it never buffers bodies)."""
 
@@ -180,16 +243,7 @@ class SecurityMiddleware:
         async def wrapped(message):
             if message["type"] == "http.response.start":
                 h = MutableHeaders(scope=message)
-                h.setdefault("Content-Security-Policy",
-                             "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
-                h.setdefault("X-Frame-Options", "DENY")
-                h.setdefault("X-Content-Type-Options", "nosniff")
-                h.setdefault("Referrer-Policy", "no-referrer")
-                h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-                if not static:
-                    h.setdefault("Cache-Control", "no-store")
-                if self.secure:
-                    h.setdefault("Strict-Transport-Security", "max-age=31536000")
+                apply_security_headers(h, secure=self.secure, static=static)
                 for c in scope["state"].get("set_cookies", []):
                     h.append("Set-Cookie", c)
             await send(message)

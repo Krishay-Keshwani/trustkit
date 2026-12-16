@@ -1,6 +1,30 @@
-{% extends "base.html" %}{% block title %}Training{% endblock %}{% block body %}
-<h1>Training</h1>
-<table><tr><th>Module</th><th>Minutes</th><th>Pass score</th><th>Status</th></tr>
-{% for m in modules %}<tr><td><a href="/training/{{ m.id }}">{{ m.title }}</a></td><td>{{ m.minutes }}</td><td>{{ m.pass_score }}%</td>
-<td>{% if m.done %}<span class="pass">completed {{ m.done.completed_at }} ({{ m.done.score }}%)</span>{% else %}<span class="stale">not completed</span>{% endif %}</td></tr>{% endfor %}</table>
-{% if not modules %}<p>No training modules are available.</p>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, due_state, done_state %}
+{% block title %}Training{% endblock %}
+{% block body %}
+{% set stand = ((overdue_text ~ " ") if overdue_text else "") ~ ("About " ~ minutes_left ~ " minutes of training remain, open courses first." if minutes_left else "") %}
+{{ page_head("Training", headline, stand|trim) }}
+{% call section("courses", "Courses", "Open ones first") %}
+{% if modules %}
+<ul class="rows">
+{% for m in modules %}
+  <li class="row{% if m.state == 'overdue' %} over{% endif %}">
+    <div>
+      <h3><a href="/training/{{ m.id }}">{{ m.title }}</a></h3>
+      <p class="meta"><span>About {{ m.minutes }} {{ "minute" if m.minutes == 1 else "minutes" }}</span><span>{{ m.questions }} {{ "question" if m.questions == 1 else "questions" }}</span><span>Pass mark {{ m.pass_score }}%</span></p>
+    </div>
+    <div class="side">
+      {% if m.completed %}{{ done_state("Completed " ~ m.done_on ~ " with " ~ m.score ~ "%") }}<a href="/training/{{ m.id }}">Review or retake<span class="vh">: {{ m.title }}</span></a>
+      {% else %}{% if m.label %}{{ due_state(m.state, m.label) }}{% endif %}<a class="btn {{ 'btn-primary' if loop.first else 'btn-plain' }}" href="/training/{{ m.id }}">Start the course<span class="vh">: {{ m.title }}</span></a>{% endif %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+{% else %}
+{{ empty("No courses are available yet.", "When your company adds training it is listed here with the time it takes.", "/tasks", "Back to your tasks") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What passing means</b>Each course ends with a short quiz. Passing it is kept as evidence for {{ client_name }}'s audits, with your score and the time.</div>
+<div class="mnote"><b>If you do not pass</b>You may retake a quiz as often as you need to.</div>
+{% endblock %}

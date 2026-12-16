@@ -1,45 +1,27 @@
 """Owner task inbox: controls for the user's owner roles, with manual-evidence upload."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from trustkit.commands.core import TEXT_SUFFIXES
-from trustkit.status import compute
 
+from .views import UPLOAD_SUFFIXES, ctx_for, my_controls, owner_page, status_for
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
-UPLOAD_SUFFIXES = TEXT_SUFFIXES | {".pdf", ".png", ".jpg", ".jpeg", ".docx", ".xlsx", ".pptx"}
-
-
-def my_controls(p, a: Auth) -> list:
-    c = p.ctx()
-    ctls = c.catalog.controls_for(c.program.frameworks)
-    if a.role == "admin":
-        return ctls
-    mine = {r.lower() for r in json.loads(a.user["owner_roles"])}
-    return [x for x in ctls if x.owner_role.lower() in mine]
+__all__ = ["router", "my_controls", "UPLOAD_SUFFIXES"]      # my_controls lives in views; kept here for existing importers
 
 
 @router.get("/owner", response_class=HTMLResponse)
 def inbox(request: Request, a: Auth = Depends(require("owner", "admin"))):
     p = portal_of(request)
-    c = p.ctx()
-    st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
-    rows = []
-    for ctl in my_controls(p, a):
-        s = st["controls"][ctl.id]
-        rows.append({"id": ctl.id, "title": ctl.title, "statement": ctl.statement, "status": s["status"],
-                     "frequency": ctl.frequency, "owner_role": ctl.owner_role,
-                     "specs": [{"id": e.id, "description": e.description, "kind": e.kind,
-                                "status": s["specs"].get(e.id, {}).get("status", s.get("status")),
-                                "evidence": s["specs"].get(e.id, {}).get("evidence")} for e in ctl.evidence]})
-    rows.sort(key=lambda r: (r["status"] == "pass", r["id"]))
-    return render(request, "owner_inbox.html", forms=True, rows=rows)
+    # status and ctx are computed once per request (the masthead count for owners uses the same ones); the display
+    # data is built by views.owner_page
+    page = owner_page(p, a, status_for(request), ctx_for(request))
+    return render(request, "owner_inbox.html", forms=True, role=a.role, **page)
 
 
 @router.post("/owner/upload")

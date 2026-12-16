@@ -44,11 +44,26 @@ def create(portal: Portal, *, user_id: int | None = None, pending_user_id: int |
     return f"{sid}.{_sig(portal, sid)}", Session(_hash(sid), user_id, pending_user_id, stage, csrf, None)
 
 
-def load(portal: Portal, cookie: str | None) -> Session | None:
+def _signed_sid(portal: Portal, cookie: str | None) -> str | None:
+    """The session id inside a cookie carrying this portal's signature, else None (no DB access). Compares bytes:
+    hmac.compare_digest on two str raises TypeError when either holds non-ASCII text, and a cookie is attacker-chosen."""
     if not cookie or "." not in cookie:
         return None
     sid, _, sig = cookie.rpartition(".")
-    if not hmac.compare_digest(sig, _sig(portal, sid)):
+    if hmac.compare_digest(sig.encode("utf-8", "replace"), _sig(portal, sid).encode()):
+        return sid
+    return None
+
+
+def issued_here(portal: Portal, cookie: str | None) -> bool:
+    """True when the cookie carries this portal's signature (no DB access). Cookies ignore ports, so a cookie from
+    another portal on the same host reaches us too; only a cookie we signed can mean "your session ended"."""
+    return _signed_sid(portal, cookie) is not None
+
+
+def load(portal: Portal, cookie: str | None) -> Session | None:
+    sid = _signed_sid(portal, cookie)
+    if sid is None:
         return None
     row = portal.db.one("SELECT * FROM sessions WHERE sid_hash=?", (_hash(sid),))
     if not row:

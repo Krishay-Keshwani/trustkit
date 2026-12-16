@@ -1,10 +1,28 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Request access{% endblock %}{% block body %}
-<h1>Request access: {{ doc.title }}</h1>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-<div class="card"><h2>Confidentiality terms</h2><div>{{ nda | md }}</div></div>
-<form method="post" action="/request-access">{{ csrf_field(csrf) }}<input type="hidden" name="doc" value="{{ doc.id }}">
-<p><label>Name <input name="name" required maxlength="100"></label></p>
-<p><label>Company <input name="company" required maxlength="100"></label></p>
-<p><label>Work email <input type="email" name="email" required maxlength="254"></label></p>
-<p><label><input type="checkbox" name="accept" required> I have read and accept the confidentiality terms</label></p>
-<button>Submit request</button></form>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import csrf_field, field, page_head %}
+{% block title %}Request access{% endblock %}
+{% block body %}
+{% set errors = errors or {} %}{% set values = values or {} %}
+{{ page_head("Trust center: request access", "Ask for " ~ doc.title ~ ".", "An administrator at " ~ client_name ~ " reviews each request. If it is approved, you get an email explaining how to sign in and download the document for a limited time.") }}
+{% if error %}
+<div class="err" role="alert"><p>{{ error }}</p>
+  <ul>{% for k in ("name", "company", "email", "accept") if errors[k] %}<li><a href="#f-{{ k }}">{{ errors[k] }}</a></li>{% endfor %}</ul></div>
+{% endif %}
+<form class="fform reqform" method="post" action="/request-access">{{ csrf_field(csrf) }}<input type="hidden" name="doc" value="{{ doc.id }}">
+  {{ field("name", "Your name", error=errors.name, value=values.get('name', ''), required=true, maxlength=100, autocomplete="name") }}
+  {{ field("company", "Company", error=errors.company, value=values.get('company', ''), required=true, maxlength=100, autocomplete="organization") }}
+  {{ field("email", "Work email", type="email", help="The decision is sent here. If it is approved, you sign in with this address.", error=errors.email,
+           value=values.get('email', ''), required=true, maxlength=254, autocomplete="email", spellcheck="false") }}
+  <section class="terms" aria-labelledby="terms-h"><h2 id="terms-h">Confidentiality terms</h2><div class="prose">{{ nda_html }}</div></section>
+  <div class="field check{% if errors.accept %} has-error{% endif %}">
+    <input id="f-accept" type="checkbox" name="accept" required aria-describedby="terms-h{% if errors.accept %} f-accept-err{% endif %}"{% if errors.accept %} aria-invalid="true"{% endif %}>
+    <label for="f-accept">I have read and accept the confidentiality terms</label>
+    {% if errors.accept %}<p class="error" id="f-accept-err">{{ errors.accept }}</p>{% endif %}
+  </div>
+  <button class="btn btn-primary" type="submit">Send request</button>
+</form>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>What happens next</b>The request waits for an administrator. Approved access is for this document only and ends after the number of days they choose.</div>
+<div class="mnote"><b>Your details</b>Your name, company and email address are kept with the request and the terms you accepted, so {{ client_name }} can see who asked and on what terms.</div>
+<div class="mnote"><a href="/">Back to the trust center</a></div>
+{% endblock %}

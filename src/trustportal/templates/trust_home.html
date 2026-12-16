@@ -1,7 +1,32 @@
-{% extends "base.html" %}{% block title %}Trust center{% endblock %}{% block body %}
-<h1>{{ client_name }} trust center</h1>
-<h2>Security and privacy programs</h2>
-<table><tr><th>Framework</th><th>Status</th></tr>{% for f in frameworks %}<tr><td>{{ f.name }}</td><td>{{ f.label }}</td></tr>{% endfor %}</table>
-<h2>Security documents</h2>
-{% if docs %}<ul>{% for d in docs %}<li>{{ d.title }} - {% if d.gated %}<a href="/request-access?doc={{ d.id }}">request access</a>{% else %}<a href="/docs/{{ d.id }}">download</a>{% endif %}</li>{% endfor %}</ul>
-{% else %}<p>No documents are published yet.</p>{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty %}
+{% block title %}Trust center{% endblock %}
+{#- The public page shows only what the route exposes: framework names with their neutral labels, and document titles.
+    Never percentages, readiness counts, evidence, accounts or system names. -#}
+{% block body %}
+{% set gated = docs | selectattr("gated") | list %}
+{{ page_head("Trust center", headline, "Below are the security and privacy programs " ~ client_name ~ " runs, where each one stands, and the documents you can read." ~ (" Documents marked on request are shared once an administrator approves your request." if gated else "")) }}
+{% if gated %}<p class="tact"><a class="btn btn-primary" href="{{ '/request-access?doc=' ~ gated[0].id if gated | length == 1 else '#documents' }}">Request access</a></p>{% endif %}
+{% call section("programs", "Programs", "Where each one stands") %}
+{% if frameworks %}
+<ul class="plain tfw">{% for f in frameworks %}<li>{{ f.name }}: {{ f.label }}.</li>{% endfor %}</ul>
+{% else %}
+{{ empty(None, "No security program is listed yet.") }}
+{% endif %}
+{% endcall %}
+{% call section("documents", "Documents", "Public ones download straight away") %}
+{% if docs %}
+<ul class="rows">{% for d in docs %}
+  <li class="row">
+    <div><h3>{{ d.title }}</h3><p class="meta"><span>{{ "On request, after a short review" if d.gated else "Public" }}</span></p></div>
+    <div class="side">{% if d.gated %}<a href="/request-access?doc={{ d.id }}">Request access<span class="vh"> to {{ d.title }}</span></a>{% else %}<a href="/docs/{{ d.id }}">Download<span class="vh"> {{ d.title }}</span></a>{% endif %}</div>
+  </li>{% endfor %}
+</ul>
+{% else %}
+{{ empty("No documents are published yet.", "When " ~ client_name ~ " publishes a security document, it is listed here.") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>How access works</b>You ask for a document and accept the confidentiality terms. An administrator reviews the request; if it is approved, you get an email explaining how to sign in and download it for a limited time.</div>
+<div class="mnote"><b>Already approved?</b><a href="/login">Sign in</a> with the email address you used, then open My downloads.</div>
+{% endblock %}

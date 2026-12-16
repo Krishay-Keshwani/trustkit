@@ -8,6 +8,7 @@ from trustkit.redact import redact
 
 from . import content
 from .core import Portal
+from .views import vendor_detail, vendor_form_page, vendor_list_page, vendors_page
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
@@ -38,9 +39,7 @@ def _clean(q, raw: str) -> str | None:
 @router.get("/admin/vendors", response_class=HTMLResponse)
 def admin_vendors(request: Request, a: Auth = Depends(require("admin"))):
     p = portal_of(request)
-    rows = p.db.q("SELECT * FROM vendor_invites ORDER BY id DESC")
-    return render(request, "admin_vendors.html", forms=True, invites=[dict(r) for r in rows],
-                  questionnaires=[(q.id, q.title) for q in content.questionnaires(p).values()])
+    return render(request, "admin_vendors.html", forms=True, page=vendors_page(p))
 
 
 @router.post("/admin/vendors")
@@ -75,16 +74,13 @@ def admin_view(iid: int, request: Request, a: Auth = Depends(require("admin"))):
     q = content.questionnaires(p).get(inv["questionnaire_id"])
     ans = {r["question_id"]: r["answer"] for r in p.db.q("SELECT * FROM vendor_answers WHERE invite_id=?", (iid,))}
     p.audit(a.uid, "vendor.view", str(iid))
-    return render(request, "admin_vendor.html", inv=dict(inv), q=q, ans=ans)
+    return render(request, "admin_vendor.html", inv=dict(inv), detail=vendor_detail(dict(inv), q, ans), q=q)
 
 
 @router.get("/vendor", response_class=HTMLResponse)
 def my_invites(request: Request, a: Auth = Depends(require("vendor"))):
     p = portal_of(request)
-    qs = content.questionnaires(p)
-    rows = [{**dict(r), "title": qs[r["questionnaire_id"]].title if r["questionnaire_id"] in qs else r["questionnaire_id"]}
-            for r in p.db.q("SELECT * FROM vendor_invites WHERE user_id=? ORDER BY id DESC", (a.uid,))]
-    return render(request, "vendor_list.html", invites=rows)
+    return render(request, "vendor_list.html", page=vendor_list_page(p, a.uid))
 
 
 @router.get("/vendor/{iid}", response_class=HTMLResponse)
@@ -92,7 +88,8 @@ def fill(iid: int, request: Request, a: Auth = Depends(require("vendor"))):
     p = portal_of(request)
     inv, q = _invite(p, iid, a)
     ans = {r["question_id"]: r["answer"] for r in p.db.q("SELECT * FROM vendor_answers WHERE invite_id=?", (iid,))}
-    return render(request, "vendor_form.html", forms=True, inv=dict(inv), q=q, ans=ans, locked=inv["status"] == "submitted")
+    return render(request, "vendor_form.html", forms=True, inv=dict(inv), q=q, ans=ans, locked=inv["status"] == "submitted",
+                  page=vendor_form_page(dict(inv), q, ans, MAX_TEXT))
 
 
 @router.post("/vendor/{iid}")

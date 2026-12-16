@@ -1,20 +1,87 @@
-{% extends "base.html" %}{% from "macros.html" import status %}{% block title %}Dashboard{% endblock %}{% block body %}
-<h1>Readiness dashboard</h1>
-<p class="muted">Generated {{ generated_at }}. Readiness is the share of applicable requirements with passing, fresh evidence.</p>
-<table><tr><th>Framework</th><th>Readiness</th><th>Requirement statuses</th></tr>
-{% for f in frameworks %}<tr><td>{{ f.name }}</td><td>{{ f.readiness }}%</td><td>{% for k, v in f.counts.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
-<h2>Controls needing attention</h2>
-{% if problems %}<table><tr><th>Control</th><th>Title</th><th>Status</th><th>Owner role</th><th>Evidence specs</th></tr>
-{% for x in problems %}<tr><td>{{ x.id }}</td><td>{{ x.title }}</td><td>{{ status(x.status) }}</td><td>{{ x.owner_role }}</td>
-<td>{% for k, v in x.specs.items() %}{{ k }}: {{ v }}<br>{% endfor %}</td></tr>{% endfor %}</table>{% else %}<p>Nothing outstanding.</p>{% endif %}
-<h2>Owner workload</h2>
-<table><tr><th>Owner role</th><th>Open controls</th><th>Breakdown</th></tr>
-{% for role, cnt in workload.items() %}<tr><td>{{ role }}</td><td>{{ cnt.values() | sum }}</td><td>{% for k, v in cnt.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
-<h2>Trend</h2>
-{% if trend|length > 1 %}
-<svg width="560" height="150" viewBox="-4 -4 568 148" role="img" aria-label="readiness trend"><rect x="0" y="0" width="560" height="140" fill="#fff" stroke="#d0d7de"/>
-{% for l in lines %}<polyline fill="none" stroke="#0b3d5c" stroke-width="2" points="{{ l.points }}"/>{% endfor %}</svg>
-<table><tr><th>When</th>{% for l in lines %}<th>{{ l.fw }}</th>{% endfor %}</tr>
-{% for pt in trend %}<tr><td>{{ pt.at }}</td>{% for l in lines %}<td>{{ pt.readiness.get(l.fw, '-') }}%</td>{% endfor %}</tr>{% endfor %}</table>
-{% else %}<p class="muted">No status history yet (run <code>trust monitor</code> to build it).</p>{% endif %}
+{% extends "base.html" %}{% from "macros.html" import section, mark, printhead %}
+{% block title %}Readiness{% endblock %}
+{% block index %}<p>In this brief</p><ol>
+  {% for s, label in [("summary", "Summary"), ("fw", "Frameworks"), ("findings", "Findings"), ("evidence", "Evidence"), ("people", "People")] if s in brief.sections %}<li><a href="#{{ 'main' if s == 'summary' else s }}">{{ label }}</a></li>{% endfor %}
+</ol>{% endblock %}
+{% block body %}
+{% set b = brief %}
+{{ printhead(b.client, "Readiness brief", b.generated) }}
+<p class="dateline">{{ b.dateline }}</p>
+<h1>{{ b.headline }}</h1>
+{% if b.stand %}
+<p class="stand">{% set w = b.stand[0].split(" ", 3) %}<span class="num">{{ w[0] }} of {{ w[2] }}</span> {{ w[3] }}
+  {% if b.failing %}<a href="#findings">{{ b.stand[1][:-1] }}</a>.{% else %}{{ b.stand[1] }}{% endif %}
+  {% if b.stand|length > 2 %}{{ b.stand[2] }}{% endif %}</p>
+{% endif %}
+{% if b.empty %}
+<div class="empty"><p class="t">Nothing to report on yet.</p>
+  <p>The failing controls and the evidence behind them are listed here once evidence has been collected. To start:</p>
+  {% for s in b.steps %}<p><a href="{{ s.href }}">{{ s.label }}</a>. {{ s.text }}</p>{% endfor %}
+</div>
+{% endif %}
+
+{% if b.frameworks %}
+{% call section("fw", "Frameworks", "Requirements with current, passing evidence") %}
+{% for f in b.frameworks %}
+<div class="fw"><div class="fw-top"><h3>{{ f.name }}<span>{{ f.scope }}</span></h3><p class="pct"><span class="vh">{{ f.name }} readiness: </span>{{ f.readiness }}<small>%</small></p></div>
+  <div class="fwbar" role="img" aria-label="{{ f.label }}">{% for s in f.bar %}<i class="{{ s.cls }} {{ s.flex }}"></i>{% endfor %}</div>
+  <div class="fw-bot"><p class="counts num">{% for c in f.counts %}<span>{{ mark(c.token) }}{{ c.n }} {{ c.word }}</span>{% endfor %}</p>
+    {% set t = f.trend.split(" since ", 1) %}<p class="trend">{% if t|length > 1 %}<b{% if t[0].startswith("Down") %} class="dn"{% endif %}>{{ t[0] }}</b> since {{ t[1] }}{% else %}{{ f.trend }}{% endif %}</p></div>
+  {% if f.readings %}<details class="readings"><summary>Readings ({{ f.readings|length }})</summary>
+    <table><caption class="vh">{{ f.name }} readiness readings in the last 30 days, oldest first</caption>
+      <thead><tr><th scope="col">Date (UTC)</th><th scope="col">Readiness</th><th scope="col"><span class="vh">Position</span></th></tr></thead>
+      <tbody>{% for r in f.readings %}<tr><td><time datetime="{{ r.iso }}">{{ r.when }}</time></td><td class="num">{{ r.pct }}%</td><td>{{ r.label }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}</div>
+{% endfor %}
+{% endcall %}
+{% endif %}
+
+{% if "findings" in b.sections %}
+{% call section("findings", "Findings", "Failing controls, longest-failing first") %}
+{% if b.findings %}
+{% for f in b.findings %}
+<article class="finding" aria-labelledby="finding-{{ f.id }}"><p class="no" aria-hidden="true">{{ f.no }}</p><div>
+  <h3 id="finding-{{ f.id }}">{{ f.title }}</h3>
+  <p class="meta"><b>{{ f.id }}</b>. {{ "Check could not run" if f.status == "error" else "Failing" }}{% if f.since %} since {{ f.since }}{% endif %}. Owner: {{ f.owner_role }}.</p>
+  <p class="body">{{ f.statement }}{% for n in f.notes %}<sup><a href="#n{{ n }}" aria-label="Evidence note {{ n }}">{{ n }}</a></sup>{% endfor %}</p>
+  <p class="acts"><a href="/owner#{{ f.id }}">Open {{ f.id }}</a></p></div></article>
+{% endfor %}
+{% else %}
+<div class="empty"><p class="t">No control is failing.</p><p>Controls that still need evidence or are out of date are listed on <a href="/owner">My controls</a>.</p></div>
+{% endif %}
+{% endcall %}
+{% endif %}
+
+{% if "evidence" in b.sections %}
+{% call section("evidence", "" if b.chain.unreadable else "Evidence notes", None if b.chain.unreadable else "Chain entries, in the order cited", "Evidence") %}
+{% if b.notes %}
+<p class="notes-head" aria-hidden="true"><span></span><span>When and what</span><span>Result</span></p>
+<ol class="notes">{% for n in b.notes %}
+  <li id="n{{ n.n }}"><div><p>{{ n.when }}. {{ n.what }}</p><p class="h">Entry {{ n.entry_id }}{% if n.hash %} #{{ n.hash }}{% endif %}</p></div>
+    <p class="res {{ 'p' if n.result == 'pass' else 'f' }}">{{ mark(n.result) }}{{ n.word }}</p></li>{% endfor %}
+</ol>
+{% endif %}
+<p class="attest"><span class="stamp{% if not b.chain.ok %} bad{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{% if b.chain.ok %}<path d="m5 12.5 4.5 4.5L19 7.5"/>{% else %}<path d="M6 6l12 12M18 6 6 18"/>{% endif %}</svg></span>
+  {% if b.chain.unreadable %}<span><b>{{ b.chain.sentence }}</b> Nothing can be reported until the damaged line is repaired or restored from a backup.</span>
+  {% else %}<span>The evidence chain {% if b.chain.ok %}is <b>intact</b>{% else %}<b>did not verify</b>{% endif %}{{ b.chain.sentence.split(b.chain.word, 1)[1] }}{% if b.chain.ok and b.chain.head %} The head entry is <span class="num">#{{ b.chain.head }}</span>.{% endif %}</span>{% endif %}</p>
+{% endcall %}
+{% endif %}
+
+{% if b.people %}
+{% call section("people", "People", "Current policy versions") %}
+<div class="tally{% if b.people.marks|length <= 24 %} few{% endif %}" role="img" aria-label="{{ b.people.label }}">{% for m in b.people.marks %}<i{% if not m %} class="o"{% endif %}></i>{% endfor %}</div>
+<p class="tally-scale"><span><b>{{ b.people.acknowledged }}</b> acknowledged</span><span><b>{{ b.people.pending }}</b> not yet</span></p>
+<p class="tally-note">{{ b.people.note }} <a href="/admin/policies">See who</a></p>
+{% endcall %}
+{% elif b.people_note %}
+<p class="muted people-note">{{ b.people_note }}</p>
+{% endif %}
+
+<p class="colophon"><span>{% if b.chain.unreadable %}Checked against {{ b.client }}'s evidence store, which could not be read, at {{ b.generated }}.{% else %}Prepared from {{ b.client }}'s evidence store, {{ b.entries }} {{ "entry" if b.entries == 1 else "entries" }}, at {{ b.generated }}.{% endif %}</span><span>Readiness information, not an audit opinion.</span></p>
 {% endblock %}
+{% block margin %}
+<div class="mnote"><b>What readiness means</b>A requirement counts when its evidence is current and passing. Readiness is the share of a framework's requirements that count. It is not an audit opinion.</div>
+{% if workload %}
+<div class="mnote"><b>Open work by owner</b><ul class="ledger">{% for role, cnt in workload.items() %}<li><span>{{ role }}</span><span>{{ cnt.values() | sum }}<span class="vh"> open controls</span></span></li>{% endfor %}</ul></div>
+{% endif %}
+{% endblock %}
+{% block foot %}{% endblock %}

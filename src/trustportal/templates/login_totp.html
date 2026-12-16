@@ -1,9 +1,28 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}Authenticator{% endblock %}{% block body %}
-<h1>{% if enrol %}Set up your authenticator{% else %}Authenticator code{% endif %}</h1>
-{% if error %}<p class="err">{{ error }}</p>{% endif %}
-{% if enrol %}<p>Administrators must use an authenticator app. Scan the QR code with your app (time-based, 6 digits) or type the key, then enter the current code.</p>
-<div class="qrbox">{{ qr }}</div>
-<p>Key: <code>{{ secret }}</code></p><p class="muted">{{ uri }}</p>{% endif %}
-<div class="card"><form method="post" action="/login/totp">{{ csrf_field(csrf) }}
-<label>Code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
-<button>Verify</button></form></div>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import csrf_field, field, page_head %}
+{% block title %}Authenticator{% endblock %}
+{% block page_class %}signin{% endblock %}
+{% block body %}
+{# neutral labels: an administrator reaches this page after an emailed code or after company (OIDC) sign-in, and the session does not record which #}
+<ol class="steps" aria-label="Sign-in steps"><li class="done">Sign in<span class="vh"> (done)</span></li><li aria-current="step">Authenticator</li><li>Signed in</li></ol>
+{% if enrol %}
+{{ page_head(None, "Set up your authenticator app.", "Administrators confirm with a code from an authenticator app as well as the emailed code. Set it up once; it takes a minute.") }}
+<div class="enrol">
+  <h2>Add this portal to your app</h2>
+  <ol><li>Open an authenticator app (time-based, six digits).</li><li>Scan the QR code, or type the key below.</li><li>Enter the six-digit code the app shows.</li></ol>
+  <div class="qrbox">{{ qr }}</div>
+  <p class="key">Key: <code>{{ secret }}</code></p>
+  <p class="muted">Your app will list this as “{{ client_name }}”.</p>
+  <details><summary>Setup link, for apps that import one</summary><p>{{ uri }}</p></details>
+</div>
+{% else %}
+{{ page_head(None, "Enter your authenticator code.", "Open your authenticator app and enter the six-digit code it shows for " ~ client_name ~ ". It changes every 30 seconds.") }}
+{% endif %}
+<form method="post" action="/login/totp">{{ csrf_field(csrf) }}
+  {{ field("code", "Authenticator code", help="Six digits. Each code can be used once.", error=error, required=true, maxlength=6,
+           inputmode="numeric", pattern="[0-9]{6}", autocomplete="one-time-code", autofocus=(true if error else none), class="code") }}
+  <button class="btn btn-primary" type="submit">Verify code</button>
+</form>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Why a second step</b>Administrators can add and remove people and approve policies, so they confirm twice: once by email, once with the app.</div>
+{% endblock %}

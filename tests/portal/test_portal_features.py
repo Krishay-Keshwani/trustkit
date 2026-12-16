@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from trustkit import datasets
 
 from trustkit import content as tk_content
+from trustportal import views as tk_views
 
 PID = "POL-103"          # shipped template: Acceptable Use Policy (evidence_for POL-01.M1, POL-01.M2)
 
@@ -33,25 +34,30 @@ def test_dashboard_shows_readiness_workload_and_trend(env):
     subprocess.run(["git", "-C", str(d), "config", "user.email", "t@example.com"], check=True)
     subprocess.run(["git", "-C", str(d), "config", "user.name", "t"], check=True)
     (d / "status").mkdir(exist_ok=True)
-    for i, pct in enumerate((10.0, 25.5)):
+    today = datetime.now(timezone.utc)
+    # a reading 45 days old (outside the 30-day window) and two inside it
+    for age, pct in ((45, 3.0), (20, 10.0), (10, 25.5)):
         (d / "status" / "latest.json").write_text(json.dumps(
-            {"generated_at": f"2026-01-0{i + 1}T00:00:00+00:00", "frameworks": {"soc2-2017": {"readiness": pct}}}))
-        env.portal.commit(f"status {i}")
+            {"generated_at": (today - timedelta(days=age)).isoformat(), "frameworks": {"soc2-2017": {"readiness": pct}}}))
+        env.portal.commit(f"status {age}")
     c = env.login("root@example.com")
     r = c.get("/admin")
     assert r.status_code == 200
     assert "SOC 2" in r.text or "soc2" in r.text.lower()
     assert "Head of Engineering" in r.text                       # owner workload
-    assert "no-evidence" in r.text                               # nothing collected yet
-    assert "25.5%" in r.text and "10.0%" in r.text               # trend from git history of status/latest.json
-    assert "<polyline" in r.text
+    assert "need evidence" in r.text                             # nothing collected yet
+    # change vs the oldest reading inside 30 days (not the 45-day-old one), dated: from git history of status/latest.json
+    since = tk_views.date_text(today - timedelta(days=20))
+    assert f"Down 10 points</b> since {since}" in r.text
+    assert "Readings (2)" in r.text and "Readings (3)" not in r.text                 # the 45-day-old reading is not listed
+    assert f"since {tk_views.date_text(today - timedelta(days=45))}" not in r.text
     assert "compliant" not in r.text.lower().replace("not compliant", "")
 
 
 def test_dashboard_without_history_has_no_trend(env):
     env.add("root@example.com", "admin")
     r = env.login("root@example.com").get("/admin")
-    assert "No status history yet" in r.text
+    assert "No history yet" in r.text
 
 
 # ------------------------------------------------------------------ 2. owner inbox
@@ -156,6 +162,54 @@ def test_superseded_version_acks_reach_client_log_with_real_times(env):
     got = {(r["person_id"], r["version"], r["acknowledged_at"]) for r in log}
     assert (alice, ver, alice_ts) in got and any(p == bob and v == "1.1" for p, v, _ in got)
     assert "@" not in (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8")
+
+
+def test_stale_ack_row_skips_that_policy_instead_of_failing(env, caplog):
+    """A policy rolled back after acknowledgements (its acks name a version newer than the current one) used to make
+    'Record acknowledgements' raise ValueError -> 500 on every press. Now that policy is skipped and named; the other
+    policies' evidence is still recorded."""
+    from trustkit import policies
+    ver = env.approve_policy(PID).meta.version
+    env.approve_policy("POL-102")
+    env.add("alice@example.com", "employee")
+    env.add("root@example.com", "admin")
+    c = env.login("alice@example.com")
+    for pid in (PID, "POL-102"):
+        v = policies.find_policy(env.dir, pid).meta.version
+        assert c.post(f"/policies/{pid}/ack", data={"csrf": env.csrf(c, f"/policies/{pid}"), "version": v}).status_code == 303
+    pol = policies.find_policy(env.dir, PID)                                     # rolled back below the acked version
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "0.9"}), encoding="utf-8", newline="")
+    a = env.login("root@example.com")
+    with caplog.at_level("WARNING", logger="trustportal.policies"):
+        r = env.post(a, "/admin/policies/record-acks", page="/admin/policies")
+    assert r.status_code == 303
+    page = a.get("/admin/policies").text
+    assert "recorded for POL-01.M2" in page and f"Skipped {PID}" in page
+    log = (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8")
+    assert '"POL-102"' in log or "POL-102" in log                                # the healthy policy was recorded
+    assert any(PID in rec.getMessage() for rec in caplog.records)
+    assert "@" not in caplog.text                                               # no emails in the log
+    assert ver != "0.9"
+
+
+def test_stale_ack_row_in_each_mode_does_not_break_acknowledging(env):
+    """policy_ack_evidence: each records evidence on every acknowledgement: a stale row must not turn the employee's own
+    acknowledgement into a 500 (the acknowledgement itself is stored)."""
+    from trustkit import policies
+    from trustportal.config import PortalConfig
+    env.rebuild(PortalConfig(policy_ack_evidence="each"))
+    env.approve_policy(PID)
+    env.add("alice@example.com", "employee")
+    env.add("bob@example.com", "employee")
+    c = env.login("alice@example.com")
+    v = policies.find_policy(env.dir, PID).meta.version
+    c.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(c, f"/policies/{PID}"), "version": v})
+    pol = policies.find_policy(env.dir, PID)
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "0.9"}), encoding="utf-8", newline="")
+    b = env.login("bob@example.com")
+    r = b.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(b, f"/policies/{PID}"), "version": "0.9"})
+    assert r.status_code == 303
+    assert env.portal.db.one("SELECT COUNT(*) FROM policy_acks")[0] == 2
 
 
 # ------------------------------------------------------------------ 4. training

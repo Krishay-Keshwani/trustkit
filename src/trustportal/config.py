@@ -56,6 +56,11 @@ class Limits(_S):
     window_minutes: int = 15
 
 
+class Deadlines(_S):
+    policy_days: int = Field(default=30, ge=1, le=365)      # days to acknowledge a policy
+    training_days: int = Field(default=60, ge=1, le=365)    # days to complete training
+
+
 class PortalConfig(_S):
     base_url: str = ""
     cookie_secure: bool = True              # false only honoured for loopback dev (enforced by `trust portal serve`)
@@ -73,6 +78,7 @@ class PortalConfig(_S):
     trustcenter: TrustCenterConfig = Field(default_factory=TrustCenterConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
     limits: Limits = Field(default_factory=Limits)
+    deadlines: Deadlines = Field(default_factory=Deadlines)
 
 
 def portal_dir(client_dir: Path) -> Path:
