@@ -1,6 +1,8 @@
 """Policies: employee acknowledgement + admin evidence recording (POL-01.M1 / POL-01.M2)."""
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
@@ -12,6 +14,7 @@ from .views import approvals_page, list_headline, overdue_sentence, policy_page,
 from .web import Auth, portal_of, post_form, redirect, render, require
 
 router = APIRouter()
+log = logging.getLogger("trustportal.policies")
 STAFF = ("employee", "owner", "admin")
 
 
@@ -19,6 +22,15 @@ def record_ack_evidence(p: Portal, actor: int | None, only: tuple[str, str] | No
     """POL-01.M2 via trustkit.policies.record_acknowledgement_rows: person_id only (HMAC with the client salt), never
     emails. Pushes every portal acknowledgement with its real version and time, including acknowledgements of versions
     that have since been superseded (they were approved when acknowledged). `only` = (policy_id, version)."""
+    return record_ack_evidence_report(p, actor, only)[0]
+
+
+def record_ack_evidence_report(p: Portal, actor: int | None,
+                               only: tuple[str, str] | None = None) -> tuple[list[dict], list[str]]:
+    """As record_ack_evidence, plus the policy ids skipped because trustkit refused their rows (e.g. a policy rolled
+    back below an acknowledged version, or no longer approved). One such policy must not block every other policy's
+    evidence, nor turn the button into a permanent 500; it is logged (policy id and trustkit's reason, which names
+    versions only, never people) and reported to the admin."""
     rows = p.db.q("SELECT u.person_id, a.policy_id, a.version, a.ts FROM policy_acks a JOIN users u ON u.id=a.user_id "
                   "ORDER BY a.ts, a.id")
     groups: dict[str, list[dict]] = {}
@@ -30,16 +42,20 @@ def record_ack_evidence(p: Portal, actor: int | None, only: tuple[str, str] | No
             continue
         groups.setdefault(r["policy_id"], []).append(
             {"person_id": r["person_id"], "version": r["version"], "acknowledged_at": r["ts"]})
-    out = []
+    out, skipped = [], []
     with p.lock:
         c = p.ctx()
         for pid, acks in sorted(groups.items()):
-            out.append(record_acknowledgement_rows(c, pid, acks, now=p.now()))
+            try:
+                out.append(record_acknowledgement_rows(c, pid, acks, now=p.now()))
+            except ValueError as e:
+                log.warning("policy acknowledgements: skipped %s: %s", pid, e)
+                skipped.append(pid)
         if out:
             p.commit("portal: policy acknowledgements")
     for e in out:
         p.audit(actor, "policy.ack_evidence", e["id"])
-    return out
+    return out, skipped
 
 
 @router.get("/policies", response_class=HTMLResponse)
@@ -87,11 +103,13 @@ def admin_policies(request: Request, a: Auth = Depends(require("admin"))):
 
 @router.post("/admin/policies/record-acks")
 def admin_record_acks(request: Request, form=Depends(post_form), a: Auth = Depends(require("admin"))):
-    es = record_ack_evidence(portal_of(request), a.uid)
+    es, skipped = record_ack_evidence_report(portal_of(request), a.uid)
+    note = (f" Skipped {', '.join(skipped)}: an acknowledged version is newer than the policy's current version, or "
+            "the current version is not approved." if skipped else "")
     if not es:
-        return redirect(request, "/admin/policies", flash="No acknowledgements to record yet.")
+        return redirect(request, "/admin/policies", flash=note.strip() or "No acknowledgements to record yet.")
     return redirect(request, "/admin/policies",
-                    flash=f"Acknowledgement evidence {', '.join(e['id'] for e in es)} recorded for POL-01.M2.")
+                    flash=f"Acknowledgement evidence {', '.join(e['id'] for e in es)} recorded for POL-01.M2.{note}")
 
 
 @router.post("/admin/policies/record-set")

@@ -164,6 +164,54 @@ def test_superseded_version_acks_reach_client_log_with_real_times(env):
     assert "@" not in (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8")
 
 
+def test_stale_ack_row_skips_that_policy_instead_of_failing(env, caplog):
+    """A policy rolled back after acknowledgements (its acks name a version newer than the current one) used to make
+    'Record acknowledgements' raise ValueError -> 500 on every press. Now that policy is skipped and named; the other
+    policies' evidence is still recorded."""
+    from trustkit import policies
+    ver = env.approve_policy(PID).meta.version
+    env.approve_policy("POL-102")
+    env.add("alice@example.com", "employee")
+    env.add("root@example.com", "admin")
+    c = env.login("alice@example.com")
+    for pid in (PID, "POL-102"):
+        v = policies.find_policy(env.dir, pid).meta.version
+        assert c.post(f"/policies/{pid}/ack", data={"csrf": env.csrf(c, f"/policies/{pid}"), "version": v}).status_code == 303
+    pol = policies.find_policy(env.dir, PID)                                     # rolled back below the acked version
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "0.9"}), encoding="utf-8", newline="")
+    a = env.login("root@example.com")
+    with caplog.at_level("WARNING", logger="trustportal.policies"):
+        r = env.post(a, "/admin/policies/record-acks", page="/admin/policies")
+    assert r.status_code == 303
+    page = a.get("/admin/policies").text
+    assert "recorded for POL-01.M2" in page and f"Skipped {PID}" in page
+    log = (env.dir / "policies" / "acknowledgements.jsonl").read_text(encoding="utf-8")
+    assert '"POL-102"' in log or "POL-102" in log                                # the healthy policy was recorded
+    assert any(PID in rec.getMessage() for rec in caplog.records)
+    assert "@" not in caplog.text                                               # no emails in the log
+    assert ver != "0.9"
+
+
+def test_stale_ack_row_in_each_mode_does_not_break_acknowledging(env):
+    """policy_ack_evidence: each records evidence on every acknowledgement: a stale row must not turn the employee's own
+    acknowledgement into a 500 (the acknowledgement itself is stored)."""
+    from trustkit import policies
+    from trustportal.config import PortalConfig
+    env.rebuild(PortalConfig(policy_ack_evidence="each"))
+    env.approve_policy(PID)
+    env.add("alice@example.com", "employee")
+    env.add("bob@example.com", "employee")
+    c = env.login("alice@example.com")
+    v = policies.find_policy(env.dir, PID).meta.version
+    c.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(c, f"/policies/{PID}"), "version": v})
+    pol = policies.find_policy(env.dir, PID)
+    pol.path.write_text(policies.set_front_matter(pol.text, {"version": "0.9"}), encoding="utf-8", newline="")
+    b = env.login("bob@example.com")
+    r = b.post(f"/policies/{PID}/ack", data={"csrf": env.csrf(b, f"/policies/{PID}"), "version": "0.9"})
+    assert r.status_code == 303
+    assert env.portal.db.one("SELECT COUNT(*) FROM policy_acks")[0] == 2
+
+
 # ------------------------------------------------------------------ 4. training
 def test_training_fail_then_pass_writes_dataset_and_evidence(env):
     mods = tk_content.load_training()

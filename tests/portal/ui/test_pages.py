@@ -443,6 +443,11 @@ def test_tasks_page(page):
     finally:
         for f, text in saved.items():
             f.write_text(text, encoding="utf-8")
+        # rows this test wrote: left behind, POL-101@1.0 acks made the next record-acks POST on this worker 500
+        # (test_no_js timed out whenever both tests shared an xdist worker)
+        for t in ("sessions", "login_codes", "policy_acks", "training_completions"):
+            _db(srv, f"DELETE FROM {t} WHERE user_id IN (SELECT id FROM users WHERE email IN (?, ?))", (mix, done))
+        _db(srv, "DELETE FROM users WHERE email IN (?, ?)", (mix, done))
 
 
 # ---------------------------------------------------------------------------------------------- policies, training, My controls
