@@ -272,8 +272,8 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .row, .req { padding: 26px 0; border-bottom: 1px solid var(--rule); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 24px; align-items: start; }
 .row h3, .req h3 { font-family: var(--serif); font-size: 24px; line-height: 1.2; font-weight: 500; font-variation-settings: "opsz" 30; text-wrap: balance; }
-.row h3 a, .side a:not(.btn), .acked a:not(.btn) { color: var(--ink); text-decoration-color: var(--act); text-decoration-thickness: 1.5px; }
-.row h3 a:hover, .side a:not(.btn):hover { color: var(--act); }
+.row h3 a, .fw h3 a, .side a:not(.btn), .acked a:not(.btn) { color: var(--ink); text-decoration-color: var(--act); text-decoration-thickness: 1.5px; }
+.row h3 a:hover, .fw h3 a:hover, .side a:not(.btn):hover { color: var(--act); }
 .row .meta, .req .meta { margin-top: 6px; font-size: 14px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .side { display: grid; justify-items: end; gap: 10px; text-align: right; font-size: 14px; }
 .st { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
@@ -317,7 +317,7 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .finding.quiet { padding: 18px 0; }                                                              /* a control that is out of scope: quieter */
 .finding.quiet .no { font-size: 24px; } .finding.quiet h3 { font-size: 19px; color: var(--ink-2); }
 .finding.quiet p.body { margin-top: 8px; font-size: 15px; }
-.finding h3 .cid { display: block; margin-bottom: 4px; font: 600 13px/1.2 var(--sans); letter-spacing: 0; color: var(--ink-3); font-variant-numeric: lining-nums; }
+.finding h3 .cid, .rq h3 .cid { display: block; margin-bottom: 4px; font: 600 13px/1.2 var(--sans); letter-spacing: 0; color: var(--ink-3); font-variant-numeric: lining-nums; }
 .finding .meta.set { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .finding .since { display: inline-flex; align-items: center; gap: 6px; color: var(--fail); font-weight: 600; }
 .finding .since b { color: inherit; }
@@ -420,13 +420,7 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 .colophon { margin-top: 72px; padding-top: 16px; border-top: 1px solid var(--ink); font-size: 13px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 @media (max-width: 1180px) { .signin .margin { padding-top: 0; } }
-@media print {
-  .mast, .index, .btn, .skip, .menu { display: none !important; }
-  body { background: #fff; color: #000; }
-  .page { display: block; padding: 0; }
-  .margin { position: static; margin-top: 32px; }
-  a { color: #000; }
-}
+
 
 /* ---------- flash, footer, error page ---------- */
 .flash { margin-bottom: 28px; padding: 12px 16px; border-left: 3px solid var(--act); background: var(--act-wash); color: var(--ink); }
@@ -573,4 +567,58 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .approve { display: grid; gap: 12px; width: 100%; }
   .approve .btn { margin-top: 0; }
   .req-acts { display: grid; }
+}
+
+/* ---------- auditor: framework matrix (requirement > controls > evidence thread), evidence, requests; vendor form ---------- */
+.printhead { display: none; }
+.mcounts { margin-top: 20px; font-size: 14px; color: var(--ink-2); }
+.mact { margin-top: 20px; }
+.rq { padding: 24px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 24px; break-inside: avoid; }
+.rq h3 { font-family: var(--serif); font-size: 22px; line-height: 1.25; font-weight: 500; font-variation-settings: "opsz" 24; text-wrap: balance; }
+.rq .meta { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; color: var(--ink-3); }
+.ctls { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.ctls > li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.ctls .c { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.ctls .c b { color: var(--ink); font-weight: 600; }
+.ctls .c .status { margin-left: auto; }
+.thread { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--rule-2); display: grid; gap: 4px; }
+.thread li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.thread .ev { font: 13px/1.4 var(--mono); color: var(--ink); }
+.thread .status { font-size: 13px; }
+.more { margin-top: 6px; font-size: 13px; color: var(--ink-3); }
+.tbl .h { font: 13px/1.4 var(--mono); }
+.eng li { color: var(--ink-2); } .eng b { color: var(--ink); }
+.col > .acts, section .acts { margin-top: 14px; font-size: 14px; }
+.status.uploaded, .status.provided { color: var(--manual); } .status.snapshot { color: var(--ink-2); }
+.status.accepted { color: var(--pass); } .status.rejected { color: var(--fail); }
+.vprog { margin-top: 28px; max-width: var(--form); }
+.qs { min-width: 0; margin: 56px 0 0; padding: 0; border: 0; scroll-margin-top: 24px; }
+.qs legend { display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 0 0 12px; border-bottom: 1px solid var(--ink); }
+.qs legend h2 { font-family: var(--serif); font-weight: 600; font-size: 27px; line-height: 1.2; font-variation-settings: "opsz" 30; }
+.qs legend span { margin-left: auto; font-size: 14px; color: var(--ink-3); white-space: nowrap; }
+.qs .field label { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 500; line-height: 1.35; font-variation-settings: "opsz" 20; }
+.qs .field select { max-width: var(--form); }
+.qs .field textarea { max-width: none; margin: 0; }
+.vacts { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; }
+.vform > .help { margin-top: 12px; font-size: 14px; color: var(--ink-3); }
+@media (max-width: 480px) {
+  .qs legend { flex-wrap: wrap; } .qs legend span { flex-basis: 100%; margin-left: 0; }
+  .vacts .btn { width: 100%; }
+}
+
+/* print (auditor matrix, evidence, requests, audit log): the reading column across the sheet, black on white in either
+   scheme, a printed header line, no masthead, index, flash or buttons; a requirement or a table row is never split */
+@media print {
+  :root { color-scheme: light; --paper: #fff; --sheet: #fff; --ink: #000; --ink-2: #000; --ink-3: #333; --rule: #bbb; --rule-2: #888;
+    --pass: #1c6a44; --need: #8a5600; --stale: #5f6a78; --fail: #a3201a; --manual: #2f5a8f; }
+  .mast, .index, .btn, .skip, .menu, .flash { display: none !important; }
+  body { background: #fff; color: #000; }
+  .page { display: block; max-width: none; padding: 0; }
+  .margin { position: static; margin-top: 32px; }
+  .printhead { display: block; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid #000; font-size: 12px; }
+  .col h1 { font-size: 34px; } .stand { font-size: 17px; }
+  section { margin-top: 32px; }
+  .rq, .tbl tr, .fw, .finding, .notes li, .qa > div { break-inside: avoid; }
+  .sh { break-after: avoid; }
+  a { color: #000; }
 }

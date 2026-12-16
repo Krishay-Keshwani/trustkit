@@ -9,11 +9,11 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from trustkit import audits as audits_mod
 from trustkit.export import build_export
-from trustkit.reports import framework_matrix_md
 from trustkit.status import compute
 
 from .core import Portal
-from .web import Auth, md_html, portal_of, render, require
+from .views import audits_page, auditor_overview, ctx_for, evidence_page, matrix_page, status_for
+from .web import Auth, portal_of, render, require
 
 router = APIRouter()
 NEVER = {"_identities.jsonl", ".salt"}          # identity map and HMAC salt: never visible to auditors
@@ -43,10 +43,10 @@ def visible_entries(p: Portal) -> list[dict]:
 @router.get("/auditor", response_class=HTMLResponse)
 def home(request: Request, a: Auth = Depends(require("auditor"))):
     p = portal_of(request)
-    c = p.ctx()
+    c = ctx_for(request)
     p.audit(a.uid, "auditor.view_home", "")
-    return render(request, "auditor_home.html", frameworks=[(fw, c.catalog.frameworks[fw].name) for fw in c.program.frameworks],
-                  expires=a.user["expires_at"])
+    return render(request, "auditor_home.html",
+                  page=auditor_overview(p, status_for(request), c, a.user, audits_mod.list_audits(c)))
 
 
 @router.get("/auditor/framework/{fw}", response_class=HTMLResponse)
@@ -57,17 +57,15 @@ def matrix(fw: str, request: Request, a: Auth = Depends(require("auditor"))):
         raise HTTPException(404, "framework not in scope")
     st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
     p.audit(a.uid, "auditor.view_matrix", fw)
-    return render(request, "auditor_matrix.html", fw=fw, html=md_html(framework_matrix_md(c.catalog, c.program, st, fw, c.store.head())))
+    return render(request, "auditor_matrix.html", fw=fw, page=matrix_page(p, fw, st, c, visible_entries(p)))
 
 
 @router.get("/auditor/evidence", response_class=HTMLResponse)
 def evidence_list(request: Request, a: Auth = Depends(require("auditor"))):
     p = portal_of(request)
-    rows = [{"id": e["id"], "collected_at": e["collected_at"], "ref": e.get("spec") or e.get("check") or e.get("dataset", ""),
-             "source": e.get("source", ""), "sha256": e["sha256"], "method": e.get("method", ""), "result": e.get("result", "")}
-            for e in visible_entries(p)]
-    p.audit(a.uid, "auditor.view_evidence_list", str(len(rows)))
-    return render(request, "auditor_evidence.html", rows=rows)
+    page = evidence_page(p, visible_entries(p), ctx_for(request))
+    p.audit(a.uid, "auditor.view_evidence_list", str(len(page["rows"])))
+    return render(request, "auditor_evidence.html", page=page)
 
 
 @router.get("/auditor/evidence/{eid}/download")
@@ -93,7 +91,7 @@ def audit_requests(request: Request, a: Auth = Depends(require("auditor"))):
     today = p.now().date()
     items = [{"audit": x, "rows": audits_mod.pbc_rows(x, today)} for x in audits_mod.list_audits(c)]
     p.audit(a.uid, "auditor.view_audits", str(len(items)))
-    return render(request, "auditor_audits.html", items=items)
+    return render(request, "auditor_audits.html", page=audits_page(p, items, c))
 
 
 @router.get("/auditor/framework/{fw}/export")

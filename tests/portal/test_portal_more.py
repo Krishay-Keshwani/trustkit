@@ -28,7 +28,7 @@ def test_auditor_matrix_evidence_download_and_audit_log(env):
     page = c.get("/auditor").text
     assert "SOC 2" in page or "soc2" in page.lower()
     m = c.get("/auditor/framework/soc2-2017")
-    assert m.status_code == 200 and "readiness" in m.text.lower() and "<table>" in m.text
+    assert m.status_code == 200 and "readiness" in m.text.lower() and 'class="rq"' in m.text      # structured requirement blocks
     assert c.get("/auditor/framework/not-in-scope").status_code == 404
     lst = c.get("/auditor/evidence").text
     assert "EV-000001" in lst and "POL-01.M1" in lst

@@ -1168,3 +1168,128 @@ def test_unreadable_store_brief_says_so_and_fails_the_stamp(env):
     c = b["chain"]
     assert c["ok"] is False and c["unreadable"] is True and c["sentence"] == "The evidence store could not be read: line 3 is damaged."
     assert b["frameworks"] == [] and b["findings"] == [] and b["notes"] == [] and "evidence" in b["sections"]
+
+
+# ------------------------------------------------------------------ auditor: the framework matrix as structured rows
+def _matrix_setup(env):
+    _clock(env)
+    p = env.portal
+    p.add_manual_evidence(b"policy v1", name="policy.txt", spec="POL-01.M1", method="free text method alice@example.com",
+                          note="free text note bob@example.com")
+    store = p.ctx().store
+    for day in (10, 12):
+        store.add_bytes(b'{"exception_count": 1}', name="sql.devices.unencrypted.json",
+                        now=datetime(2026, 12, day, 8, 0, tzinfo=timezone.utc),
+                        meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "fail",
+                              "method": "collector typed this carol@example.com"})
+    c = p.ctx()
+    return p, c, compute(c.catalog, c.program, c.store.entries(), now=p.now())
+
+
+def test_matrix_rows_match_export(env):
+    """Same requirement ids, order and statuses as the evidence pack's matrix for the same client and clock."""
+    import csv
+    import io
+    import zipfile
+    from trustkit.export import build_export
+    p, c, st = _matrix_setup(env)
+    for fw in c.program.frameworks:
+        rows = views.matrix_rows(p, fw, st, ctx=c)
+        res = build_export(c, fw, reidentify=False, now=p.now())
+        with zipfile.ZipFile(res["path"]) as z:
+            exported = list(csv.DictReader(io.StringIO(z.read(f"matrix-{fw}.csv").decode("utf-8"))))
+        assert [r["id"] for r in rows] == [e["requirement"] for e in exported]
+        assert [r["status"] for r in rows] == [e["status"] for e in exported]
+        assert [[x["id"] for x in r["controls"]] for r in rows] == [e["controls"].split() for e in exported]
+        assert [r["title"] for r in rows] == [e["title"] for e in exported]
+
+
+def test_matrix_rows_controls_and_evidence_threads(env):
+    p, c, st = _matrix_setup(env)
+    rows = views.matrix_rows(p, "soc2-2017", st, ctx=c)
+    by_id = {r["id"]: r for r in rows}
+    cc11 = by_id["CC1.1"]
+    pol = next(x for x in cc11["controls"] if x["id"] == "POL-01")
+    assert pol["title"] == c.catalog.controls["POL-01"].title and pol["status"] == st["controls"]["POL-01"]["status"]
+    assert [e["id"] for e in pol["thread"]] == ["EV-000001"] and pol["entries"] == 1
+    e = pol["thread"][0]
+    assert e["date"] == "15 Dec 2026" and e["result"] == "uploaded"
+    assert e["what"] == c.catalog.evidence_spec("POL-01.M1").description          # the catalog's words
+    end = next(x for r in rows for x in r["controls"] if x["id"] == "END-01")
+    assert [x["id"] for x in end["thread"]] == ["EV-000003", "EV-000002"]           # newest first
+    assert [x["result"] for x in end["thread"]] == ["fail", "fail"] and end["status"] == st["controls"]["END-01"]["status"]
+    assert end["thread"][0]["what"] == c.catalog.sqlchecks["sql.devices.unencrypted"].title
+    blob = repr(rows)
+    for secret in ("alice@example.com", "bob@example.com", "carol@example.com", "free text", "collector typed"):
+        assert secret not in blob                                                   # never the free-text method or note
+    # the same control dict under every requirement it maps to: one thread per control
+    assert all(x["status"] == st["controls"][x["id"]]["status"] for r in rows for x in r["controls"])
+    unmapped = [r for r in rows if r["status"] == "unmapped"]
+    assert all(r["controls"] == [] for r in unmapped)
+
+
+def test_matrix_thread_is_capped_and_uses_the_entries_given(env):
+    p, c, st = _matrix_setup(env)
+    store = c.store
+    for day in range(1, 6):
+        store.add_bytes(b"{}", name="sql.devices.unencrypted.json", now=datetime(2026, 12, day, 9, 0, tzinfo=timezone.utc),
+                        meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "pass"})
+    entries = store.entries()
+    rows = views.matrix_rows(p, "soc2-2017", st, ctx=c, entries=entries)
+    end = next(x for r in rows for x in r["controls"] if x["id"] == "END-01")
+    assert len(end["thread"]) == views.THREAD_SHOWN and end["entries"] == 7
+    hidden = [e for e in entries if e["id"] != "EV-000001"]                        # e.g. what auditor.visible_entries leaves
+    rows = views.matrix_rows(p, "soc2-2017", st, ctx=c, entries=hidden)
+    pol = next(x for x in rows[0]["controls"] if x["id"] == "POL-01")
+    assert pol["thread"] == [] and pol["entries"] == 0
+
+
+def test_requirement_groups_follow_the_clause_or_section():
+    g = views.requirement_group
+    assert [g(x) for x in ("CC1.1", "CC6.8", "A1.2", "PI1.1")] == ["CC1", "CC6", "A1", "PI1"]
+    assert [g(x) for x in ("A.5.1", "A.8.34", "4.1")] == ["A.5", "A.8", "4"]
+    assert [g(x) for x in ("AC-2", "GV.OC-01", "Art.5", "1.2")] == ["AC", "GV.OC", "Art", "1"]
+    assert [g(x) for x in ("164.308(a)(1)(i)", "S.6(1)", "Preamble")] == ["164.308", "S.6", "Preamble"]
+
+
+def test_matrix_page_groups_headline_and_counts(env):
+    p, c, st = _matrix_setup(env)
+    m = views.matrix_page(p, "soc2-2017", st, ctx=c)
+    rows = [r for gr in m["groups"] for r in gr["rows"]]
+    assert sorted(r["id"] for r in rows) == sorted(st["frameworks"]["soc2-2017"]["requirements"])
+    assert [gr["label"] for gr in m["groups"]][:2] == ["CC1", "CC2"]
+    assert all(gr["id"].startswith("g-") and " " not in gr["id"] for gr in m["groups"])
+    reqs = st["frameworks"]["soc2-2017"]["requirements"].values()
+    total = sum(1 for r in reqs if r["status"] != "excluded")
+    passing = sum(1 for r in reqs if r["status"] == "pass")
+    name = c.catalog.frameworks["soc2-2017"].name
+    assert m["headline"] == f"{name}: {passing} of {total} requirements have current, passing evidence."
+    assert sum(x["n"] for x in m["counts"]) == total
+    assert m["generated"].endswith("UTC on 15 Dec 2026") and m["head"] == c.store.head()[:8]
+
+
+def test_framework_sentence_wording():
+    s = views.framework_sentence
+    assert s("SOC 2", 41, 61) == "SOC 2: 41 of 61 requirements have current, passing evidence."
+    assert s("SOC 2", 0, 1) == "SOC 2: 0 of 1 requirement has current, passing evidence."
+    assert s("SOC 2", 61, 61) == "SOC 2: all 61 requirements have current, passing evidence."
+    assert s("SOC 2", 1, 1) == "SOC 2: the one requirement has current, passing evidence."
+    assert s("SOC 2", 0, 0) == "SOC 2: no requirements apply."
+
+
+def test_access_sentence():
+    now = datetime(2026, 12, 16, 9, 0, tzinfo=timezone.utc)
+    a = views.access_sentence
+    assert a("2027-01-31T23:59:59+00:00", now) == "Your access ends on 31 Jan 2027."
+    assert a("2026-12-31T23:59:59+00:00", now) == "Your access ends on 31 Dec."
+    assert a("2026-12-20T09:30:00+00:00", now) == "Your access ends on 20 Dec at 09:30 UTC."
+    assert a(None, now) == "Your access has no end date."
+
+
+def test_auditor_views_do_not_write(env):
+    p, c, st = _matrix_setup(env)
+    before = (p.db.q("SELECT COUNT(*) AS n FROM audit_log")[0]["n"], c.store.manifest.read_bytes())
+    views.matrix_page(p, "soc2-2017", st, ctx=c)
+    views.evidence_page(p, c.store.entries(), c)
+    views.auditor_overview(p, st, c, {"expires_at": None})
+    assert (p.db.q("SELECT COUNT(*) AS n FROM audit_log")[0]["n"], c.store.manifest.read_bytes()) == before

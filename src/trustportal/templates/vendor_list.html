@@ -1,3 +1,28 @@
-{% extends "base.html" %}{% block title %}Questionnaires{% endblock %}{% block body %}
-<h1>Questionnaires</h1><table><tr><th>Vendor</th><th>Questionnaire</th><th>Status</th></tr>
-{% for i in invites %}<tr><td>{{ i.vendor_name }}</td><td><a href="/vendor/{{ i.id }}">{{ i.title }}</a></td><td>{{ i.status }}</td></tr>{% endfor %}</table>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, progress %}
+{% block title %}Questionnaires{% endblock %}
+{% block body %}
+{{ page_head("Questionnaires", page.headline, "Answer at your own pace: a saved draft waits until you come back. Once you submit, the answers are locked." if page.rows else None) }}
+{% call section("list", "Your questionnaires", "Newest first" if page.rows else None) %}
+{% if page.rows %}
+<table class="tbl" role="table"><caption class="vh">Your questionnaires, newest first</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Questionnaire</th><th scope="col" role="columnheader">For</th><th scope="col" role="columnheader">Progress</th><th scope="col" role="columnheader">Status</th></tr></thead>
+  <tbody role="rowgroup">
+{% for r in page.rows %}
+    <tr role="row">
+      <td role="cell" data-label="Questionnaire"><a class="name" href="/vendor/{{ r.id }}">{{ r.title }}</a>{% if r.sent_on %}<span class="sub">Sent {{ r.sent_on }}</span>{% endif %}</td>
+      <td role="cell" data-label="For">{{ r.vendor }}</td>
+      <td role="cell" data-label="Progress">{{ progress(r.answered, r.total, r.cls, "answered") }}</td>
+      <td role="cell" data-label="Status">{{ status(r.status) }}{% if r.submitted_on %}<span class="sub">On {{ r.submitted_on }}</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("Nothing to answer.", "When a company asks you to complete a security questionnaire, it is listed here.") }}
+{% endif %}
+{% endcall %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Who sees your answers</b>Only the company that sent the questionnaire. Other vendors cannot see it.</div>
+<div class="mnote"><b>After submitting</b>The answers are kept as part of that company's security records and can no longer be changed here.</div>
+{% endblock %}

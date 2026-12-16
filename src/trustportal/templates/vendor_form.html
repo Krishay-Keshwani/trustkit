@@ -1,9 +1,49 @@
-{% extends "base.html" %}{% from "macros.html" import csrf_field %}{% block title %}{{ q.title }}{% endblock %}{% block body %}
-<h1>{{ q.title }}</h1><p class="muted">For {{ inv.vendor_name }}. {% if locked %}Submitted {{ inv.submitted_at }}; answers are locked.{% endif %}</p>
-<form method="post" action="/vendor/{{ inv.id }}">{{ csrf_field(csrf) }}
-{% for s in q.sections %}<div class="card"><h2>{{ s.title }}</h2>
-{% for x in s.questions %}<p><label><strong>{{ x.text }}</strong><br>
-{% if x.type == 'yesno' %}<select name="a_{{ x.id }}" {% if locked %}disabled{% endif %}><option value="">-</option><option value="yes" {% if ans.get(x.id) == 'yes' %}selected{% endif %}>yes</option><option value="no" {% if ans.get(x.id) == 'no' %}selected{% endif %}>no</option></select>
-{% elif x.type == 'choice' %}<select name="a_{{ x.id }}" {% if locked %}disabled{% endif %}><option value="">-</option>{% for o in x.options %}<option {% if ans.get(x.id) == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
-{% else %}<textarea name="a_{{ x.id }}" maxlength="4000" {% if locked %}disabled{% endif %}>{{ ans.get(x.id, '') }}</textarea>{% endif %}</label></p>{% endfor %}</div>{% endfor %}
-{% if not locked %}<button name="action" value="save">Save draft</button> <button name="action" value="submit">Submit</button>{% endif %}</form>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, status, csrf_field, progress, flash as flash_msg %}
+{% block title %}{{ q.title }}{% endblock %}
+{% block index %}<p>Sections</p><ol>{% for s in page.sections %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>{% endblock %}
+{#- Save and submit results belong to the form: shown directly above it. -#}
+{% block flash %}{% endblock %}
+{% block body %}
+{% set f = page %}
+{% if f.locked %}
+{{ page_head(q.title ~ ", for " ~ inv.vendor_name, f.headline, "Your answers are locked: they were kept as part of " ~ client_name ~ "'s security records and can no longer be changed here. If something needs correcting, contact the person at " ~ client_name ~ " who sent you this questionnaire.") }}
+{{ flash_msg(flash) }}
+{% for s in f.sections %}
+{% call section(s.id, s.title, s.answered ~ " of " ~ s.total ~ " answered") %}
+<dl class="qa">
+{% for x in s.questions %}
+  <div><dt>{{ x.text }}</dt>{% if x.answer is none %}<dd class="none">No answer.</dd>{% elif x.type == "yesno" %}<dd>{{ "Yes" if x.answer == "yes" else "No" }}</dd>{% else %}<dd>{{ x.answer }}</dd>{% endif %}</div>
+{% endfor %}
+</dl>
+{% endcall %}
+{% endfor %}
+{% else %}
+{{ page_head(q.title ~ ", for " ~ inv.vendor_name, f.headline, "Save a draft at any time and come back later. Submitting needs an answer to every question; after that the answers are locked.") }}
+<form method="post" action="/vendor/{{ inv.id }}" class="vform">{{ csrf_field(csrf) }}
+  {{ flash_msg(flash) }}
+  <div class="vprog">{{ progress(f.answered, f.total, f.cls, "answered") }}</div>
+{% for s in f.sections %}
+  <fieldset class="qs" id="{{ s.id }}"><legend><h2>{{ s.title }}</h2><span>{{ s.answered }} of {{ s.total }} answered</span></legend>
+{% for x in s.questions %}
+    <div class="field">
+      <label for="q-{{ x.id }}">{{ x.text }}</label>
+      {% if x.type == "yesno" %}<select id="q-{{ x.id }}" name="a_{{ x.id }}"><option value="">Not answered</option><option value="yes"{% if x.answer == "yes" %} selected{% endif %}>Yes</option><option value="no"{% if x.answer == "no" %} selected{% endif %}>No</option></select>
+      {% elif x.type == "choice" %}<select id="q-{{ x.id }}" name="a_{{ x.id }}"><option value="">Not answered</option>{% for o in x.options %}<option value="{{ o }}"{% if x.answer == o %} selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+      {% else %}<textarea id="q-{{ x.id }}" name="a_{{ x.id }}" maxlength="4000" rows="4"{% if x.hint %} aria-describedby="q-{{ x.id }}-help"{% endif %}>{{ x.answer or "" }}</textarea>{% endif %}
+      {% if x.hint %}<p class="help" id="q-{{ x.id }}-help">{{ x.hint }}</p>{% endif %}
+    </div>
+{% endfor %}
+  </fieldset>
+{% endfor %}
+  <div class="vacts"><button class="btn btn-plain" type="submit" name="action" value="save">Save draft</button><button class="btn btn-primary" type="submit" name="action" value="submit">Submit answers</button></div>
+  <p class="help">Submitting sends every answer to {{ client_name }} and locks them.</p>
+</form>
+{% endif %}
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Vendor</b>{{ inv.vendor_name }}</div>
+<div class="mnote"><b>Status</b>{{ status("submitted" if page.locked else "draft") }}</div>
+{% if page.sent_on %}<div class="mnote"><b>Sent</b>{{ page.sent_on }}</div>{% endif %}
+<div class="mnote"><b>Questions?</b>Ask the person at {{ client_name }} who sent you this questionnaire.</div>
+<div class="mnote"><a href="/vendor">All your questionnaires</a></div>
+{% endblock %}

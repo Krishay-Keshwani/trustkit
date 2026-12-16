@@ -1,4 +1,33 @@
-{% extends "base.html" %}{% block title %}Auditor workspace{% endblock %}{% block body %}
-<h1>Auditor workspace</h1><p class="muted">Read-only. {% if expires %}Your access expires {{ expires }}. {% endif %}All views and downloads are logged.</p>
-<h2>Framework readiness matrices</h2><ul>{% for fw, name in frameworks %}<li><a href="/auditor/framework/{{ fw }}">{{ name }}</a> (<a href="/auditor/framework/{{ fw }}/export">evidence pack</a>)</li>{% endfor %}</ul>
-<p><a href="/auditor/evidence">Evidence list</a> | <a href="/auditor/audits">Audit requests</a></p>{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, mark, printhead %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+{% set o = page %}
+{{ printhead(client_name, "Auditor overview", o.generated) }}
+{{ page_head("Auditor workspace, read-only", o.headline, ((o.frameworks | map(attribute="sentence") | join(" ") ~ " ") if o.frameworks | length > 1 else "") ~ o.access ~ " Every page you open and every file you download is recorded.") }}
+{% call section("fw", "Frameworks", "Requirements with current, passing evidence") %}
+{% for f in o.frameworks %}
+<div class="fw"><div class="fw-top"><h3><a href="/auditor/framework/{{ f.id }}">{{ f.name }}</a><span>{{ f.scope }}</span></h3><p class="pct"><span class="vh">{{ f.name }} readiness: </span>{{ f.readiness }}<small>%</small></p></div>
+  <div class="fwbar" role="img" aria-label="{{ f.label }}">{% for s in f.bar %}<i class="{{ s.cls }} {{ s.flex }}"></i>{% endfor %}</div>
+  <div class="fw-bot"><p class="counts num">{% for c in f.counts %}<span>{{ mark(c.token) }}{{ c.n }} {{ c.word }}</span>{% endfor %}</p>
+    <p class="acts"><a href="/auditor/framework/{{ f.id }}">Open the matrix<span class="vh"> for {{ f.name }}</span></a> &middot; <a href="/auditor/framework/{{ f.id }}/export">Evidence pack (zip)<span class="vh"> for {{ f.name }}</span></a></p></div></div>
+{% else %}
+{{ empty("No framework is in scope.", "The client has not chosen a framework yet, so there is nothing to review.") }}
+{% endfor %}
+{% endcall %}
+{% call section("engagements", "Audit engagements", "As recorded by the client") %}
+{% if o.audits %}
+<ul class="plain eng">{% for x in o.audits %}
+  <li><b>{{ x.id }}</b>. {{ x.framework }}, {{ x.type }}, {{ x.firm }}. Status: {{ x.status }}.{% if x.period %} Audit period {{ x.period }}.{% endif %}</li>{% endfor %}
+</ul>
+<p class="acts"><a href="/auditor/audits">Audit requests</a></p>
+{% else %}
+{{ empty("No audit engagement is recorded yet.", "When the client records an engagement and the firm's requests, they are listed on Audit requests.", "/auditor/audits", "Audit requests") }}
+{% endif %}
+{% endcall %}
+<p class="colophon"><span>Prepared from {{ client_name }}'s evidence store at {{ o.generated }}.</span><span>Readiness information, not an audit opinion.</span></p>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Read-only</b>Nothing here can be changed from your account. The evidence pack for each framework is a zip you can verify offline.</div>
+<div class="mnote"><b>In this workspace</b><a href="/auditor/evidence">Evidence list</a>, every entry you may see, with downloads. <a href="/auditor/audits">Audit requests</a>, the firm's requests and their due dates.</div>
+<div class="mnote"><b>People</b>People appear by pseudonymous id, never by name or email address.</div>
+{% endblock %}

@@ -5,7 +5,8 @@
 {%- set shape = {'pass': 'pass', 'approved': 'pass', 'fail': 'fail', 'stale': 'stale', 'no-evidence': 'need',
                  'pending': 'need', 'manual': 'manual', 'error': 'error', 'later': 'hollow', 'unmapped': 'unmapped',
                  'active': 'pass', 'completed': 'pass', 'submitted': 'pass', 'keep': 'pass', 'revoke': 'fail',
-                 'invited': 'need', 'open': 'need', 'draft': 'need', 'undecided': 'need', 'elsewhere': 'later'}.get(token, 'stale') -%}
+                 'invited': 'need', 'open': 'need', 'draft': 'need', 'undecided': 'need', 'elsewhere': 'later',
+                 'uploaded': 'manual', 'snapshot': 'hollow', 'provided': 'manual', 'accepted': 'pass', 'rejected': 'fail'}.get(token, 'stale') -%}
 <i class="mk {{ shape }}" aria-hidden="true"></i>
 {%- endmacro %}
 
@@ -15,7 +16,8 @@
                  'pending': 'Pending', 'n/a': 'Not applicable', 'excluded': 'Excluded', 'unmapped': 'Not mapped',
                  'active': 'Active', 'invited': 'Invited', 'expired': 'Expired', 'revoked': 'Revoked', 'open': 'Open',
                  'completed': 'Completed', 'draft': 'Not submitted', 'submitted': 'Submitted', 'denied': 'Denied',
-                 'keep': 'Keep', 'revoke': 'Revoke', 'undecided': 'Needs a decision', 'elsewhere': 'Someone else decides'} -%}
+                 'keep': 'Keep', 'revoke': 'Revoke', 'undecided': 'Needs a decision', 'elsewhere': 'Someone else decides',
+                 'uploaded': 'Uploaded', 'snapshot': 'Snapshot', 'provided': 'Provided', 'accepted': 'Accepted', 'rejected': 'Rejected'} -%}
 <span class="status {{ token }}">{{ mark(token) }}{{ words.get(token, token) }}</span>
 {%- endmacro %}
 
@@ -84,4 +86,9 @@
 
 {% macro colophon(text) -%}
 <p class="colophon">{{ text }}</p>
+{%- endmacro %}
+
+{#- Auditor pages: a header line that only prints (client, what the page is, when it was generated, the disclaimer). -#}
+{% macro printhead(client, what, generated) -%}
+<p class="printhead">{{ client }} &middot; {{ what }} &middot; Generated {{ generated }} &middot; Readiness information, not an audit opinion.</p>
 {%- endmacro %}

@@ -10,7 +10,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from ui_harness import CLIENT_NAME, SHOTS, check_page, placeholder_contrast, signed_in, skip_ui, totp_after
+from ui_harness import CLIENT_NAME, SHOTS, check_page, placeholder_contrast, settle, signed_in, skip_ui, totp_after
 
 # TRUST_UI_REQUIRED=1 turns "Chromium cannot launch" into a failure (the `browser` fixture) instead of a skip
 pytestmark = [pytest.mark.ui, pytest.mark.skipif(skip_ui(), reason="Playwright Chromium cannot launch here")]
@@ -849,3 +849,165 @@ def test_admin_pages_ui(page):
                 _db(srv, f"DELETE FROM {table} WHERE id=?", (i,))
         for e in new_people:
             _db(srv, "DELETE FROM users WHERE email=?", (e,))
+
+
+# ---------------------------------------------------------------------------------------------- auditor workspace, print, vendor questionnaires
+PRINT_JS = """() => {
+    const cs = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+    const ph = document.querySelector('.printhead');
+    return {mast: cs('header.mast').display, index: cs('nav.index') ? cs('nav.index').display : 'none',
+            head: ph ? getComputedStyle(ph).display : null, headText: ph ? ph.innerText : '',
+            btns: [...document.querySelectorAll('.btn')].filter(b => getComputedStyle(b).display !== 'none').length,
+            bg: getComputedStyle(document.body).backgroundColor, ink: cs('main h1').color,
+            main: document.querySelector('main').getBoundingClientRect().width,
+            sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+            avoid: cs('.rq, .tbl tr') ? cs('.rq, .tbl tr').breakInside : ''};
+}"""
+
+
+def check_print(page, name: str):
+    """The print stylesheet: no masthead, index or buttons, black on white in either scheme, the reading column across
+    the sheet, a printed header line, blocks kept whole; no overflow at an A4-ish width. Screenshot for review."""
+    page.set_viewport_size({"width": 794, "height": 1123})
+    try:
+        for scheme in ("light", "dark"):
+            page.emulate_media(media="print", color_scheme=scheme)
+            settle(page)
+            r = page.evaluate(PRINT_JS)
+            assert r["mast"] == "none" and r["index"] == "none" and r["btns"] == 0, r
+            assert r["head"] == "block" and "Readiness information, not an audit opinion." in r["headText"], r
+            assert r["bg"] == "rgb(255, 255, 255)" and r["ink"] == "rgb(0, 0, 0)", r
+            assert r["sw"] <= r["iw"] and r["main"] >= r["iw"] - 2 * 48 - 1, r
+            assert r["avoid"] in ("avoid", "avoid-page"), r
+            if scheme == "light":
+                page.screenshot(path=str(SHOTS / f"{name}-print.png"), full_page=True)
+    finally:
+        page.emulate_media(media="screen", color_scheme="light")
+        page.set_viewport_size({"width": 1440, "height": 900})
+
+
+def test_auditor_vendor_pages(page):
+    """Auditor overview, framework matrix (with print), evidence (with print), audit requests and the expired state;
+    the vendor's empty list, then a draft and a submitted questionnaire. Everything seeded is removed afterwards."""
+    from trustkit import audits
+    from trustkit.evidence import EvidenceStore
+    from trustkit import content as tk_content
+    from trustportal.core import Portal
+    srv = page.ui_server
+    cdir = srv.client_dir
+    store = EvidenceStore(cdir)
+    manifest = store.manifest
+    before = manifest.read_bytes() if manifest.exists() else b""
+    known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
+    audits_dir = cdir / "audits"
+    had_audits = audits_dir.exists()
+    audit_files = _files(audits_dir)
+    invites_before = _ids(srv, "vendor_invites")
+    expired = "ui-aud-ended@example.com"
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    try:
+        store.add_bytes(b"policy v1", name="policy.txt", now=now - timedelta(days=3),
+                        meta={"source": "portal", "spec": "POL-01.M1", "method": "portal upload"})
+        for days in (4, 1):
+            store.add_bytes(b'{"exception_count": 1}', name="sql.devices.unencrypted.json", now=now - timedelta(days=days),
+                            meta={"source": "sql", "check": "sql.devices.unencrypted", "result": "fail"})
+        portal = Portal(cdir, cdir.name)
+        ctx = portal.ctx()
+        audits.create_audit(ctx, "UI-SOC2", "soc2-2017", "soc2-type2", "Example Audit LLP",
+                            period_start=today - timedelta(days=60), period_end=today + timedelta(days=30))
+        audits.add_request(ctx, "UI-SOC2", "Provide the approved information security policy", today + timedelta(days=2), ["POL-01"])
+        audits.add_request(ctx, "UI-SOC2", "Provide the quarterly access review", today - timedelta(days=5), ["IAM-04"])
+
+        signed_in(page, "auditor")
+        page.goto("/auditor")
+        assert page.locator("h1").count() == 1
+        assert re.fullmatch(r".+: \d+ of 61 requirements have current, passing evidence\.", page.locator("h1").inner_text().strip())
+        assert "Your access ends on 31 Dec 2099." in page.locator("main").inner_text()
+        assert page.locator("a[href='/auditor/framework/soc2-2017']").count() >= 1
+        assert "UI-SOC2" in page.locator("main").inner_text()
+        check_page(page, "auditor-home")
+
+        page.goto("/auditor/framework/soc2-2017")
+        assert page.locator("h1").count() == 1 and page.locator("article.rq").count() == 61
+        index = page.locator("nav.index a")
+        assert index.count() >= 10
+        for href in index.evaluate_all("els => els.map(e => e.getAttribute('href'))"):
+            assert page.locator(f"[id='{href[1:]}']").count() == 1, href
+        assert page.locator("article.rq .status.fail").count() >= 1
+        assert page.locator("ol.thread li").count() >= 1
+        assert page.locator(".printhead").evaluate("e => getComputedStyle(e).display") == "none"      # print only
+        check_page(page, "auditor-matrix")
+        check_print(page, "auditor-matrix")
+
+        page.goto("/auditor/evidence")
+        rows = page.locator("table.tbl tbody tr").count()
+        assert rows >= 3 and page.locator("table.tbl a[href$='/download']").count() == rows     # the three seeded, and what the client had
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("getComputedStyle(document.querySelector('table.tbl tbody tr')).display") == "block"
+        page.set_viewport_size({"width": 1440, "height": 900})
+        check_page(page, "auditor-evidence")
+        check_print(page, "auditor-evidence")
+
+        page.goto("/auditor/audits")
+        assert "UI-SOC2" in page.locator("h1").inner_text() and page.locator("table.tbl tbody tr").count() == 2
+        check_page(page, "auditor-audits")
+
+        # an auditor whose access window has closed: the designed 403 page, not the role wording
+        Portal(cdir, cdir.name).add_user(expired, "auditor", name="Eli Ended", expires_at="2099-12-31")
+        _sign_in_fresh(page, expired)
+        _db(srv, "UPDATE users SET expires_at=? WHERE email=?", ("2020-01-01T00:00:00+00:00", expired))
+        page.goto("/auditor")
+        assert page.locator("h1").inner_text().strip() == "Your access to this portal has ended."
+        assert page.locator("main form[action='/logout'] button").count() == 1
+        check_page(page, "auditor-expired", status=403)
+
+        # the vendor: nothing yet, then a draft and a submitted questionnaire
+        page.context.clear_cookies()
+        signed_in(page, "vendor")
+        page.goto("/vendor")
+        assert page.locator("h1").inner_text().strip() == "No questionnaires have been sent to you." and page.locator(".empty").count() == 1
+        check_page(page, "vendor-list-empty")
+        q = tk_content.load_questionnaires()["vendor-security-lite"]
+        qs = q.all_questions()
+        ids = {}
+        for state in ("draft", "submitted"):
+            _db(srv, "INSERT INTO vendor_invites(user_id, vendor_name, questionnaire_id, status, created_by, created_at, submitted_at) "
+                     "SELECT id, 'Example Vendor Ltd', 'vendor-security-lite', ?, id, ?, ? FROM users WHERE email=?",
+                (state, now.isoformat(timespec="seconds"), now.isoformat(timespec="seconds") if state == "submitted" else None,
+                 srv.emails["vendor"]))
+            ids[state] = max(_ids(srv, "vendor_invites"))
+            for x in (qs[:5] if state == "draft" else qs):
+                ans = "yes" if x.type == "yesno" else x.options[0] if x.type == "choice" else "Reviewed every quarter by the security lead."
+                _db(srv, "INSERT INTO vendor_answers(invite_id, question_id, answer) VALUES (?,?,?)", (ids[state], x.id, ans))
+        page.goto("/vendor")
+        assert page.locator("table.tbl tbody tr").count() == 2
+        check_page(page, "vendor-list")
+        page.goto(f"/vendor/{ids['draft']}")
+        assert page.locator("h1").inner_text().strip() == f"You have answered 5 of {len(qs)} questions."
+        assert page.locator("form fieldset legend").count() == len(q.sections)
+        for x in qs[:3]:
+            assert page.locator(f"label[for='q-{x.id}']").count() == 1
+        check_page(page, "vendor-form")
+        page.goto(f"/vendor/{ids['submitted']}")
+        assert "You submitted this questionnaire" in page.locator("h1").inner_text()
+        assert page.locator("main textarea, main select").count() == 0 and page.locator("dl.qa dt").count() == len(qs)
+        check_page(page, "vendor-form-locked")
+    finally:
+        manifest.write_bytes(before)
+        for f in (store.root / "files").glob("*"):
+            if f.name not in known:
+                f.unlink()
+        for f in _files(audits_dir) - audit_files:
+            f.unlink(missing_ok=True)
+        if not had_audits and audits_dir.exists():
+            try:
+                audits_dir.rmdir()
+            except OSError:
+                pass
+        for i in _ids(srv, "vendor_invites") - invites_before:
+            _db(srv, "DELETE FROM vendor_answers WHERE invite_id=?", (i,))
+            _db(srv, "DELETE FROM vendor_invites WHERE id=?", (i,))
+        for table in ("sessions", "login_codes"):
+            _db(srv, f"DELETE FROM {table} WHERE user_id IN (SELECT id FROM users WHERE email=?)", (expired,))
+        _db(srv, "DELETE FROM users WHERE email=?", (expired,))

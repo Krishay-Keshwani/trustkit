@@ -1196,6 +1196,264 @@ def requests_page(p: Portal) -> dict:
     return {"pending": pending, "decided": decided, "headline": requests_headline(len(pending) + len(decided), len(pending))}
 
 
+# ------------------------------------------------------------------ auditor: overview, framework matrix, evidence, requests
+# Read-only page models for the auditor workspace. Evidence is described in the catalog's words only: an entry's own
+# method, note and file name are free text that a collector or an owner typed, so they never reach these pages.
+THREAD_SHOWN = 3
+_ENTRY_WORDS = {"pass": "Passing", "fail": "Failing", "error": "Check could not run", "uploaded": "Uploaded",
+                "snapshot": "Snapshot"}
+_AUDIT_TYPES = {"soc2-type1": "SOC 2 type 1", "soc2-type2": "SOC 2 type 2", "iso-stage1": "ISO stage 1",
+                "iso-stage2": "ISO stage 2", "iso-surveillance": "ISO surveillance", "other": "Other"}
+
+
+def requirement_group(rid: str) -> str:
+    """The clause or section a requirement belongs to, for the matrix index: with a parenthesised tail, the id before it
+    (164.308(a)(1)(i) -> 164.308); otherwise the id up to its last '-' (AC-2 -> AC, GV.OC-01 -> GV.OC), else up to its
+    last '.' (CC6.1 -> CC6, A.5.1 -> A.5, Art.5 -> Art). An id with none of these is its own group."""
+    base = rid.split("(", 1)[0]
+    if base and base != rid:
+        return base
+    for sep in ("-", "."):
+        head = rid.rpartition(sep)[0]
+        if head:
+            return head
+    return rid
+
+
+def _entry_result(e: dict) -> str:
+    """'pass' / 'fail' / 'error' for a check's entry (no result recorded counts as 'error', as on the brief),
+    'uploaded' for a manual upload, 'snapshot' for a dataset snapshot."""
+    if e.get("check"):
+        return str(e.get("result") or "error")
+    return "uploaded" if e.get("spec") else "snapshot"
+
+
+def _thread_entry(e: dict, catalog) -> dict:
+    result = _entry_result(e)
+    return {"id": e["id"], "iso": str(e["collected_at"]), "date": date_text(e["collected_at"], True),
+            "what": _what(catalog, e)[:160], "result": result, "word": _ENTRY_WORDS.get(result, result)}
+
+
+def _control_thread(ctl, ev: _Evidence) -> list[dict]:
+    """Every entry for the control's checks and manual specs, newest first."""
+    found: dict[str, dict] = {}
+    for s in ctl.evidence:
+        lst = ev.by_spec.get(s.id, []) if s.kind == "manual" else ev.by_check.get(s.check, []) if s.check else []
+        for e in lst:
+            found[e["id"]] = e
+    return sorted(found.values(), key=lambda e: e["seq"], reverse=True)
+
+
+def matrix_rows(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | None = None) -> list[dict]:
+    """The framework matrix, one dict per requirement in the catalog's order (the order and statuses of the evidence
+    pack's matrix): id, title, status, group (see requirement_group) and the mapped controls, each with its catalog
+    title, status and evidence thread (the newest THREAD_SHOWN entries: id, date, the catalog's words for what it is,
+    result; `entries` is how many there are in all). `entries`: the evidence the viewer may see (auditor.visible_entries);
+    the manifest when omitted. A control mapped to several requirements is one shared dict. Read-only."""
+    c = ctx if ctx is not None else p.ctx()
+    ev = _Evidence(c.store.entries() if entries is None else entries)
+    controls: dict[str, dict] = {}
+
+    def control(cid: str) -> dict:
+        if cid not in controls:
+            ctl = c.catalog.controls[cid]
+            thread = _control_thread(ctl, ev)
+            controls[cid] = {"id": cid, "title": ctl.title, "status": st["controls"][cid]["status"],
+                             "thread": [_thread_entry(e, c.catalog) for e in thread[:THREAD_SHOWN]], "entries": len(thread)}
+        return controls[cid]
+
+    return [{"id": rid, "title": r["title"], "status": r["status"], "group": requirement_group(rid),
+             "controls": [control(cid) for cid in r["controls"]]}
+            for rid, r in st["frameworks"][fw]["requirements"].items()]
+
+
+def framework_sentence(name: str, passing: int, total: int) -> str:
+    """'SOC 2: 41 of 61 requirements have current, passing evidence.' (`total`: the applicable requirements)."""
+    if total <= 0:
+        return f"{name}: no requirements apply."
+    if passing >= total:
+        return (f"{name}: the one requirement has current, passing evidence." if total == 1
+                else f"{name}: all {total} requirements have current, passing evidence.")
+    return f"{name}: {passing} of {total} requirement{' has' if total == 1 else 's have'} current, passing evidence."
+
+
+def _generated(now: datetime) -> str:
+    return f"{now:%H:%M} UTC on {date_text(now, True)}"
+
+
+def _slug_id(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "-", text).strip("-") or "x"
+
+
+def matrix_page(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | None = None) -> dict:
+    """Everything the auditor's framework matrix shows: the rows grouped for the index (groups in order of first
+    appearance), the headline, the status counts of the applicable requirements and the colophon's facts. Read-only."""
+    c = ctx if ctx is not None else p.ctx()
+    rows = matrix_rows(p, fw, st, c, entries)
+    groups: dict[str, dict] = {}
+    for r in rows:
+        g = groups.setdefault(r["group"], {"label": r["group"], "rows": []})
+        g["rows"].append(r)
+    used: set[str] = set()
+    for g in groups.values():
+        gid = base = "g-" + _slug_id(g["label"])
+        k = 2
+        while gid in used:                              # 'A.5' and 'A-5' would share a slug
+            gid, k = f"{base}-{k}", k + 1
+        used.add(gid)
+        g["id"] = gid
+        g["passing"] = sum(1 for r in g["rows"] if r["status"] == "pass")
+        g["scope"] = (f"{len(g['rows'])} requirement{'' if len(g['rows']) == 1 else 's'}, {g['passing']} passing")
+    applicable = [r["status"] for r in rows if r["status"] != "excluded"]
+    counts = [{"token": t, "n": applicable.count(t), "word": w} for t, w in _REQ_WORDS.items() if t in applicable]
+    counts += [{"token": t, "n": applicable.count(t), "word": t} for t in sorted(set(applicable) - set(_REQ_WORDS))]
+    name = c.catalog.frameworks[fw].name
+    now = _utc(st["generated_at"]) or p.now()
+    excluded = len(rows) - len(applicable)
+    return {"fw": fw, "name": name, "rows": rows, "groups": list(groups.values()), "counts": counts,
+            "total": len(applicable), "passing": applicable.count("pass"), "excluded": excluded,
+            "headline": framework_sentence(name, applicable.count("pass"), len(applicable)),
+            "dateline": f"Framework matrix, computed at {now:%H:%M} UTC on {date_text(now, True)}",
+            "generated": _generated(now), "head": str(c.store.head() or "")[:8]}
+
+
+def access_sentence(expires_at, now: datetime) -> str:
+    """'Your access ends on 31 Jan.' (the year only when it is not this one; the time when it is not the end of a day,
+    which is what a date-only expiry means). 'Your access has no end date.' without one."""
+    at = _utc(expires_at) if expires_at else None
+    if at is None:
+        return "Your access has no end date."
+    day = date_text(at, at.year != now.year)
+    if (at.hour, at.minute) == (23, 59):
+        return f"Your access ends on {day}."
+    return f"Your access ends on {day} at {at:%H:%M} UTC."
+
+
+def _period(a) -> str:
+    if a.period_start and a.period_end:
+        return f"{date_text(a.period_start, True)} to {date_text(a.period_end, True)}"
+    if a.period_start:
+        return f"From {date_text(a.period_start, True)}"
+    return ""
+
+
+def _engagement(a, catalog) -> dict:
+    fwname = catalog.frameworks[a.framework].name if a.framework in catalog.frameworks else a.framework
+    return {"id": a.id, "framework": fwname, "type": _AUDIT_TYPES.get(a.type, a.type), "firm": a.firm,
+            "status": a.status.capitalize(), "period": _period(a)}
+
+
+def auditor_overview(p: Portal, st: dict, ctx, user, audits: list | None = None) -> dict:
+    """The auditor's overview: one sentence per framework in scope (with the readiness bar and counts of the brief),
+    the audit engagements on record and the person's access window. `audits`: trustkit.audits.list_audits(ctx).
+    Read-only."""
+    now = p.now()
+    fws = _framework_rows(st, ctx, [], now)
+    for f in fws:
+        f["sentence"] = framework_sentence(f["name"], f["passing"], f["total"])
+    client = ctx.program.name
+    if len(fws) == 1:
+        headline = fws[0]["sentence"]
+    elif fws:
+        headline = f"{_count_word(len(fws))} frameworks are in scope for {client}."
+    else:
+        headline = f"No framework is in scope for {client}."
+    return {"headline": headline, "frameworks": fws, "audits": [_engagement(a, ctx.catalog) for a in audits or []],
+            "access": access_sentence(user["expires_at"], now), "generated": _generated(now)}
+
+
+def evidence_page(p: Portal, entries: list[dict], ctx) -> dict:
+    """The auditor's evidence list: the entries they may see (auditor.visible_entries), newest first, each with its
+    date, the spec/check/dataset it belongs to, the catalog's words for it, its source, result and short hash."""
+    rows = []
+    for e in reversed(entries):
+        result = _entry_result(e)
+        rows.append({"id": e["id"], "iso": str(e["collected_at"]), "date": _dt(e["collected_at"], True),
+                     "ref": str(e.get("spec") or e.get("check") or e.get("dataset") or ""),
+                     "what": "Dataset snapshot" if result == "snapshot" else _what(ctx.catalog, e)[:160],
+                     "source": str(e.get("source") or ""), "hash": str(e.get("sha256") or "")[:12],
+                     "result": result, "word": _ENTRY_WORDS.get(result, result)})
+    n = len(rows)
+    headline = ("No evidence has been collected yet." if n == 0 else "One evidence entry is open to you." if n == 1
+                else f"{_count_word(n)} evidence entries are open to you.")
+    return {"rows": rows, "headline": headline, "generated": _generated(p.now())}
+
+
+def _sla_words(sla: str) -> str:
+    text = re.sub(r"\b(\d+)d\b", lambda m: f"{m[1]} day{'' if m[1] == '1' else 's'}", sla)
+    return text[:1].upper() + text[1:]
+
+
+def audits_page(p: Portal, items: list[dict], ctx) -> dict:
+    """Audit engagements and their PBC (provided-by-client) requests. `items`: [{audit, rows: trustkit.audits.pbc_rows}]
+    as the route builds them. A request counts as provided once it is provided or accepted (as in the PBC export)."""
+    out, done, total = [], 0, 0
+    for it in items:
+        rows = [{**r, "due_text": _dt(r["due"], True), "sla_text": _sla_words(r["sla"]),
+                 "evidence": [x for x in r["evidence_ids"].split(", ") if x]} for r in it["rows"]]
+        provided = sum(1 for r in rows if r["status"] in ("provided", "accepted"))
+        out.append({**_engagement(it["audit"], ctx.catalog), "rows": rows, "provided": provided})
+        done, total = done + provided, total + len(rows)
+    if not out:
+        headline = "No audit engagements are recorded."
+    elif len(out) == 1:
+        headline = f"{out[0]['id']}: {done} of {total} {_plural(total, 'request', 'requests')} provided."
+    else:
+        headline = (f"{_count_word(len(out))} audit engagements: {done} of {total} "
+                    f"{_plural(total, 'request', 'requests')} provided.")
+    return {"engagements": out, "headline": headline, "generated": _generated(p.now())}
+
+
+# ------------------------------------------------------------------ vendor: own questionnaires
+def vendor_list_page(p: Portal, uid: int) -> dict:
+    """The signed-in vendor's own invitations (the same query as today: user_id = the signed-in person), newest first,
+    with how many questions each has answered."""
+    qs = content.questionnaires(p)
+    rows = []
+    for r in p.db.q("SELECT * FROM vendor_invites WHERE user_id=? ORDER BY id DESC", (uid,)):
+        q = qs.get(r["questionnaire_id"])
+        total = len(q.all_questions()) if q else 0
+        ids = {x.id for x in q.all_questions()} if q else set()
+        answered = sum(1 for a in p.db.q("SELECT question_id FROM vendor_answers WHERE invite_id=?", (r["id"],))
+                       if a["question_id"] in ids)
+        rows.append({"id": r["id"], "title": q.title if q else r["questionnaire_id"], "vendor": r["vendor_name"],
+                     "status": "submitted" if r["status"] == "submitted" else "draft", "answered": answered,
+                     "total": total, "cls": meter_width(answered, total), "sent_on": _dt(r["created_at"], True),
+                     "submitted_on": _dt(r["submitted_at"], True)})
+    waiting = sum(1 for r in rows if r["status"] != "submitted")
+    if not rows:
+        headline = "No questionnaires have been sent to you."
+    elif waiting:
+        headline = (f"{_count_word(waiting)} {_plural(waiting, 'questionnaire is', 'questionnaires are')} "
+                    "waiting for your answers.")
+    else:
+        headline = "Your questionnaire is submitted." if len(rows) == 1 else f"All {len(rows)} of your questionnaires are submitted."
+    return {"rows": rows, "headline": headline}
+
+
+def vendor_form_page(inv: dict, q, ans: dict, max_text: int) -> dict:
+    """The vendor's questionnaire: sections with their questions (type, options, saved answer, hint), progress and the
+    headline. Locked (read-only) once submitted, as the route decides today."""
+    sections, total, answered = [], 0, 0
+    for k, s in enumerate(q.sections, start=1):
+        items = [{"id": x.id, "text": x.text, "type": x.type, "options": list(x.options or []), "answer": ans.get(x.id),
+                  "hint": f"Up to {max_text:,} characters." if x.type == "text" else ""} for x in s.questions]
+        got = sum(1 for x in items if x["answer"] is not None)
+        sections.append({"id": f"s{k}", "title": s.title, "questions": items, "answered": got, "total": len(items)})
+        total, answered = total + len(items), answered + got
+    locked = inv["status"] == "submitted"
+    on = _dt(inv["submitted_at"], True)
+    if locked:
+        day = date_text(inv["submitted_at"], True)
+        headline = f"You submitted this questionnaire on {day}." if day else "You submitted this questionnaire."
+    elif total and answered >= total:
+        headline = f"All {total} questions are answered."
+    else:
+        headline = f"You have answered {answered} of {total} {_plural(total, 'question', 'questions')}."
+    return {"sections": sections, "answered": answered, "total": total, "cls": meter_width(answered, total),
+            "headline": headline, "locked": locked, "submitted_on": on, "sent_on": _dt(inv["created_at"], True)}
+
+
 # ------------------------------------------------------------------ navigation (masthead and menu)
 NavLink = tuple[str, str, str | None]          # (href, label, key into nav_counts or None)
 

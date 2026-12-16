@@ -1,6 +1,35 @@
-{% extends "base.html" %}{% block title %}Audit requests{% endblock %}{% block body %}
-<h1>Audit requests</h1>
-{% for it in items %}<div class="card"><h2>{{ it.audit.id }}: {{ it.audit.framework }} ({{ it.audit.type }}, {{ it.audit.status }})</h2>
-<table><tr><th>Request</th><th>Text</th><th>Due</th><th>Status</th><th>SLA</th><th>Evidence</th></tr>
-{% for r in it.rows %}<tr><td>{{ r.id }}</td><td>{{ r.request }}</td><td>{{ r.due }}</td><td>{{ r.status }}</td><td>{{ r.sla }}</td><td>{{ r.evidence_ids }}</td></tr>{% endfor %}</table></div>
-{% else %}<p>No audit engagements recorded.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}{% from "macros.html" import page_head, section, empty, status, printhead %}
+{% block title %}Audit requests{% endblock %}
+{% block body %}
+{{ printhead(client_name, "Audit requests", page.generated) }}
+{{ page_head("Audit requests", page.headline, "The audit firm's requests to the client (provided by client, PBC), with their due dates and the evidence given for each. Read-only." if page.engagements else None) }}
+{% for it in page.engagements %}
+{% call section("a-" ~ loop.index, it.id, it.framework) %}
+<p class="lead">{{ it.type }}, {{ it.firm }}. Status: {{ it.status }}.{% if it.period %} Audit period {{ it.period }}.{% endif %} {{ it.provided }} of {{ it.rows | length }} {{ "request" if it.rows | length == 1 else "requests" }} provided.</p>
+{% if it.rows %}
+<table class="tbl pbc" role="table"><caption class="vh">Requests for {{ it.id }}, by due date</caption>
+  <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Request</th><th scope="col" role="columnheader">Due</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Evidence</th></tr></thead>
+  <tbody role="rowgroup">
+{% for r in it.rows %}
+    <tr role="row">
+      <td role="cell" data-label="Request"><span class="name">{{ r.id }}</span><span class="sub">{{ r.request }}</span>{% if r.controls %}<span class="sub">Controls: {{ r.controls }}</span>{% endif %}</td>
+      <td role="cell" data-label="Due">{{ r.due_text }}<span class="sub">{{ r.sla_text }}</span></td>
+      <td role="cell" data-label="Status">{{ status(r.status) }}</td>
+      <td role="cell" data-label="Evidence">{% if r.evidence %}{% for e in r.evidence %}<span class="ev">{{ e }}</span>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span aria-hidden="true">&mdash;</span><span class="vh">None yet</span>{% endif %}</td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ empty("No requests yet.", "The firm's requests for this engagement appear here once the client records them.") }}
+{% endif %}
+{% endcall %}
+{% else %}
+{{ empty("Nothing to show yet.", "The client records each audit engagement and the firm's requests. They appear here, read-only, once added.", "/auditor", "Back to the overview") }}
+{% endfor %}
+<p class="colophon"><span>Prepared from {{ client_name }}'s audit records at {{ page.generated }}.</span><span>Readiness information, not an audit opinion.</span></p>
+{% endblock %}
+{% block margin %}
+<div class="mnote"><b>Due dates</b>&ldquo;Due soon&rdquo; means within three days. An open request past its date is overdue; a provided one shows whether it was met.</div>
+<div class="mnote"><b>Evidence</b>Entry numbers refer to the <a href="/auditor/evidence">evidence list</a>.</div>
+{% endblock %}
