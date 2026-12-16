@@ -65,7 +65,7 @@ a { color: var(--act); text-decoration-thickness: 1px; text-underline-offset: 3p
 a:hover { color: var(--act-hover); }
 :focus-visible { outline: 2px solid var(--act); outline-offset: 3px; border-radius: 2px; }
 main:focus { outline: none; }
-.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* margin: a hidden span at a right edge adds no scroll width */
 .num { font-variant-numeric: lining-nums tabular-nums; }
 .skip { position: absolute; left: 16px; top: -60px; z-index: 9; padding: 8px 14px; background: var(--act); color: var(--act-ink); }
 .skip:focus { top: 12px; }
@@ -619,7 +619,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .page { display: block; max-width: none; padding: 0; }
   .margin { position: static; margin-top: 32px; }
   .printhead { display: block; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid #000; font-size: 12px; }
-  .colophon > span + span { display: none; }          /* the colophon's disclaimer: the printed header line already says it */
+  .col:has(.printhead) .colophon > span + span { display: none; }   /* the colophon's disclaimer, only where a printed header line already says it */
   .col h1 { font-size: 34px; } .stand { font-size: 17px; }
   section { margin-top: 32px; }
   .rq, .tbl tr, .fw, .finding, .notes li, .qa > div { break-inside: avoid; }

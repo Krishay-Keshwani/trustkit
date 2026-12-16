@@ -1,10 +1,11 @@
-{% extends "base.html" %}{% from "macros.html" import section, mark %}
+{% extends "base.html" %}{% from "macros.html" import section, mark, printhead %}
 {% block title %}Readiness{% endblock %}
 {% block index %}<p>In this brief</p><ol>
   {% for s, label in [("summary", "Summary"), ("fw", "Frameworks"), ("findings", "Findings"), ("evidence", "Evidence"), ("people", "People")] if s in brief.sections %}<li><a href="#{{ 'main' if s == 'summary' else s }}">{{ label }}</a></li>{% endfor %}
 </ol>{% endblock %}
 {% block body %}
 {% set b = brief %}
+{{ printhead(b.client, "Readiness brief", b.generated) }}
 <p class="dateline">{{ b.dateline }}</p>
 <h1>{{ b.headline }}</h1>
 {% if b.stand %}

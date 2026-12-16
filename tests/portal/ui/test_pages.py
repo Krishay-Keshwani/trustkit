@@ -611,6 +611,7 @@ def test_admin_brief_and_audit(page):
         shapes = page.evaluate("[...document.querySelectorAll('.counts .mk')].map(m => m.className)")
         assert len(shapes) == len(set(shapes))
         check_page(page, "admin-brief")
+        check_print(page, "admin-brief")
 
         page.goto("/admin/audit")
         assert page.locator("h1").count() == 1
@@ -855,6 +856,7 @@ def test_admin_pages_ui(page):
 
 # ---------------------------------------------------------------------------------------------- auditor workspace, print, vendor questionnaires
 PRINT_JS = """() => {
+    const KEEP = '.rq, .tbl tr, .fw, .finding, .notes li, .qa > div';       // dossier.css print: break-inside: avoid
     const cs = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
     const ph = document.querySelector('.printhead');
     return {mast: cs('header.mast').display, index: cs('nav.index') ? cs('nav.index').display : 'none',
@@ -868,7 +870,7 @@ PRINT_JS = """() => {
             bg: getComputedStyle(document.body).backgroundColor, ink: cs('main h1').color,
             main: document.querySelector('main').getBoundingClientRect().width,
             sw: document.documentElement.scrollWidth, iw: window.innerWidth,
-            avoid: cs('.rq, .tbl tr') ? cs('.rq, .tbl tr').breakInside : ''};
+            avoid: cs(KEEP) ? cs(KEEP).breakInside : ''};      // the first block the print sheet keeps whole
 }"""
 
 

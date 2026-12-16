@@ -329,6 +329,28 @@ FOOT_EDGE_JS = """() => {
 }"""
 
 
+DISCLAIMER = "Readiness information, not an audit opinion."
+SAID_JS = "(d) => document.body.innerText.split(d).length - 1"     # innerText: only rendered text (not display:none)
+
+
+def disclaimer_in_print(page) -> list[str]:
+    """A page that shows the disclaimer on screen still says it exactly once on paper, in either scheme, whichever of
+    the printed header line, the colophon or the footer carries it."""
+    if page.evaluate(SAID_JS, DISCLAIMER) == 0:
+        return []
+    problems = []
+    try:
+        for scheme in ("light", "dark"):
+            page.emulate_media(media="print", color_scheme=scheme)
+            settle(page)
+            said = page.evaluate(SAID_JS, DISCLAIMER)
+            if said != 1:
+                problems.append(f"disclaimer said {said} times in print ({scheme}), expected once")
+    finally:
+        page.emulate_media(media="screen", color_scheme="light")
+    return problems
+
+
 def check_page(page, name: str, status: int = 200):
     """Everything the portal promises about one rendered page. Collects all problems, then fails once."""
     probe: Probe = page.probe
@@ -397,6 +419,7 @@ def check_page(page, name: str, status: int = 200):
         shoot(w, "dark")
     page.emulate_media(color_scheme="light")
     page.set_viewport_size({"width": 1440, "height": 900})
+    problems += disclaimer_in_print(page)
     if problems:
         srv = getattr(page, "ui_server", None)
         log = srv.log_tail() if srv else "(no log)"

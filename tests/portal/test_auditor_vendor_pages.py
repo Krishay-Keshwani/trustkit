@@ -446,6 +446,27 @@ def test_admin_audit_has_a_print_header(env):
     assert head and "Audit log" in head.group(1) and "Generated 09:00 UTC on 16 Dec 2026" in text(head.group(1))
 
 
+def test_admin_brief_has_a_print_header(env, monkeypatch):
+    """The readiness brief prints its disclaimer in a printed header line (print hides the colophon's copy), readable
+    store or not."""
+    _clock(env)
+    env.add("root@example.com", "admin")
+    c = env.login("root@example.com")
+    page = c.get("/admin").text
+    head = re.search(r'<p class="printhead">(.*?)</p>', page, re.S)
+    assert head and "Readiness brief" in head.group(1) and "Generated 09:00 UTC on 16 Dec 2026" in text(head.group(1))
+    assert "Readiness information, not an audit opinion." in text(head.group(1))
+    assert page.index('class="printhead"') < page.index('class="colophon"')
+
+    def boom(request):
+        raise KeyError("seq")
+    monkeypatch.setattr(admin_mod, "status_for", boom)
+    page = c.get("/admin").text
+    assert "could not be read" in page
+    head = re.search(r'<p class="printhead">(.*?)</p>', page, re.S)
+    assert head and "Readiness information, not an audit opinion." in text(head.group(1))
+
+
 def test_browser_only_notes_are_marked_noprint(env):
     _clock(env)
     _evidence(env)

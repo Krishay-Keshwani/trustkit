@@ -1,5 +1,15 @@
 """Constants for the qa tests: a synthetic client with a known mix of passing and unevidenced controls."""
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+
+
+def run_async(coro):
+    """asyncio.run(coro) on a fresh thread. The UI tests' session-scoped sync Playwright keeps an event loop running on
+    the main thread of the same xdist worker, where asyncio.run() refuses to start; a new thread has no loop."""
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(asyncio.run, coro).result()
+
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
 PASSING = ["IAM-02", "IAM-03", "HR-01", "HR-02", "POL-01", "RSK-01", "END-01"]   # manual-only controls

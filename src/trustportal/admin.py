@@ -88,7 +88,8 @@ def dashboard(request: Request, a: Auth = Depends(require("admin"))):
             st = status_for(request)
         except (ValueError, AttributeError, KeyError, TypeError):
             # damaged in a way the line check does not name: same page, no line number. Logged with its traceback so a
-            # code bug cannot pass for a damaged store; the message names no entry contents.
+            # code bug cannot pass for a damaged store; the traceback may quote a malformed timestamp, never evidence
+            # contents or emails.
             log.warning("admin dashboard: evidence store unreadable", exc_info=True)
             st = None
     if st is None:                           # say so (status code and audit entry as for any view)
