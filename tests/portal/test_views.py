@@ -1255,6 +1255,29 @@ def test_matrix_thread_is_capped_and_uses_the_entries_given(env):
     assert end["none_open"] is False
 
 
+def test_matrix_thread_keeps_the_entry_a_status_rests_on(env):
+    """A spec's status can rest on an entry older than the newest THREAD_SHOWN of its control (another spec of the same
+    control collected more since): that entry is still in the thread, after the newest ones, so the dagger has a target."""
+    p, c, _ = _matrix_setup(env)
+    for day in (13, 14, 15):                       # three newer POL-01.M2 entries push POL-01.M1's EV-000001 out of the newest 3
+        p.add_manual_evidence(b"acks", name=f"acks-{day}.txt", spec="POL-01.M2", method="t")
+    c = p.ctx()
+    st = compute(c.catalog, c.program, c.store.entries(), now=p.now())
+    rows = views.matrix_rows(p, "soc2-2017", st, ctx=c)
+    pol = next(x for r in rows for x in r["controls"] if x["id"] == "POL-01")
+    basis = {s["evidence"] for s in pol["specs"] if s["evidence"]}
+    assert "EV-000001" in basis and pol["entries"] == 4
+    ids = [e["id"] for e in pol["thread"]]
+    assert len(ids) == views.THREAD_SHOWN + 1 and ids[-1] == "EV-000001"     # the newest three, then the older basis entry
+    assert ids[:views.THREAD_SHOWN] == sorted(ids[:views.THREAD_SHOWN], reverse=True)
+    assert pol["newest"] == views.THREAD_SHOWN and pol["thread"][-1]["rests"] is True and pol["thread"][-1]["older"] is True
+    assert basis <= set(ids)                                                    # every dagger has its entry
+    assert not any(e["older"] for e in pol["thread"][:views.THREAD_SHOWN])
+    # a control whose basis is among the newest: nothing extra, `newest` is the thread length
+    end = next(x for r in rows for x in r["controls"] if x["id"] == "END-01")
+    assert end["newest"] == len(end["thread"]) and not any(e["older"] for e in end["thread"])
+
+
 def test_requirement_groups_follow_the_clause_or_section():
     g = views.requirement_group
     assert [g(x) for x in ("CC1.1", "CC6.8", "A1.2", "PI1.1")] == ["CC1", "CC6", "A1", "PI1"]

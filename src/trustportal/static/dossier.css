@@ -137,7 +137,7 @@ main:focus { outline: none; }
 .index a[aria-current] { color: var(--ink); font-weight: 600; }
 .index a[aria-current]::before { color: var(--ink); }
 
-.col { min-width: 0; }
+.col { min-width: 0; overflow-wrap: anywhere; }      /* long ids, addresses and hostile text wrap inside the column, never past it */
 .dateline { font-size: 14px; color: var(--ink-3); }
 .col h1 { margin-top: 16px; font-family: var(--serif); font-weight: 500; font-size: 58px; line-height: 1.04; letter-spacing: -0.022em; font-variation-settings: "opsz" 72; text-wrap: balance; }
 .stand { margin-top: 22px; font-family: var(--serif); font-size: 22px; line-height: 1.5; color: var(--ink-2); font-variation-settings: "opsz" 24; text-wrap: pretty; }
@@ -150,7 +150,7 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .sh p { margin-left: auto; font-size: 14px; color: var(--ink-3); text-align: right; }
 
 /* ---------- margin notes ---------- */
-.margin { font-size: 14px; color: var(--ink-2); display: grid; align-content: start; gap: 30px; position: sticky; top: 32px; align-self: start; }
+.margin { font-size: 14px; color: var(--ink-2); display: grid; align-content: start; gap: 30px; position: sticky; top: 32px; align-self: start; overflow-wrap: anywhere; }
 .mnote b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
 .mnote + .mnote { padding-top: 26px; border-top: 1px solid var(--rule); }
 .ledger { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -174,13 +174,16 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .btn-plain { background: var(--sheet); color: var(--ink); border-color: var(--ink-3); }
 .btn-plain:hover { border-color: var(--ink); color: var(--ink); }
 .field { display: grid; gap: 8px; margin-top: 28px; }
-.field label { font-size: 14px; font-weight: 600; }
+.field label { margin-top: 14px; font-size: 14px; font-weight: 600; }
 .field input, .field select, .field textarea { min-height: 50px; padding: 0 14px; font: 17px/1 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; transition: border-color .15s var(--ease), box-shadow .15s var(--ease); }
 .field textarea { display: block; width: 100%; min-height: 120px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
 .field input::placeholder, .field textarea::placeholder { color: var(--ink-3); opacity: 1; }      /* the UA grey fails 4.5:1 on the dark sheet */
 .field input:hover, .field select:hover, .field textarea:hover { border-color: var(--ink-3); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid var(--act); outline-offset: 2px; border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
+.field input, .field select { width: 100%; max-width: var(--form); margin-top: 6px; }      /* 14px above the label, 14px from label to field: the spacing every form was reviewed with */
 .field .help { font-size: 14px; color: var(--ink-3); }
+.opt input, .dec input, .field.check input { width: 20px; height: 20px; accent-color: var(--act); }
+.col > form, .col > .flash, .col > .errorpage { margin-top: 16px; }
 
 /* ---------- readiness: frameworks ---------- */
 .fw { padding: 26px 0 24px; border-bottom: 1px solid var(--rule); display: grid; gap: 14px; }
@@ -206,7 +209,7 @@ section { margin-top: 64px; scroll-margin-top: 24px; }
 .readings summary { width: fit-content; cursor: pointer; color: var(--ink-3); }
 .readings[open] summary { margin-bottom: 4px; }
 .readings table { width: 100%; max-width: 440px; border-collapse: collapse; font-size: 14px; }
-.readings th, .readings td { padding: 6px 12px 6px 0; text-align: left; border-bottom: 1px solid var(--rule); font-variant-numeric: lining-nums tabular-nums; }
+.readings th, .readings td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); font-variant-numeric: lining-nums tabular-nums; }
 .readings th { font-size: 13px; font-weight: 600; color: var(--ink-3); border-bottom-color: var(--ink); }
 .readings td:last-child { color: var(--ink-3); white-space: nowrap; }
 
@@ -439,33 +442,9 @@ sup + sup::before { content: ","; font: 600 12px/1 var(--sans); color: var(--ink
 .field .error { font-size: 14px; font-weight: 600; color: var(--fail); }
 .field input[aria-invalid="true"] { border-color: var(--fail); }
 
-/* ---------- neutral styles for pages not yet converted (tables, forms, small elements) ---------- */
-:where(.col, .margin) { overflow-wrap: anywhere; }
-:where(.col > h2) { margin-top: 40px; font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.2; }
-:where(.col > h3) { margin-top: 28px; font-family: var(--serif); font-weight: 600; font-size: 22px; line-height: 1.25; }
-:where(.col > p, .col > ul, .col > ol, .col > form, .col > table, .col > div) { margin-top: 16px; }
-:where(.col > h1 + p) { margin-top: 22px; }
-:where(.col ul, .col ol) { padding-left: 1.3em; }
-:where(.col a, .margin a) { text-decoration-color: var(--act); }
-:where(.col table) { width: 100%; border-collapse: collapse; font-size: 15px; }
-:where(.col th, .col td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
-:where(.col th) { font-size: 13px; font-weight: 600; color: var(--ink-3); border-bottom-color: var(--ink); }
-:where(.col img, .col svg) { max-width: 100%; height: auto; }
-:where(.col pre) { max-width: 100%; overflow-x: auto; }
+/* ---------- small shared pieces: code, a quiet note, the authenticator QR ---------- */
 code { font-family: var(--mono); font-size: .9em; }
 .muted { color: var(--ink-3); font-size: 14px; }
-.card { padding-top: 16px; margin-top: 24px; border-top: 1px solid var(--rule); }
-.inline { display: inline; }
-:where(.col label) { display: block; margin-top: 14px; font-size: 14px; font-weight: 600; }
-:where(.col input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), .col select, .col textarea) { display: block; width: 100%; max-width: var(--form); min-height: 46px; margin-top: 6px; padding: 10px 14px; font: 16px/1.3 var(--sans); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; }
-:where(.col input[type="checkbox"], .col input[type="radio"]) { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; accent-color: var(--act); }
-:where(.col textarea) { min-height: 120px; }
-:where(.col input:focus, .col select:focus, .col textarea:focus) { border-color: var(--act); box-shadow: 0 0 0 3px var(--act-wash); }
-:where(.col button:not(.btn), .margin button:not(.btn)) { min-height: 46px; margin-top: 14px; padding: 0 20px; font: 600 15px/1 var(--sans); color: var(--act-ink); background: var(--act); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-:where(.col button:not(.btn):hover) { background: var(--act-hover); }
-.col button.danger:not(.btn) { background: var(--sheet); color: var(--fail); border-color: var(--fail); }
-:where(.col form.inline button, .col td button) { margin-top: 0; min-height: 40px; }
-.pass { color: var(--pass); } .fail { color: var(--fail); } .stale, .no-evidence { color: var(--need); } .error { color: var(--fail); }
 .qrbox { display: inline-block; margin-top: 8px; padding: 12px; background: #fff; border: 1px solid var(--rule-2); border-radius: 4px; line-height: 0; }   /* white in dark mode too: a scanner needs the quiet zone */
 .qrbox svg.qr { display: block; width: 228px; height: 228px; background: #fff; shape-rendering: crispEdges; }   /* 342 viewBox units (scale 6, border 4) -> 228px: whole pixels per module */
 
@@ -615,6 +594,20 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .qs legend { flex-wrap: wrap; } .qs legend span { flex-basis: 100%; margin-left: 0; }
   .vacts .btn { width: 100%; }
 }
+
+/* ---------- public trust center: programs in words, documents, the request form ---------- */
+.tact { margin-top: 28px; }
+.tfw li { font-family: var(--serif); font-size: 21px; line-height: 1.35; font-variation-settings: "opsz" 24; }
+.terms { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--ink); }
+.terms h2 { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.25; }
+.terms .prose { margin-top: 10px; font-size: 17px; }
+.field.check { grid-template-columns: 20px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.field.check input { min-height: 0; margin: 2px 0 0; padding: 0; }      /* not the 50px text-field box */
+.field.check label { margin: 0; font-size: 16px; line-height: 1.45; cursor: pointer; }
+.field.check .error { grid-column: 2; }
+.err ul { margin: 8px 0 0; padding-left: 1.2em; }
+.err a { color: var(--ink); text-decoration-color: var(--fail); }
+.thread li.older { margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--rule-2); }   /* the entry a status rests on, older than the newest few */
 
 /* print (auditor matrix, evidence, requests, audit log): the reading column across the sheet, black on white in either
    scheme, a printed header line, no masthead, index, flash or buttons; a requirement or a table row is never split */

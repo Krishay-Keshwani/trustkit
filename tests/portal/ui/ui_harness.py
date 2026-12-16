@@ -192,6 +192,7 @@ class Probe:
         self.failed: list[str] = []
         self.errors: list[str] = []
         self.status: int | None = None
+        self.requests: list[str] = []           # every URL this document asked for (page.on('request'))
 
 
 @pytest.fixture
@@ -219,7 +220,8 @@ def page(browser, ui_server):
 
     def on_request(r):
         if r.is_navigation_request() and r.frame == pg.main_frame:     # a new document: start its report afresh
-            probe.console.clear(), probe.failed.clear(), probe.errors.clear()
+            probe.console.clear(), probe.failed.clear(), probe.errors.clear(), probe.requests.clear()
+        probe.requests.append(r.url)
 
     pg.on("request", on_request)
     pg.on("response", on_response)
@@ -311,6 +313,11 @@ def _axe(page) -> list[dict]:
         "({id: v.id, impact: v.impact, n: v.nodes.length, first: v.nodes[0].target.join(' ')})))" % AXE_TAGS)
 
 
+def off_origin(url: str, base: str) -> bool:
+    """True for a request that leaves the portal's loopback origin (data: URLs never touch the network)."""
+    return not (url == base or url.startswith(base + "/") or url.startswith("data:"))
+
+
 def settle(page) -> None:
     """Fonts loaded and one frame painted: the state measurements need (no fixed sleeps)."""
     page.evaluate("document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => r(true))))")
@@ -338,6 +345,9 @@ def check_page(page, name: str, status: int = 200):
         problems.append("console " + c)
     problems += [f"page error {e}" for e in probe.errors]
     problems += [f"failed request {f}" for f in probe.failed]
+    srv = getattr(page, "ui_server", None)
+    if srv:                                     # nothing leaves the portal's own loopback origin (fonts, scripts, images)
+        problems += [f"off-origin request {u[:120]}" for u in probe.requests if off_origin(u, srv.base)]
     csp = page.evaluate("window.__csp || []")
     problems += [f"CSP violation {v}" for v in csp]
 

@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from . import content
 from .core import EMAIL_RE, Portal
-from .views import requests_page
+from .views import requests_page, terms_html, trust_headline
 from .web import Auth, client_ip, portal_of, post_form, redirect, render, require, ensure_session
 
 router = APIRouter()
@@ -34,7 +34,8 @@ def framework_labels(p: Portal) -> list[dict]:
 def home(request: Request):
     p = portal_of(request)
     docs = [{"id": d["id"], "title": d["title"], "gated": d["gated"]} for d in content.trust_docs(p)]
-    return render(request, "trust_home.html", frameworks=framework_labels(p), docs=docs)
+    return render(request, "trust_home.html", frameworks=framework_labels(p), docs=docs,
+                  headline=trust_headline(p.ctx().program.name, docs))
 
 
 def _find_doc(p: Portal, doc_id: str) -> dict:
@@ -66,7 +67,22 @@ def public_doc(doc_id: str, request: Request):
 def request_form(request: Request):
     p = portal_of(request)
     doc = _find_doc(p, request.query_params.get("doc", ""))
-    return render(request, "trust_request.html", forms=True, doc=doc, nda=nda_text(p))
+    return render(request, "trust_request.html", forms=True, doc=doc, nda_html=terms_html(nda_text(p)))
+
+
+def request_field_errors(name: str, company: str, email: str, accepted: bool) -> dict[str, str]:
+    """Display only: which field of the access request failed the route's own check, in words beside that field.
+    The same rules as the check in request_submit; it decides nothing."""
+    errs = {}
+    if not 1 <= len(name) <= 100:
+        errs["name"] = "Enter your name, up to 100 characters." if name else "Enter your name."
+    if not 1 <= len(company) <= 100:
+        errs["company"] = "Enter your company, up to 100 characters." if company else "Enter your company."
+    if not EMAIL_RE.match(email.lower()):
+        errs["email"] = "Enter a work email address, like name@company.com." if email else "Enter your work email address."
+    if not accepted:
+        errs["accept"] = "Accept the confidentiality terms to send the request."
+    return errs
 
 
 @router.post("/request-access")
@@ -77,8 +93,11 @@ def request_submit(request: Request, form=Depends(post_form)):
         raise HTTPException(429, "Too many requests. Try again later.")
     name, company, email = (str(form.get(k, "")).strip() for k in ("name", "company", "email"))
     if not (1 <= len(name) <= 100 and 1 <= len(company) <= 100 and EMAIL_RE.match(email.lower())) or form.get("accept") != "on":
-        return render(request, "trust_request.html", status_code=400, forms=True, doc=doc, nda=nda_text(p),
-                      error="Please complete every field and accept the confidentiality terms.")
+        return render(request, "trust_request.html", status_code=400, forms=True, doc=doc,
+                      nda_html=terms_html(nda_text(p)),
+                      error="Please complete every field and accept the confidentiality terms.",
+                      errors=request_field_errors(name, company, email, form.get("accept") == "on"),
+                      values={"name": name[:100], "company": company[:100], "email": email[:254]})
     email = email.lower()
     dup = p.db.one("SELECT id FROM access_requests WHERE email=? AND doc_id=? AND status IN ('pending','approved')", (email, doc["id"]))
     if not dup:

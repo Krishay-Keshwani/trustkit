@@ -10,7 +10,8 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from ui_harness import CLIENT_NAME, SHOTS, check_page, placeholder_contrast, settle, signed_in, skip_ui, totp_after
+from ui_harness import (CLIENT_NAME, SHOTS, check_page, off_origin, placeholder_contrast, settle, signed_in, skip_ui,
+                        totp_after)
 
 # TRUST_UI_REQUIRED=1 turns "Chromium cannot launch" into a failure (the `browser` fixture) instead of a skip
 pytestmark = [pytest.mark.ui, pytest.mark.skipif(skip_ui(), reason="Playwright Chromium cannot launch here")]
@@ -1045,3 +1046,261 @@ def test_auditor_vendor_pages(page):
         for table in ("sessions", "login_codes"):
             _db(srv, f"DELETE FROM {table} WHERE user_id IN (SELECT id FROM users WHERE email=?)", (expired,))
         _db(srv, "DELETE FROM users WHERE email=?", (expired,))
+
+
+# ---------------------------------------------------------------------------------------------- public trust center
+HOSTILE_DOC = "Pen test <script>alert(1)</script> summary"       # a document title is client-supplied text: it stays text
+DISCLAIMER = "Readiness information, not an audit opinion."
+
+
+class _TrustDocs:
+    """Publish one public and one gated document in the shared client for the length of a test, then remove exactly
+    what was added (files, the index, the folders if they were made here)."""
+
+    def __init__(self, srv):
+        import hashlib
+        self.root = srv.client_dir / "trustcenter"
+        self.docs = self.root / "docs"
+        self.files = {"ui-tc-whitepaper.pdf": b"%PDF-1.4 synthetic", "ui-tc-pentest.txt": b"synthetic"}
+        self.gated = hashlib.sha256(b"ui-tc-pentest.txt").hexdigest()[:12]
+
+    def __enter__(self):
+        self.had_root, self.had_docs = self.root.exists(), self.docs.exists()
+        self.index = self.docs / "index.yaml"
+        self.index_before = self.index.read_bytes() if self.index.exists() else None
+        self.docs.mkdir(parents=True, exist_ok=True)
+        for name, data in self.files.items():
+            (self.docs / name).write_bytes(data)
+        self.index.write_text(json.dumps([{"file": "ui-tc-whitepaper.pdf", "title": "Security whitepaper", "gated": False},
+                                          {"file": "ui-tc-pentest.txt", "title": HOSTILE_DOC, "gated": True}]),
+                              encoding="utf-8")                         # JSON is YAML: content.trust_docs reads it as is
+        return self
+
+    def __exit__(self, *exc):
+        for name in self.files:
+            (self.docs / name).unlink(missing_ok=True)
+        if self.index_before is None:
+            self.index.unlink(missing_ok=True)
+        else:
+            self.index.write_bytes(self.index_before)
+        for d, had in ((self.docs, self.had_docs), (self.root, self.had_root)):
+            if not had:
+                try:
+                    d.rmdir()
+                except OSError:
+                    pass
+
+
+def test_off_origin_rule():
+    base = "http://127.0.0.1:5123"
+    assert not off_origin(base + "/static/dossier.css", base) and not off_origin(base + "/", base)
+    assert not off_origin("data:font/woff2;base64,AAAA", base)
+    for url in ("https://fonts.googleapis.com/css2", "http://127.0.0.1:5124/x", "http://127.0.0.1:51234/x",
+                "http://localhost:5123/x"):
+        assert off_origin(url, base), url
+
+
+def test_trust_center_pages(page):
+    """Anonymous: the trust center, the request form (then its field errors, then a sent request); the guest's
+    downloads, empty and then with an approved document. Requests and grants made here are removed afterwards."""
+    srv = page.ui_server
+    requester = "ui-tc-req@prospect.example.com"
+    requests_before = _ids(srv, "access_requests")
+    with _TrustDocs(srv) as docs:
+        try:
+            page.goto("/")
+            assert page.locator("h1").count() == 1 and page.locator("h1 b, header.mast .mark b").count() == 0
+            main = page.locator("main")
+            assert HOSTILE_DOC in main.inner_text() and page.locator("script:not([src])").count() == 0     # text, not markup
+            assert "program in progress" in main.inner_text()                  # framework status in words, nothing finer
+            primary = page.locator("a.btn-primary, button.btn-primary")
+            assert primary.count() == 1 and primary.inner_text().strip() == "Request access"
+            assert page.locator("img, picture, video, canvas").count() == 0     # no photographs
+            assert page.content().count(DISCLAIMER) == 1
+            assert page.locator(f"main a[href='/request-access?doc={docs.gated}']").count() >= 1
+            check_page(page, "trust-home")
+
+            primary.click()
+            page.wait_for_url(f"**/request-access?doc={docs.gated}")
+            assert page.locator("h1").count() == 1 and HOSTILE_DOC in page.locator("main").inner_text()
+            for name in ("name", "company", "email", "accept"):
+                assert page.locator(f"label[for='f-{name}']").count() == 1, name
+            assert page.locator("[aria-invalid]").count() == 0
+            check_page(page, "trust-request")
+
+            # the server's own check (the browser's `required` would stop an empty form first): errors at each field
+            page.locator("form[action='/request-access']").evaluate("f => { f.noValidate = true; }")
+            page.fill("#f-company", "Prospect Inc")
+            page.fill("#f-email", "not-an-address")
+            page.click("form[action='/request-access'] button[type=submit]")
+            page.wait_for_load_state("networkidle")
+            assert page.locator("[aria-invalid='true']").count() == 3
+            summary = page.locator("main .err")
+            assert summary.count() == 1 and summary.locator("a").count() == 3
+            assert page.locator("#f-company").input_value() == "Prospect Inc"
+            check_page(page, "trust-request-error", status=400)
+
+            page.fill("#f-name", "Uma Requester")
+            page.fill("#f-email", requester)
+            page.check("#f-accept")
+            page.click("form[action='/request-access'] button[type=submit]")
+            page.wait_for_load_state("networkidle")
+            assert "Request received" in page.locator("h1").inner_text()
+            assert page.locator("main a[href='/']").count() >= 1
+            check_page(page, "trust-requested")
+
+            signed_in(page, "guest")
+            page.goto("/trust/downloads")
+            assert page.locator("h1").count() == 1 and page.locator("main .empty").count() == 1
+            assert page.locator("main a[href^='/trust/download/']").count() == 0
+            check_page(page, "trust-downloads-empty")
+            _db(srv, "INSERT INTO access_requests(name, company, email, doc_id, nda_sha256, requested_at, status, expires_at) "
+                     "VALUES (?,?,?,?,?,?,?,?)", ("Gus Guest", "Example Buyer", srv.emails["guest"], docs.gated, "0" * 64,
+                                                 "2026-12-14T10:00:00+00:00", "approved", "2099-12-31T00:00:00+00:00"))
+            page.goto("/trust/downloads")
+            link = page.locator(f"main a[href='/trust/download/{docs.gated}']")
+            assert link.count() == 1 and HOSTILE_DOC in page.locator("main").inner_text()
+            check_page(page, "trust-downloads")
+        finally:
+            for i in _ids(srv, "access_requests") - requests_before:
+                _db(srv, "DELETE FROM access_requests WHERE id=?", (i,))
+
+
+# ---------------------------------------------------------------------------------------------- budgets and no-JS proof
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "src", "trustportal", "static")
+
+
+def test_budgets(page, browser):
+    """What a browser actually downloads, from its own network log, on three representative pages (anonymous sign-in,
+    the public trust center, the auditor matrix: the one that also sets evidence ids in Plex Mono), each in a fresh
+    context so nothing comes from the cache: CSS under 14 KB gzip and 64 KB raw, own JavaScript under 5 KB, fonts under
+    120 KB, and not one request off the portal's loopback origin."""
+    import glob
+    srv = page.ui_server
+    own_js = [f for f in glob.glob(os.path.join(STATIC_DIR, "**", "*.js"), recursive=True)
+              if os.sep + "vendor" + os.sep not in f and "/vendor/" not in f.replace(os.sep, "/")]
+    assert own_js and sum(os.path.getsize(f) for f in own_js) < 5 * 1024, own_js
+    signed_in(page, "auditor")
+    auditor = page.context.cookies()
+    report = {}
+    with _TrustDocs(srv):
+        for path, cookies in (("/login", []), ("/", []), ("/auditor/framework/soc2-2017", auditor)):
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=srv.base, reduced_motion="reduce")
+            try:
+                if cookies:
+                    ctx.add_cookies(cookies)
+                pg = ctx.new_page()
+                seen = []
+                pg.on("request", lambda r: seen.append(r))
+                pg.goto(path)
+                pg.wait_for_load_state("networkidle")
+                settle(pg)
+                assert pg.url.endswith(path), (path, pg.url)
+                off = [r.url for r in seen if off_origin(r.url, srv.base)]
+                assert not off, (path, off)
+                css = [r for r in seen if r.url.endswith("/static/dossier.css")]
+                assert len(css) == 1, (path, [r.url for r in seen])
+                resp = css[0].response()
+                raw, wire = len(resp.body()), css[0].sizes()["responseBodySize"]
+                assert resp.headers.get("content-encoding") == "gzip", path
+                assert raw < 64 * 1024 and wire < 14 * 1024, (path, raw, wire)
+                fonts = {r.url.rsplit("/", 1)[1]: len(r.response().body()) for r in seen if r.resource_type == "font"}
+                assert fonts and sum(fonts.values()) < 120 * 1024, (path, fonts)
+                js = {r.url.rsplit("/", 1)[1]: len(r.response().body()) for r in seen
+                      if r.resource_type == "script" and "/static/vendor/" not in r.url}
+                assert sum(js.values()) < 5 * 1024, (path, js)
+                report[path] = {"requests": len(seen), "css_raw": raw, "css_gzip": wire, "fonts": sum(fonts.values()),
+                                "font_files": sorted(fonts), "own_js": sum(js.values())}
+            finally:
+                ctx.close()
+    print("budgets", json.dumps(report))
+
+
+def test_no_js(page, browser):
+    """JavaScript off: an employee signs in end to end (the emailed code read from the outbox as the harness does),
+    opens Your tasks, opens the policy and acknowledges it; the administrator then records the acknowledgement as
+    evidence, also without JavaScript. The shared client is restored afterwards."""
+    from trustkit.evidence import EvidenceStore
+    srv = page.ui_server
+    cdir = srv.client_dir
+    email = "ui-nojs@example.com"
+    srv.add_user(email, "employee", "Noor Noscript")
+    store = EvidenceStore(cdir)
+    manifest = store.manifest
+    before = manifest.read_bytes() if manifest.exists() else b""
+    known = {f.name for f in (store.root / "files").glob("*")} if (store.root / "files").exists() else set()
+    ack_log = cdir / "policies" / "acknowledgements.jsonl"
+    ack_before = ack_log.read_bytes() if ack_log.exists() else None
+    signed_in(page, "admin")                     # the authenticator step is scripted with JS on; its cookie is reused below
+    admin = [c for c in page.context.cookies() if c["name"].endswith("session")]
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, base_url=srv.base, java_script_enabled=False)
+    try:
+        pg = ctx.new_page()
+        pg.goto("/login")
+        pg.fill('form[action="/login/email"] input[name="email"]', email)
+        srv.mark_outbox()
+        pg.click('form[action="/login/email"] button[type="submit"]')
+        pg.wait_for_url("**/login/code")
+        pg.fill('input[name="code"]', srv.emailed_code(email))
+        pg.click('form[action="/login/code"] button[type="submit"]')
+        pg.wait_for_url("**/tasks")
+        assert pg.locator("h1").count() == 1
+        task = pg.locator("ol.tasks a.btn-primary[href='/policies/POL-103']")
+        assert task.count() == 1
+        task.click()
+        pg.wait_for_url("**/policies/POL-103")
+        pg.click("form[action$='/ack'] button.btn-primary")
+        pg.wait_for_url("**/policies")
+        assert "Acknowledged" in pg.locator("main [role='status']").inner_text()
+        db = sqlite3.connect(srv.db_path(), timeout=30)
+        try:
+            acks = db.execute("SELECT COUNT(*) FROM policy_acks a JOIN users u ON u.id=a.user_id "
+                              "WHERE u.email=? AND a.policy_id='POL-103'", (email,)).fetchone()[0]
+            logged = db.execute("SELECT COUNT(*) FROM audit_log l JOIN users u ON u.id=l.actor_user_id "
+                                "WHERE u.email=? AND l.action='policy.ack'", (email,)).fetchone()[0]
+        finally:
+            db.close()
+        assert acks == 1 and logged == 1
+        pg.goto("/tasks")
+        assert pg.locator("ol.tasks a[href='/policies/POL-103']").count() == 0      # done: no longer a task
+
+        ctx.clear_cookies()
+        ctx.add_cookies(admin)
+        pg.goto("/admin/policies")
+        n = len(store.entries())
+        pg.click("form[action='/admin/policies/record-acks'] button[type=submit]")
+        pg.wait_for_url("**/admin/policies")
+        assert "recorded for POL-01.M2" in pg.locator("main [role='status']").inner_text()
+        new = store.entries()[n:]
+        assert any(e.get("spec") == "POL-01.M2" for e in new), new                 # the evidence was written
+        assert ack_log.exists() and email not in ack_log.read_text(encoding="utf-8")   # person ids only
+
+        # sign-in itself: the email step and a wrong code show their states without JavaScript
+        ctx.clear_cookies()
+        pg.goto("/login")
+        pg.fill('form[action="/login/email"] input[name="email"]', email)
+        srv.mark_outbox()
+        pg.click('form[action="/login/email"] button[type="submit"]')
+        pg.wait_for_url("**/login/code")
+        real = srv.emailed_code(email)
+        pg.fill('input[name="code"]', "000000" if real != "000000" else "111111")
+        pg.click('form[action="/login/code"] button[type="submit"]')
+        pg.wait_for_load_state("load")
+        assert pg.locator('input[name="code"][aria-invalid="true"]').count() == 1
+        pg.fill('input[name="code"]', real)
+        pg.click('form[action="/login/code"] button[type="submit"]')
+        pg.wait_for_url("**/tasks")
+        del real
+    finally:
+        ctx.close()
+        manifest.write_bytes(before)
+        for f in (store.root / "files").glob("*"):
+            if f.name not in known:
+                f.unlink()
+        if ack_before is None:
+            ack_log.unlink(missing_ok=True)
+        else:
+            ack_log.write_bytes(ack_before)
+        for table in ("sessions", "login_codes", "policy_acks"):
+            _db(srv, f"DELETE FROM {table} WHERE user_id IN (SELECT id FROM users WHERE email=?)", (email,))
+        _db(srv, "DELETE FROM users WHERE email=?", (email,))

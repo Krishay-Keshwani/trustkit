@@ -303,6 +303,32 @@ def reading_body(body: str, title: str, company: str) -> Markup:
     return md_render(tokens)
 
 
+def terms_html(text: str) -> Markup:
+    """The confidentiality terms (trustcenter/nda.md) for the request form, where they sit under the page's own
+    'Confidentiality terms' heading (<h2>): every heading in the client's text moves two levels down (h1 -> h3, capped
+    at h6), so the page keeps one <h1> and its outline. Raw HTML in the source stays escaped text (web.md_parse)."""
+    tokens = md_parse(text)
+    for t in tokens:
+        if t.type in ("heading_open", "heading_close"):
+            t.tag = f"h{min(int(t.tag[1]) + 2, 6)}"
+    return md_render(tokens)
+
+
+def trust_headline(client: str, docs: list[dict]) -> str:
+    """The trust center's H1, from the published documents only: 'Demo Co shares two security documents, one of them
+    on request.' / '... shares one security document.' / '... has not published any security documents yet.'"""
+    n, gated = len(docs), sum(1 for d in docs if d["gated"])
+    if not n:
+        return f"{client} has not published any security documents yet."
+    count = _WORDS[n] if n < len(_WORDS) else str(n)
+    head = f"{client} shares {count} security document{'' if n == 1 else 's'}"
+    if not gated:
+        return head + "."
+    if gated == n:
+        return head + (", available on request." if n == 1 else ", all on request.")
+    return head + f", {_WORDS[gated] if gated < len(_WORDS) else gated} of them on request."
+
+
 def _due_fields(task: TaskItem | None) -> dict:
     return {"label": task.label if task else "", "state": task.due.state if task else ""}
 
@@ -1252,9 +1278,10 @@ def matrix_rows(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | No
     title, status, the client's reason when it is excluded (program.yaml text, None otherwise), its specs as the old
     Markdown matrix listed them (id, the catalog's description, status, the entry the status rests on - None when there
     is none or the viewer may not see it, which `hidden` then says) and its evidence thread (the newest THREAD_SHOWN
-    entries in chain order: id, date, the catalog's words for what it is, result, and `rests` when a spec's status
-    rests on it; `entries` is how many there are in all; `none_open` when a status rests on entries but none is open
-    to the viewer). `entries`: the evidence the viewer may see (auditor.visible_entries); the manifest when omitted.
+    entries in chain order - `newest` says how many - then any older entry a spec's status rests on, marked `older`,
+    so the dagger always has its entry: id, date, the catalog's words for what it is, result, and `rests` when a spec's
+    status rests on it; `entries` is how many there are in all; `none_open` when a status rests on entries but none is
+    open to the viewer). `entries`: the evidence the viewer may see (auditor.visible_entries); the manifest when omitted.
     A control mapped to several requirements is one shared dict. Read-only."""
     c = ctx if ctx is not None else p.ctx()
     seen = c.store.entries() if entries is None else entries
@@ -1275,9 +1302,11 @@ def matrix_rows(p: Portal, fw: str, st: dict, ctx=None, entries: list[dict] | No
             specs = [spec(cid, s) for s in ctl.evidence] if cst.get("specs") else []
             basis = {s["evidence"] for s in specs if s["evidence"]}
             thread = _control_thread(ctl, ev)
+            # the newest entries, then any older entry a spec's status rests on (so every dagger has its entry)
+            shown = [dict(_thread_entry(e, c.catalog, basis), older=False) for e in thread[:THREAD_SHOWN]]
+            shown += [dict(_thread_entry(e, c.catalog, basis), older=True) for e in thread[THREAD_SHOWN:] if e["id"] in basis]
             controls[cid] = {"id": cid, "title": ctl.title, "status": cst["status"], "reason": cst.get("reason"),
-                             "specs": specs,
-                             "thread": [_thread_entry(e, c.catalog, basis) for e in thread[:THREAD_SHOWN]],
+                             "specs": specs, "thread": shown, "newest": min(len(thread), THREAD_SHOWN),
                              "entries": len(thread), "none_open": not thread and any(s["hidden"] for s in specs)}
         return controls[cid]
 

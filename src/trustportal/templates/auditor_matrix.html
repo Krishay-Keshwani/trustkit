@@ -21,8 +21,9 @@
     <li class="ctl"><p class="c"><b>{{ x.id }}</b><span>{{ x.title }}</span>{{ status(x.status) }}</p>
       {% if x.reason %}<p class="why">Excluded by the client: {{ x.reason }}</p>{% endif %}
       {% if x.specs %}<ul class="sps" aria-label="Evidence specs for {{ x.id }}">{% for s in x.specs %}<li><span class="ev">{{ s.id }}</span><span class="d">{{ s.description }}</span>{{ status(s.status) }}<span class="on">{% if s.evidence %}<span class="ev">{{ s.evidence }}</span>{% elif s.hidden %}Entry not open to you{% else %}No entry{% endif %}</span></li>{% endfor %}</ul>{% endif %}
-      {% if x.thread %}<ol class="thread" aria-label="Evidence for {{ x.id }}, newest in the evidence chain first">{% for e in x.thread %}<li><span class="ev">{{ e.id }}</span>{% if e.rests %}<span class="rests"><span aria-hidden="true">&dagger;</span><span class="vh">status rests on this</span></span>{% endif %}<time datetime="{{ e.iso }}">{{ e.date }}</time>{{ status(e.result) }}<span>{{ e.what }}</span></li>{% endfor %}</ol>
-      {% if x.entries > x.thread | length %}<p class="more">Newest {{ x.thread | length }} of {{ x.entries }} entries in the evidence chain.</p>{% endif %}
+      {% if x.thread %}<ol class="thread" aria-label="Evidence for {{ x.id }}, newest in the evidence chain first">{% for e in x.thread %}<li{% if e.older %} class="older"{% endif %}><span class="ev">{{ e.id }}</span>{% if e.rests %}<span class="rests"><span aria-hidden="true">&dagger;</span><span class="vh">status rests on this</span></span>{% endif %}<time datetime="{{ e.iso }}">{{ e.date }}</time>{{ status(e.result) }}<span>{{ e.what }}</span></li>{% endfor %}</ol>
+      {% set older = x.thread | length - x.newest %}
+      {% if x.entries > x.thread | length %}<p class="more">Newest {{ x.newest }} of {{ x.entries }} entries in the evidence chain{% if older %}, then the older {{ "entry" if older == 1 else "entries" }} a status rests on{% endif %}.</p>{% endif %}
       {% elif x.none_open %}<p class="more">No evidence entries open to you.</p>
       {% else %}<p class="more">No evidence collected yet.</p>{% endif %}</li>{% endfor %}
   </ul>
