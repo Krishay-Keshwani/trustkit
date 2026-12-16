@@ -29,7 +29,7 @@ checks, HR records. TrustKit keeps it on the analyst's machine:
 | Common controls | 264 | One control satisfies requirements in many frameworks |
 | SQL checks | 45 | Run with DuckDB over normalised datasets (people, accounts, devices, ...) |
 | Connector definitions | 26 | Okta, Microsoft Entra / Intune, Google Workspace, GitHub, GitLab, Jira, Slack, Jamf, Kandji, Snyk, BambooHR, Rippling and more. **None verified against a live tenant yet** |
-| Tests | 757 | `pytest`, including browser tests of the portal with Playwright and axe-core |
+| Tests | 1,037 | `pytest`, including browser tests of the portal with Playwright and axe-core |
 
 Standards bodies own their texts. Licensed standards (ISO, PCI DSS, ...) appear as requirement IDs with short
 titles only, and clients need their own copy of the standard.
@@ -106,8 +106,9 @@ uv run pytest -q -p no:cacheprovider -n 6
 
 ## Status
 
-Early (0.1.0) and under active development. Open work: verifying connectors against live tenants, data-residency
-tests, and a redesign of the portal UI (on a separate branch until it is finished).
+Early (0.1.0) and under active development. The client portal has been redesigned ("Dossier": every page tested in a
+browser for accessibility, layout from 320 to 1440 px, light and dark, print, and use without JavaScript). Open work:
+verifying connectors against live tenants and data-residency tests.
 
 ## Licence
 
